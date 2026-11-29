@@ -3830,7 +3830,7 @@ atualizarTextosDuplicidade();
    </section>
    <section class="tramDetailSection" id="cgmTramLancadosV9">
 <h3>Materiais lan&ccedil;ados na baixa</h3><div class="tramDetailSectionBody"><div id="cgmTramLancadosStatusV9" role="status" class="tramDetailMsg"></div><div id="cgmTramLancadosListaV9"></div></div></section>
-<section class="tramDetailSection" id="cgmTramFotosV6"><h3>Fotografias uMov por sequ&ecirc;ncia</h3><div class="tramDetailSectionBody"><div id="cgmTramSeqV6" role="group" aria-label="Sequencias com relatorio uMov"></div><div id="cgmTramRelV6"></div><div id="cgmTramFotoStatusV6" class="tramDetailMsg" role="status"></div><div id="cgmTramFotoGridV6"></div><div id="cgmTramFotoAmpliadaV6" hidden></div></div></section>
+<section class="tramDetailSection" id="cgmTramFotosV6"><h3>Relat&oacute;rios uMov</h3><div class="tramDetailSectionBody"><div id="cgmTramSeqV6" role="group" aria-label="Sequencias com relatorio uMov"></div><div id="cgmTramRelV6"></div><div id="cgmTramFotoStatusV6" class="tramDetailMsg" role="status"></div><div id="cgmTramFotoGridV6"></div><div id="cgmTramFotoAmpliadaV6" hidden></div></div></section>
    <section class="tramDetailSection"><h3>Itens da Solicitação de Serviço</h3><div id="tramDetailItems" class="tramDetailTableWrap"><div class="tramDetailMsg">Aguardando medição...</div></div><div id="tramDetailItemsPager" class="tramDetailPager"></div></section>
    <section class="tramDetailSection"><h3>Anexos</h3><div id="tramDetailAttachments" class="tramDetailTableWrap"><div class="tramDetailMsg">Consultando anexos...</div></div><div id="tramDetailAttachmentsPager" class="tramDetailPager"></div></section>
    <section class="tramDetailSection"><h3>Histórico de Tramitações</h3><div id="tramDetailHistory" class="tramDetailTableWrap"><div class="tramDetailMsg">Aguardando medição...</div></div><div id="tramDetailHistoryPager" class="tramDetailPager"></div></section>
@@ -4349,7 +4349,7 @@ function tramDetailRenderFields(d,x,target=tramEl('tramDetailFields'),atualizarF
  const phase=phaseId!==null&&tramDetailPhases[phaseId]?tramDetailPhases[phaseId]:(!med&&phaseRaw==null?'Sem medi\u00e7\u00e3o':tramDetailVal(d.faseMedicao?.descricao??x.descricaoFaseMedicao??phaseRaw));
  const phaseEl=tramEl('tramDetailPhase');if(atualizarFase){phaseEl.textContent=phase;phaseEl.dataset.phase=phaseId===null?'':String(phaseId);}
  const solicitacao=[
-  ['SS',ss],['Servi\u00e7o solicitado',d.servicoMacroDTO?.dcServico??x.descServicoSolicitado,true],
+  ['SS',ss],['Nome do cliente',d.nomeCliente??null],['Servi\u00e7o solicitado',d.servicoMacroDTO?.dcServico??x.descServicoSolicitado,true],
   ['Munic\u00edpio',d.municipioLocalidadeDTO?.dcCidade??e.municipio??x.localidade],['Bairro',e.bairro],
   ['Endere\u00e7o',d.endereco??e.rua,true],['Abertura',tramDetailDate(d.dataHoraRegistro)],
   ['Matr\u00edcula',d.matricula],['Instru\u00e7\u00f5es para a contratada',d.instrucoesContratada,true]
@@ -4357,12 +4357,13 @@ function tramDetailRenderFields(d,x,target=tramEl('tramDetailFields'),atualizarF
  const execucao=[
   ['Servi\u00e7o executado',d.servicoMicroDTO?.dcServico??x.descServicoExecutado,true],
   ['Equipe executora',e.equipe??e.codEquipe],['Fase',phase],
-  ['In\u00edcio',tramDetailDate(d.dataHoraExecucaoIni)],['T\u00e9rmino',tramDetailDate(d.dataHoraExecucaoFim)],
+  ['In\u00edcio (SISCOM)',tramDetailDate(d.dataHoraExecucaoIni)],['T\u00e9rmino (SISCOM)',tramDetailDate(d.dataHoraExecucaoFim)],
   ['N\u00ba medi\u00e7\u00e3o',d.nrMedicao],['Valor da medi\u00e7\u00e3o',tramDetailMoney(d.valorTotalNi)],
   ['Descri\u00e7\u00e3o da execu\u00e7\u00e3o',d.descricaoExecucao,true]
  ];
  const painel=(titulo,fields)=>'<section class="cgmTramResumoBlocoV6"><h4>'+tramEsc(titulo)+'</h4><div class="cgmTramResumoCamposV6">'+fields.map(f=>tramDetailField(...f)).join('')+'</div></section>';
- target.innerHTML='<div class="cgmTramResumoGridV6">'+painel('RESUMO DA SOLICITA\u00c7\u00c3O',solicitacao)+painel('RESUMO DA EXECU\u00c7\u00c3O',execucao)+'</div>';
+ target.dataset.cgmResumoSsV10c=ss;
+ target.innerHTML='<div class="cgmTramResumoGridV6">'+painel('SOLICITA\u00c7\u00c3O DO CLIENTE',solicitacao)+painel('EXECU\u00c7\u00c3O SISCOM / RETORNO DA EQUIPE',execucao)+'</div>';
 }
 let cgmTramFotosGeracaoV6=0;
 function cgmTramFotoUrlV6(src){return typeof src==='string'&&(/^https:\/\//i.test(src)||/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(src));}
@@ -4446,7 +4447,7 @@ async function cgmTramFotosV6(ss,token){
  const geracao=++cgmTramFotosGeracaoV6;
  const ativo=()=>token===tramDetailToken&&geracao===cgmTramFotosGeracaoV6;
  let versao=0;
- seq.replaceChildren();rel.replaceChildren();grid.replaceChildren();zoom.replaceChildren();zoom.hidden=true;
+ seq.dataset.cgmRelatoriosV10c='carregando';seq.replaceChildren();rel.replaceChildren();grid.replaceChildren();zoom.replaceChildren();zoom.hidden=true;
  status.textContent='Consultando relatorios uMov de todas as sequencias...';
  const prefixo=ss.slice(0,-2);
  const botao=(texto,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=texto;b.onclick=fn;return b;};
@@ -4461,10 +4462,11 @@ async function cgmTramFotosV6(ss,token){
    if(!grupos.has(n))grupos.set(n,[]);
    if(!grupos.get(n).some(y=>Number(y.tarefa)===t))grupos.get(n).push(x);
   }
-  if(!grupos.size){status.textContent='Nenhum relatorio uMov localizado para este atendimento.';return;}
+  seq.dataset.cgmRelatoriosV10c='ok';if(!grupos.size){status.textContent='Nenhum relatorio uMov localizado para este atendimento.';if(typeof window.cgmCentralRetornoV10c==='function')window.cgmCentralRetornoV10c(ss,null,token);return;}
   async function carregar(numero,tarefa,modo='direto'){
    const v=++versao;grid.replaceChildren();zoom.replaceChildren();zoom.hidden=true;
    status.textContent='Consultando fotos de '+numero+'...';
+   if(typeof window.cgmCentralRetornoV10c==='function')window.cgmCentralRetornoV10c(numero,tarefa,token);
    try{
     const r=await fetch('/api/relatorio-fotos',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({ss:numero,tarefa:Number(tarefa),modo})});
     const d=await r.json();if(!ativo()||v!==versao)return;
@@ -4485,13 +4487,13 @@ async function cgmTramFotosV6(ss,token){
    for(const b of seq.querySelectorAll('button')){const a=b.dataset.ss===numero;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a));}
    rel.replaceChildren();
    const registros=grupos.get(numero);
-   if(!registros?.length){versao++;grid.replaceChildren();zoom.replaceChildren();zoom.hidden=true;status.textContent='Nenhum relatorio fotografico uMov localizado para '+numero;return;}
+   if(!registros?.length){versao++;grid.replaceChildren();zoom.replaceChildren();zoom.hidden=true;status.textContent='Nenhum relatorio fotografico uMov localizado para '+numero;if(typeof window.cgmCentralRetornoV10c==='function')window.cgmCentralRetornoV10c(numero,null,token);return;}
    const lista=document.createElement('select');lista.setAttribute('aria-label','Relatorio uMov');
    for(const x of registros){const o=document.createElement('option');o.value=String(x.tarefa);o.textContent='Relatorio '+x.tarefa+(x.data_execucao?' - '+tramDetailDate(x.data_execucao):'');lista.append(o);}
    rel.append(lista);lista.onchange=()=>carregar(numero,lista.value);
    void carregar(numero,lista.value);
   }
-  for(const n of [...grupos.keys()].sort()){const b=botao('SS '+n.slice(-2),()=>selecionar(n));b.dataset.ss=n;seq.append(b);}
+  for(const n of [...grupos.keys()].sort()){const b=botao('SS '+n.slice(-2),()=>selecionar(n));b.dataset.ss=n;b.dataset.cgmRelatoriosQtdV10c=String(grupos.get(n).length);seq.append(b);}
   cgmTramFotoSelectV8=selecionar;
   selecionar(ss);
  }catch(err){if(ativo())status.textContent='Fotografias indisponiveis: '+err.message;}
@@ -4518,6 +4520,7 @@ function cgmTramBombeiroV9(alvo,numero,blocos,textoMat){
  (campos||alvo).append(sec);
 }
 function cgmTramTabelaLancadosV9(alvo,rows){
+ alvo.dataset.cgmQuantidadeV10c=String(rows.length);
  if(!rows.length){alvo.textContent='Nenhum material lancado nesta SS.';return;}
  const wrap=document.createElement('div');wrap.className='tramDetailTableWrap';
  const table=document.createElement('table');table.className='tramDetailTable';
@@ -6067,4 +6070,145 @@ html[data-cgm-theme="dark"] .cgmTramMaterialBlocoV7{
 #cgmTramLancadosV9 .tramDetailTable td,#cgmTramLancadosV9 .tramDetailTable th{padding:5px 7px}
 #cgmTramLancadosV9 tfoot td{font-weight:700;background:var(--cgm-field,#e8f2fa)}
 </style>
+
+<style id="CGM_TRAM_CENTRAL_APROVADA_V10C">
+@media screen {
+#tramDetailOverlay{justify-content:center!important;align-items:center!important;padding:5px!important}
+#tramDetailOverlay .tramDetailWindow{display:flex;flex-direction:column;width:calc(100vw - 10px)!important;max-width:none;height:calc(100dvh - 10px);max-height:calc(100dvh - 10px);overflow:hidden;border-radius:6px;background:var(--cgm-bg,#eaf0f6)}
+#tramDetailOverlay .tramDetailTop{position:relative;flex:none;padding:7px 11px;min-height:32px;background:#103b65;color:#fff}
+#tramDetailOverlay .tramDetailTop h2{font-size:14px}
+#tramDetailOverlay .tramDetailBody{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:6px;gap:5px}
+#cgmCentralHeaderV10c{flex:none;display:grid;gap:4px}
+#cgmCentralHeaderV10c .tramDetailSummary,#cgmCentralHeaderV10c #cgmTramNavV8{margin:0;padding:5px 9px;background:var(--cgm-panel,#fff);min-width:0}
+#cgmCentralHeaderV10c #cgmTramNavV8{display:flex;align-items:center;gap:8px}
+#cgmCentralHeaderV10c #cgmTramNavV8>h3{background:transparent;color:inherit;font-size:11px;white-space:nowrap;padding:0}
+#cgmCentralHeaderV10c #cgmTramNavV8>.tramDetailSectionBody{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:0;flex:1;min-width:0}
+#cgmTramEstadoV8{font-size:10px;margin:0;line-height:1.25;flex:1;min-width:180px;max-height:42px;overflow:auto}
+#cgmTramBotoesV8 button{padding:4px 8px;font-size:11px}
+#tramDetailOverlay .tramDetailSummary strong{font-size:20px}
+#tramDetailOverlay .tramDetailActions button{padding:5px 8px;font-size:11px}
+#cgmCentralResumoV10c{margin:0!important;flex:0 1 auto;min-height:100px;max-height:39vh;overflow:auto;overscroll-behavior:contain}
+#cgmCentralResumoV10c>h3{display:none}
+#cgmCentralResumoV10c>.tramDetailSectionBody{padding:4px!important}
+#cgmCentralResumoV10c .cgmTramResumoGridV6{gap:6px;align-items:stretch}
+#cgmCentralResumoV10c .cgmTramResumoBlocoV6{background:var(--cgm-panel,#fff)}
+#cgmCentralResumoV10c .cgmTramResumoBlocoV6 h4{padding:5px 8px;font-size:12px;background:#0d5e99}
+#cgmCentralResumoV10c .cgmTramResumoCamposV6{gap:3px;padding:4px;align-content:start}
+#cgmCentralResumoV10c .tramDetailField{background:var(--cgm-field,#edf4fa);border:0;border-radius:3px;padding:3px 6px;line-height:1.3;font-size:11px}
+#cgmCentralResumoV10c .tramDetailField b{font-size:10px;margin-bottom:1px}
+#cgmCentralResumoV10c .cgmTramBombeiroV9,#cgmCentralResumoV10c .cgmRetornoV10c{background:var(--cgm-field,#edf4fa);border:0;border-radius:3px;padding:4px 6px;font-size:11px;grid-column:1/-1}
+#cgmCentralResumoV10c .cgmTramBombeiroV9 h5{margin:0 0 3px}
+#cgmCentralResumoV10c .cgmTramBombeiroV9 .cgmTramMaterialTextoV7{font-size:11px;padding:2px 0}
+#cgmCentralMetricasV10c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none}
+#cgmCentralMetricasV10c>div{min-width:0;background:var(--cgm-panel,#fff);border:1px solid var(--cgm-border,#cbdce9);border-radius:5px;padding:4px 10px}
+#cgmCentralMetricasV10c small{display:block;font-size:10px;opacity:.85}
+#cgmCentralMetricasV10c strong{display:block;font-size:19px;line-height:1.2;color:var(--cgm-text,#0b5593);font-variant-numeric:tabular-nums}
+#cgmCentralWorkspaceV10c{flex:1;min-height:125px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,1fr);gap:6px;overflow:hidden}
+.cgmCentralColV10c{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--cgm-panel,#fff);border:1px solid var(--cgm-border,#cbdce9);border-radius:5px;padding:4px;scrollbar-gutter:stable}
+.cgmCentralColV10c>.tramDetailSection{margin:0 0 5px!important;min-width:0;border-radius:4px;overflow:hidden}
+.cgmCentralColV10c>.tramDetailSection>h3{background:#0d5e99;color:#fff;padding:6px 8px!important;font-size:11px;position:sticky;top:0;z-index:1}
+.cgmCentralColV10c .tramDetailSectionBody{padding:5px!important}
+.cgmCentralColV10c .tramDetailMsg{padding:5px;font-size:11px;line-height:1.35}
+.cgmCentralColV10c .tramDetailTable td,.cgmCentralColV10c .tramDetailTable th{padding:4px 5px!important;font-size:10px}
+.cgmCentralColV10c .tramDetailTable{min-width:420px}
+#cgmTramLancadosV9 .tramDetailTable{min-width:620px}
+.cgmCentralColV10c .tramDetailPager{padding:4px;font-size:10px;flex-wrap:wrap}
+.cgmCentralColV10c .tramDetailPager button{padding:3px 5px}
+#cgmTramRelV6 select{width:100%;min-width:0;max-width:100%}
+#cgmTramFotoGridV6{display:flex!important;overflow-x:auto;gap:5px;scroll-snap-type:x proximity;padding:3px 0 6px}
+#cgmTramFotoGridV6 figure{flex:0 0 clamp(105px,24%,180px);scroll-snap-align:start}
+#cgmTramFotoGridV6 img{height:clamp(85px,12vh,140px);aspect-ratio:auto;object-fit:contain}
+#cgmTramFotoGridV6 figcaption{text-align:center;padding:2px 4px;font-size:10px}
+#cgmTramFotoAmpliadaV6:not([hidden]){position:fixed;inset:6vh 10vw;z-index:10040;padding:12px;background:var(--cgm-panel,#fff);border:1px solid var(--cgm-border,#cbdce9);box-shadow:0 0 0 100vmax #0009;border-radius:6px;overflow:auto;grid-template-rows:auto minmax(0,1fr)}
+#cgmTramFotoAmpliadaV6 img{max-height:73vh;max-width:100%;object-fit:contain}
+.cgmCentralMiniV10c{display:flex;gap:5px;align-items:center;justify-content:space-between;margin:4px 0;font-size:10px}
+.cgmCentralMiniV10c button,#cgmCentralFooterV10c button{font:inherit;border:1px solid var(--cgm-border,#bfd2e1);border-radius:4px;padding:5px 8px;background:var(--cgm-field,#f1f6fb);color:var(--cgm-text,#103b65);cursor:pointer;font-weight:600}
+#cgmCentralFooterV10c{flex:none;display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:var(--cgm-panel,#fff);border:1px solid var(--cgm-border,#cbdce9);padding:5px 8px;border-radius:5px}
+#cgmCentralFooterV10c #tramDetailFeedback{flex:1;min-width:170px;font-size:10px;max-height:35px;overflow:auto;padding:2px;color:inherit}
+#cgmCentralFooterV10c button:disabled,.cgmCentralColV10c button:disabled{opacity:.65;cursor:not-allowed}
+#cgmCentralFooterV10c label{display:flex;flex-direction:column;gap:2px;font-size:10px;min-width:100px}
+#cgmCentralFooterV10c input,#cgmCentralFooterV10c select{font:inherit;border:1px solid var(--cgm-border,#bfd2e1);border-radius:4px;padding:5px 7px;background:var(--cgm-field,#f1f6fb);color:var(--cgm-text,#103b65);width:100%;box-sizing:border-box}
+#cgmCentralFooterV10c .cgmParecerV10c{flex:1 1 220px}
+#cgmCentralFooterV10c .cgmEnviarV10c{background:#16834b;color:white;border-color:#16834b;padding:8px 14px}
+.cgmCentralAvisoV10c{display:none;font-size:11px;padding:8px;border:1px solid var(--cgm-border,#cbdce9);border-radius:4px;margin-bottom:5px}
+.tramDetailSection[hidden]+.cgmCentralAvisoV10c{display:block}
+#tramDetailOverlay .cgmCompactaV10c{width:min(1120px,calc(100vw - 10px))!important;margin-left:auto}
+#tramDetailOverlay .cgmCompactaV10c #cgmCentralWorkspaceV10c{grid-template-columns:1fr;overflow:auto}
+#tramDetailOverlay .cgmCompactaV10c .cgmCentralColV10c{overflow:visible}
+@media(max-width:1050px){#cgmCentralWorkspaceV10c{grid-template-columns:1fr 1fr;overflow:auto}.cgmCentralColV10c{overflow:visible}#cgmCentralResumoV10c{max-height:35vh}}
+@media(max-width:720px),(max-height:570px){#tramDetailOverlay .tramDetailWindow{display:block;overflow:auto}#tramDetailOverlay .tramDetailBody{overflow:visible}#cgmCentralResumoV10c{max-height:none;overflow:visible}#cgmCentralWorkspaceV10c{display:grid;grid-template-columns:1fr;overflow:visible}.cgmCentralColV10c{overflow:visible}#cgmCentralFooterV10c{position:sticky;bottom:0;z-index:3}#cgmCentralHeaderV10c #cgmTramNavV8{display:block}#cgmCentralResumoV10c .cgmTramResumoGridV6{grid-template-columns:1fr}}
+}
+@media print{
+#cgmCentralResizeV10c,#cgmCentralFooterV10c button,.cgmCentralMiniV10c button,#cgmCentralMetricasV10c{display:none!important}
+#tramDetailOverlay .tramDetailWindow,#tramDetailOverlay .tramDetailBody,#cgmCentralResumoV10c,#cgmCentralWorkspaceV10c,.cgmCentralColV10c{display:block!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important}
+#cgmTramFotoGridV6{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible!important}
+#cgmTramFotoGridV6 img{height:auto;max-height:180px;object-fit:contain}
+}
+</style>
+<script id="CGM_TRAM_CENTRAL_SCRIPT_V10C">
+(()=>{
+ const el=id=>document.getElementById(id),overlay=el('tramDetailOverlay');
+ if(!overlay||el('cgmCentralWorkspaceV10c'))return;
+ const win=overlay.querySelector('.tramDetailWindow'),body=overlay.querySelector('.tramDetailBody');
+ const summary=body.querySelector('.tramDetailSummary'),nav=el('cgmTramNavV8'),fields=el('tramDetailFields'),resumo=fields.closest('.tramDetailSection');
+ const fotos=el('cgmTramFotosV6'),materiais=el('cgmTramLancadosV9'),nis=el('tramDetailItems').closest('.tramDetailSection'),anexos=el('tramDetailAttachments').closest('.tramDetailSection'),historico=el('tramDetailHistory').closest('.tramDetailSection');
+ const div=(id,cls)=>{const e=document.createElement('div');if(id)e.id=id;if(cls)e.className=cls;return e;};
+ const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(fn)b.addEventListener('click',fn);return b;};
+ const set=(node,v)=>{if(node.textContent!==v)node.textContent=v;};
+ el('tramDetailTitle').textContent='CENTRAL DE TRAMITAÇÃO — GLOBAL SS';
+ const resize=btn('Reduzir painel',()=>{resize.textContent=win.classList.toggle('cgmCompactaV10c')?'Tela ampla':'Reduzir painel';});resize.id='cgmCentralResizeV10c';overlay.querySelector('.tramDetailTop').insertBefore(resize,el('tramDetailTopClose'));
+ const header=div('cgmCentralHeaderV10c');body.insertBefore(header,summary);header.append(summary,nav);resumo.id='cgmCentralResumoV10c';
+ const metrics=div('cgmCentralMetricasV10c');resumo.after(metrics);const vals={};
+ for(const [k,l] of [['valor','Valor medido'],['mat','Materiais lançados (registros)'],['rel','Relatórios uMov']]){const c=div(),label=document.createElement('small'),v=document.createElement('strong');label.textContent=l;v.textContent='—';c.append(label,v);metrics.append(c);vals[k]=v;}
+ const workspace=div('cgmCentralWorkspaceV10c');metrics.after(workspace);
+ for(const [i,secoes] of [[1,[fotos]],[2,[materiais,nis]],[3,[anexos,historico]]]){const col=div('cgmCentralColV10c_'+i,'cgmCentralColV10c');workspace.append(col);for(const p of secoes){col.append(p);if([nis,anexos,historico].includes(p)){const aviso=div(null,'cgmCentralAvisoV10c');aviso.textContent=p.querySelector('h3').textContent.split(' — ')[0]+': consulta ainda não integrada à sequência selecionada.';col.append(aviso);}}}
+ nis.querySelector('h3').textContent='Itens lançados na medição (NIs)';
+ anexos.querySelector('h3').textContent='Anexos da medição';
+ historico.querySelector('h3').textContent='Histórico da tramitação';
+ const faixa=div(null,'cgmCentralMiniV10c'),grid=el('cgmTramFotoGridV6');
+ const anterior=btn('‹ Anterior',()=>grid.scrollBy({left:-Math.max(100,grid.clientWidth*.8),behavior:'smooth'}));
+ const proximo=btn('Próxima ›',()=>grid.scrollBy({left:Math.max(100,grid.clientWidth*.8),behavior:'smooth'}));
+ const fotoLabel=document.createElement('span');fotoLabel.textContent='Resumo fotográfico do relatório';faixa.append(anterior,fotoLabel,proximo);grid.before(faixa);
+ const footer=div('cgmCentralFooterV10c');body.append(footer);
+ const consultarAnexos=btn('Ver anexos',()=>anexos.scrollIntoView({block:'nearest'})),consultarNis=btn('Ver NIs',()=>nis.scrollIntoView({block:'nearest'}));
+ const adicionar=btn('Anexar arquivo');adicionar.disabled=true;adicionar.title='Inclusão de anexo da medição ainda em validação';
+ const incluir=btn('Lançar NI');incluir.disabled=true;incluir.title='Inclusão de NI ainda em validação';
+ const enviar=btn('Tramitar SS');enviar.disabled=true;enviar.className='cgmEnviarV10c';enviar.title='Envio oficial ainda em validação';
+ const nota=document.createElement('small');nota.textContent='Somente consulta · operações de escrita em validação';
+ const destinoLabel=document.createElement('label'),destino=document.createElement('select'),op=document.createElement('option');destinoLabel.append('Destino (perfil)');op.textContent='Em validação';destino.append(op);destino.disabled=true;destinoLabel.append(destino);
+ const parecerLabel=document.createElement('label'),parecer=document.createElement('input');parecerLabel.className='cgmParecerV10c';parecerLabel.append('Parecer');parecer.type='text';parecer.placeholder='Envio ainda não habilitado';parecer.disabled=true;parecerLabel.append(parecer);
+ footer.append(consultarAnexos,consultarNis,adicionar,incluir,destinoLabel,parecerLabel,el('tramDetailFeedback'),nota,enviar);
+ // Only use the existing, division-validated GET for reports already returned by uMov.
+ let retornoToken=-1,retornoAtual=null,retornoCache=new Map();
+ function renderRetorno(){
+  if(!retornoAtual||retornoToken!==tramDetailToken)return;
+  const alvos=[fields,...fields.querySelectorAll('[data-cgm-resumo-ss-v10c]')].filter(a=>a.dataset.cgmResumoSsV10c===retornoAtual.ss && a.querySelector('.cgmTramResumoBlocoV6:nth-child(2) .cgmTramResumoCamposV6') && (a===fields?!a.querySelector('[data-cgm-resumo-ss-v10c]'):true));
+  for(const alvo of alvos){const campos=alvo.querySelector('.cgmTramResumoBlocoV6:nth-child(2) .cgmTramResumoCamposV6');let sec=campos.querySelector('.cgmRetornoV10c');if(!sec){sec=div(null,'cgmRetornoV10c');campos.append(sec);}const a=retornoAtual;const msg=a.tarefa?'RETORNO DA EQUIPE — relatório '+a.tarefa+'\n'+(a.erro?'Consulta indisponível':a.dados?'Serviço executado: '+(a.dados.servico_executado||'Não informado')+'\nMaterial usado: '+(a.dados.materiais_bombeiro||'Não informado')+'\nPavimentação: '+(a.dados.pavimentacao||'Não informado'):'Consultando retorno...'):'Retorno da equipe: nenhum relatório localizado.';set(sec,msg);sec.style.whiteSpace='pre-wrap';}
+ }
+ window.cgmCentralRetornoV10c=(ss,tarefa,token)=>{
+  if(token!==tramDetailToken)return;
+  if(retornoToken!==token){retornoToken=token;retornoCache=new Map();}
+  const id=Number(tarefa);const atual={ss,tarefa:Number.isSafeInteger(id)&&id>0?id:null,dados:null,erro:false};retornoAtual=atual;renderRetorno();if(!atual.tarefa)return;
+  if(!retornoCache.has(id)){const p=fetch('/api/retorno-equipe/'+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'}).then(async r=>{const d=await r.json();if(!r.ok||!d.ok)throw Error('Retorno indisponível');return d;});retornoCache.set(id,p);p.catch(()=>{if(retornoCache.get(id)===p)retornoCache.delete(id);});}
+  retornoCache.get(id).then(d=>{if(token===tramDetailToken&&retornoAtual===atual){atual.dados=d;renderRetorno();}}).catch(()=>{if(token===tramDetailToken&&retornoAtual===atual){atual.erro=true;renderRetorno();}});
+ };
+ function atualizar(){
+  const geral=el('tramDetailPhase').textContent==='Visao geral',atual=el('tramDetailSS').textContent.trim();
+  const valor=[...fields.querySelectorAll('.tramDetailField')].find(f=>f.querySelector('b')?.textContent.trim().replace(/:$/,'')==='Valor da medição');
+  const label=valor?.querySelector('b')?.textContent||'';set(vals.valor,geral?'Por sequência':valor?valor.textContent.slice(label.length).trim()||'—':'—');
+  const mats=[...el('cgmTramLancadosListaV9').querySelectorAll('.cgmTramLancadoSeqV9')],nums=mats.map(m=>m.querySelector('[data-cgm-quantidade-v10c]')?.dataset.cgmQuantidadeV10c);
+  set(vals.mat,mats.length&&nums.every(n=>typeof n==='string'&&/^\d+$/.test(n))?String(nums.reduce((a,n)=>a+Number(n),0)):'—');
+  const rel=el('cgmTramSeqV6'),grupos=[...rel.querySelectorAll('button[data-ss]')],contagens=(geral?grupos:grupos.filter(b=>b.dataset.ss===atual)).map(b=>b.dataset.cgmRelatoriosQtdV10c);
+  set(vals.rel,rel.dataset.cgmRelatoriosV10c==='ok'&&contagens.every(n=>typeof n==='string'&&/^\d+$/.test(n))?String(contagens.reduce((a,n)=>a+Number(n),0)):'—');
+  consultarAnexos.disabled=anexos.hidden;consultarNis.disabled=nis.hidden;anterior.disabled=proximo.disabled=!grid.querySelector('figure');
+  renderRetorno();
+ }
+ const obs=new MutationObserver(atualizar);
+ for(const node of [fields,el('tramDetailPhase'),el('tramDetailSS'),el('cgmTramLancadosListaV9'),el('cgmTramSeqV6'),grid])obs.observe(node,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-cgm-quantidade-v10c','data-cgm-relatorios-v10c','data-cgm-relatorios-qtd-v10c','data-cgm-resumo-ss-v10c']});
+ for(const p of [nis,anexos])obs.observe(p,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(!overlay.hidden){for(const c of workspace.children)c.scrollTop=0;atualizar();}}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+ atualizar();
+})();
+</script>
+
 </body></html>
