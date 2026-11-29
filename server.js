@@ -989,7 +989,7 @@ async function enviarPresenca(user,payload){
     const url=String(process.env.CGM_GATEWAY_URL||'');
     const secret=String(process.env.CGM_GATEWAY_SECRET||'');
 
-    if(!/^https:\/\/[a-z0-9-]+\.ngrok-free\.dev\/?$/i.test(url))
+    if(!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url))
         throw Error('Gateway invalido');
 
     if(!/^[a-f0-9]{64}$/.test(secret))
@@ -1084,7 +1084,7 @@ async function gatewayRest(route, options = {}) {
   if (String(options.method||'GET').toUpperCase()!=='GET') throw Error('Indice local somente leitura via Gateway');
   const url=String(process.env.CGM_GATEWAY_URL||'');
   const secret=String(process.env.CGM_GATEWAY_SECRET||'');
-  if (!/^https:\/\/[a-z0-9-]+\.ngrok-free\.dev\/?$/i.test(url)||!/^[a-f0-9]{64}$/.test(secret)) throw Error('Gateway local nao configurado');
+  if (!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url)||!/^[a-f0-9]{64}$/.test(secret)) throw Error('Gateway local nao configurado');
   const response=await fetch(url.replace(/\/$/,'')+'/v2/'+route,{headers:{Authorization:'Bearer '+secret,'ngrok-skip-browser-warning':'true'},redirect:'error',signal:options.signal||AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('Duplicidades Gateway HTTP '+response.status);
   return response.json();
@@ -1105,7 +1105,7 @@ async function gatewayRest(route, options = {}) {
   const url = process.env.CGM_GATEWAY_URL || '';
   const secret = process.env.CGM_GATEWAY_SECRET || '';
 
-  if (!/^https:\/\/[a-z0-9-]+\.ngrok-free\.dev\/?$/i.test(url) ||
+  if (!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url) ||
       !/^[a-f0-9]{64}$/.test(secret)) {
    throw Error('Gateway local nao configurado');
   }
@@ -2438,7 +2438,7 @@ async function catalogoLinux(req,res,next){
 
  const url=new URL(
    '/v1/ss-read/'+rota,
-   'https://shelter-waffle-truck.ngrok-free.dev'
+   'https://cgm.tail03048b.ts.net:10000'
  );
 
  if(equipe){
