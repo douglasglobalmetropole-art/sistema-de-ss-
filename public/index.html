@@ -4363,7 +4363,7 @@ function tramDetailRenderFields(d,x,target=tramEl('tramDetailFields'),atualizarF
  ];
  const painel=(titulo,fields)=>'<section class="cgmTramResumoBlocoV6"><h4>'+tramEsc(titulo)+'</h4><div class="cgmTramResumoCamposV6">'+fields.map(f=>tramDetailField(...f)).join('')+'</div></section>';
  target.dataset.cgmResumoSsV10c=ss;
- target.innerHTML='<div class="cgmTramResumoGridV6">'+painel('SOLICITA\u00c7\u00c3O DO CLIENTE',solicitacao)+painel('EXECU\u00c7\u00c3O SISCOM / RETORNO DA EQUIPE',execucao)+'</div>';
+ target.innerHTML='<div class="cgmTramResumoGridV6">'+painel('01 — SOLICITAÇÃO CESAN / BAIXA SISCOM',solicitacao.concat(execucao))+painel('02 — ATIVIDADES REALIZADAS · uMov',[])+'</div>';
 }
 let cgmTramFotosGeracaoV6=0;
 function cgmTramFotoUrlV6(src){return typeof src==='string'&&(/^https:\/\//i.test(src)||/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(src));}
@@ -4446,7 +4446,7 @@ async function cgmTramFotosV6(ss,token){
  const seq=tramEl('cgmTramSeqV6'),rel=tramEl('cgmTramRelV6'),status=tramEl('cgmTramFotoStatusV6'),grid=tramEl('cgmTramFotoGridV6'),zoom=tramEl('cgmTramFotoAmpliadaV6');
  const geracao=++cgmTramFotosGeracaoV6;
  const ativo=()=>token===tramDetailToken&&geracao===cgmTramFotosGeracaoV6;
- let versao=0;
+ let versao=0;let ultimaSelecaoV11=null;
  seq.dataset.cgmRelatoriosV10c='carregando';seq.replaceChildren();rel.replaceChildren();grid.replaceChildren();zoom.replaceChildren();zoom.hidden=true;
  status.textContent='Consultando relatorios uMov de todas as sequencias...';
  const prefixo=ss.slice(0,-2);
@@ -4484,6 +4484,7 @@ async function cgmTramFotosV6(ss,token){
   }
   function selecionar(numero){
    if(!ativo())return;
+   if(ultimaSelecaoV11===numero)return;ultimaSelecaoV11=numero;
    for(const b of seq.querySelectorAll('button')){const a=b.dataset.ss===numero;b.classList.toggle('active',a);b.setAttribute('aria-pressed',String(a));}
    rel.replaceChildren();
    const registros=grupos.get(numero);
@@ -4509,7 +4510,7 @@ function cgmTramItemV9(row){
 }
 function cgmTramBombeiroV9(alvo,numero,blocos,textoMat){
  const sec=document.createElement('div');sec.className='cgmTramBombeiroV9 tramWide';
- const h=document.createElement('h5');h.textContent='RESUMO DO BOMBEIRO — MATERIAIS INFORMADOS (uMov)';sec.append(h);
+ const h=document.createElement('h5');h.textContent='HISTÓRICO DE MATERIAIS INFORMADOS — uMov';sec.append(h);
  const origem=blocos.find(b=>b.dataset.ss===numero);
  if(origem){
   for(const el of origem.querySelectorAll('small,.cgmTramMaterialTextoV7'))sec.append(el.cloneNode(true));
@@ -4534,6 +4535,7 @@ function cgmTramTabelaLancadosV9(alvo,rows){
   const v=cgmTramItemV9(row);const tr=body.insertRow();
   const ni=v.ni??(v.niStatus==='AMBIGUO'?'NI ambiguo':v.niStatus==='INDISPONIVEL'?'Consulta indisponivel':'Nao localizado');
   const vals=[v.codigo,ni,v.descricao,v.unidade,fmt(v.qtd,{maximumFractionDigits:4}),fmt(v.unit,{...dinheiro,maximumFractionDigits:4}),fmt(v.catalogo,{...dinheiro,maximumFractionDigits:4}),fmt(v.total,dinheiro)];
+  tr.dataset.cgmMaterialV11=JSON.stringify(v);
   vals.forEach((t,i)=>{const td=tr.insertCell();td.textContent=t;if(i>=4)td.style.textAlign='right';});
   if(v.total===null)completo=false;else centavos+=Math.round(v.total*100);
  }
@@ -4561,7 +4563,7 @@ function cgmTramLancadosControllerV9(token,mapa){
   if(!ativo(v))return;
   lista.replaceChildren();status.textContent='Consultando materiais lancados na programacao...';
   const blocos=numeros.map(n=>{
-   const sec=document.createElement('section');sec.className='cgmTramLancadoSeqV9';
+   const sec=document.createElement('section');sec.className='cgmTramLancadoSeqV9';sec.dataset.ss=n;
    const h=document.createElement('h4');h.textContent='SS '+n;
    const conteudo=document.createElement('div');conteudo.textContent='Aguardando consulta...';sec.append(h,conteudo);lista.append(sec);
    return {n,conteudo};
@@ -6161,7 +6163,7 @@ html[data-cgm-theme="dark"] .cgmTramMaterialBlocoV7{
  const metrics=div('cgmCentralMetricasV10c');resumo.after(metrics);const vals={};
  for(const [k,l] of [['valor','Valor medido'],['mat','Materiais lançados (registros)'],['rel','Relatórios uMov']]){const c=div(),label=document.createElement('small'),v=document.createElement('strong');label.textContent=l;v.textContent='—';c.append(label,v);metrics.append(c);vals[k]=v;}
  const workspace=div('cgmCentralWorkspaceV10c');metrics.after(workspace);
- for(const [i,secoes] of [[1,[fotos]],[2,[materiais,nis]],[3,[anexos,historico]]]){const col=div('cgmCentralColV10c_'+i,'cgmCentralColV10c');workspace.append(col);for(const p of secoes){col.append(p);if([nis,anexos,historico].includes(p)){const aviso=div(null,'cgmCentralAvisoV10c');aviso.textContent=p.querySelector('h3').textContent.split(' — ')[0]+': consulta ainda não integrada à sequência selecionada.';col.append(aviso);}}}
+ for(const [i,secoes] of [[1,[fotos]],[2,[materiais,nis,anexos,historico]]]){const col=div('cgmCentralColV10c_'+i,'cgmCentralColV10c');workspace.append(col);for(const p of secoes){col.append(p);if([nis,anexos,historico].includes(p)){const aviso=div(null,'cgmCentralAvisoV10c');aviso.textContent=p.querySelector('h3').textContent.split(' — ')[0]+': consulta ainda não integrada à sequência selecionada.';col.append(aviso);}}}
  nis.querySelector('h3').textContent='Itens lançados na medição (NIs)';
  anexos.querySelector('h3').textContent='Anexos da medição';
  historico.querySelector('h3').textContent='Histórico da tramitação';
@@ -6208,6 +6210,84 @@ html[data-cgm-theme="dark"] .cgmTramMaterialBlocoV7{
  for(const p of [nis,anexos])obs.observe(p,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(()=>{if(!overlay.hidden){for(const c of workspace.children)c.scrollTop=0;atualizar();}}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
  atualizar();
+})();
+</script>
+
+
+<style id="CGM_TRAM_CENTRAL_OPERACIONAL_V11">
+@media screen{
+#cgmCentralWorkspaceV10c{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;min-height:180px}
+#cgmCentralResumoV10c{max-height:37vh}
+#cgmCentralResumoV10c .cgmTramResumoGridV6{grid-template-columns:1.15fr 1fr}
+#cgmCentralResumoV10c .cgmTramResumoCamposV6{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cgmCentralResumoV10c .cgmTramResumoCamposV6 .tramWide{grid-column:1/-1}
+#cgmCentralResumoV10c .cgmTramResumoBlocoV6:nth-child(2) .cgmTramResumoCamposV6{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cgmCentralResumoV10c .cgmRetornoV10c{order:-1;font-size:12px;line-height:1.5;padding:7px 9px;min-height:45px}
+#cgmTramFotoGridV6{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:auto;max-height:44vh;scroll-snap-type:none;padding:4px}
+#cgmTramFotoGridV6 img{height:clamp(105px,19vh,220px);object-fit:contain}
+#cgmTramFotoGridV6 figcaption{font-size:11px}
+#cgmCentralColV10c_1 .cgmCentralMiniV10c{margin:5px 0}
+#cgmCentralColV10c_1 .cgmCentralMiniV10c button{font-size:11px}
+#cgmTramLancadosV9 .tramDetailTable{min-width:690px}
+#cgmV11Historico{flex:none;min-width:0;background:var(--cgm-panel,#fff);border:1px solid var(--cgm-border,#cbdce9);border-radius:4px;padding:5px 8px;font-size:11px}
+#cgmV11Historico summary{cursor:pointer;font-weight:700;color:var(--cgm-text,#103b65)}
+#cgmV11Historico[open]{max-height:18vh;overflow:auto}
+#cgmV11Historico .tramDetailSection{margin:4px 0 0!important}
+#cgmV11Preparacao .tramDetailSectionBody{display:grid;gap:5px}
+#cgmV11Preparacao .cgmV11Linha{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#cgmV11Preparacao input,#cgmV11Preparacao select,#cgmV11Preparacao button,.cgmV11MaterialBtn,#cgmV11AnexoRel{font:inherit;padding:5px 7px;border:1px solid var(--cgm-border,#bed2e5);border-radius:4px;background:var(--cgm-field,#f0f5fa);color:var(--cgm-text,#103b65)}
+#cgmV11Preparacao button,.cgmV11MaterialBtn{cursor:pointer;font-weight:600}
+#cgmV11Preparacao button:disabled,.cgmV11MaterialBtn:disabled,#cgmV11AnexoRel:disabled{cursor:not-allowed;opacity:.6}
+#cgmV11Busca{flex:1;min-width:120px}#cgmV11Opcao{flex:1;min-width:120px;max-width:100%}#cgmV11Qtd{width:85px}
+#cgmV11Rascunho .tramDetailTable{min-width:420px}#cgmV11Status{font-size:11px;line-height:1.35;min-height:16px}
+#cgmV11Preparacao h3{display:flex;justify-content:space-between;gap:6px}
+#cgmV11Preparacao small{font-size:10px;font-weight:400}
+#cgmV11AnexoRel{width:100%;margin:3px 0;font-size:11px;font-weight:600}
+#tramDetailOverlay .cgmCompactaV10c #cgmCentralWorkspaceV10c{grid-template-columns:1fr;overflow:auto}
+@media(max-width:1050px){#cgmCentralWorkspaceV10c{grid-template-columns:1fr 1fr;overflow:auto}#cgmCentralResumoV10c .cgmTramResumoCamposV6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px),(max-height:570px){#cgmCentralWorkspaceV10c,#cgmCentralResumoV10c .cgmTramResumoGridV6{grid-template-columns:1fr}#cgmCentralResumoV10c{max-height:none}#cgmTramFotoGridV6{max-height:none}#cgmV11Historico[open]{max-height:none}}
+}
+@media print{#cgmV11Preparacao,#cgmV11AnexoRel,.cgmV11MaterialBtn{display:none!important}#cgmV11Historico{display:block}#cgmTramFotoGridV6{max-height:none}}
+</style>
+<script id="CGM_TRAM_CENTRAL_OPERACIONAL_SCRIPT_V11">
+(()=>{
+ const el=id=>document.getElementById(id),overlay=el('tramDetailOverlay'),work=el('cgmCentralWorkspaceV10c');if(!overlay||!work||el('cgmV11Preparacao'))return;
+ const fotos=el('cgmTramFotosV6'),mat=el('cgmTramLancadosV9'),nis=el('tramDetailItems').closest('.tramDetailSection'),anexos=el('tramDetailAttachments').closest('.tramDetailSection'),historico=el('tramDetailHistory').closest('.tramDetailSection');
+ const create=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
+ const button=(txt,fn)=>{const b=create('button',txt);b.type='button';if(fn)b.addEventListener('click',fn);return b;};
+ const heading=(s,t)=>{const h=s.querySelector('h3');h.textContent=t;if(h.dataset.tituloV8)h.dataset.tituloV8=t;};
+ heading(fotos,'03 — RELATÓRIOS E EVIDÊNCIAS uMov');heading(mat,'04 — MATERIAIS LANÇADOS NA BAIXA');heading(nis,'05 — ITENS JÁ LANÇADOS NO SISCOM');heading(anexos,'06 — ANEXOS DA MEDIÇÃO');heading(historico,'07 — HISTÓRICO DA TRAMITAÇÃO');
+ const hist=create('details');hist.id='cgmV11Historico';hist.append(create('summary','07 — Histórico da tramitação · consultar eventos e pareceres'));work.after(hist);const aviso=historico.nextElementSibling;hist.append(historico);if(aviso?.classList.contains('cgmCentralAvisoV10c'))hist.append(aviso);let histAberto=false;window.addEventListener('beforeprint',()=>{histAberto=hist.open;hist.open=true;});window.addEventListener('afterprint',()=>{hist.open=histAberto;});
+ const grid=el('cgmTramFotoGridV6'),faixa=grid.previousElementSibling;
+ if(faixa?.classList.contains('cgmCentralMiniV10c')){const bs=faixa.querySelectorAll('button');if(bs.length===2){for(const b of bs)b.replaceWith(b.cloneNode(true));const ns=faixa.querySelectorAll('button');ns[0].textContent='↑ Anteriores';ns[1].textContent='Próximas ↓';ns[0].onclick=()=>grid.scrollBy({top:-Math.max(100,grid.clientHeight*.8),behavior:'smooth'});ns[1].onclick=()=>grid.scrollBy({top:Math.max(100,grid.clientHeight*.8),behavior:'smooth'});}}
+ // Do not enable a solicitation attachment route as if it were measurement attachment.
+ const anexoRel=button('Anexar relatório original à medição — em validação');anexoRel.id='cgmV11AnexoRel';anexoRel.disabled=true;fotos.querySelector('.tramDetailSectionBody').append(anexoRel);
+ const prep=create('section',null,'tramDetailSection');prep.id='cgmV11Preparacao';const ph=create('h3','Preparar cobrança');ph.append(create('small','Rascunho local · não enviado'));const pb=create('div',null,'tramDetailSectionBody');prep.append(ph,pb);nis.before(prep);
+ const info=create('div','Selecione uma SS individual de origem. Nenhum lançamento será enviado ao SISCOM.');info.id='cgmV11Status';info.setAttribute('role','status');
+ const linha=create('div',null,'cgmV11Linha'),buscar=create('input');buscar.id='cgmV11Busca';buscar.type='search';buscar.placeholder='Pesquisar NI ou descrição no contrato';buscar.setAttribute('aria-label','Pesquisar NI no contrato');
+ const consultar=button('Consultar catálogo');linha.append(buscar,consultar);
+ const linha2=create('div',null,'cgmV11Linha'),opcao=create('select');opcao.id='cgmV11Opcao';opcao.setAttribute('aria-label','NI encontrado');const qtd=create('input');qtd.id='cgmV11Qtd';qtd.type='number';qtd.min='0.0001';qtd.step='0.0001';qtd.value='1';qtd.setAttribute('aria-label','Quantidade para cobrar');const add=button('Adicionar ao rascunho');linha2.append(opcao,qtd,add);
+ const rascunho=create('div');rascunho.id='cgmV11Rascunho';const limpar=button('Limpar rascunho');pb.append(info,linha,linha2,rascunho,limpar);
+ let ctxToken=-1,drafts=new Map(),catalogo=[],catalogoCarregado=false,catBusy=false,catVersion=0;
+ const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const cod=v=>String(v??'').trim().replace(/[.\s-]/g,'');
+ const ssAtual=()=>el('tramDetailSS').textContent.trim();
+ const contexto=()=>{const t=tramDetailSelected;if(!t||overlay.hidden||ssAtual()!==t.ss||!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(t.ss)||!Number.isSafeInteger(Number(t.contrato))||Number(t.contrato)<=0)return null;return t;};
+ const moeda=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+ function reset(){if(ctxToken===tramDetailToken)return;ctxToken=tramDetailToken;drafts=new Map();catalogo=[];catalogoCarregado=false;catBusy=false;catVersion++;buscar.value='';qtd.value='1';opcao.replaceChildren();info.textContent='Rascunho local: consulte o catálogo ou selecione um material com NI identificado.';renderDraft();}
+ function validarNumero(v){const n=Number(v);return Number.isFinite(n)&&n>0&&n<=1e9?n:null;}
+ function parseCatalogo(raw){const rows=tramArray(raw);if(!Array.isArray(rows))throw Error('Formato do catálogo não reconhecido');const out=[];for(const x of rows){const n=tramDetailPick(x,'numeroNi','srvContratoNIDTO.numeroNi','ni.numeroNi');const ni=cod(n);if(!/^\d{10}$/.test(ni))continue;const descricao=tramDetailPick(x,'descricao','srvContratoNIDTO.descricao','descricaoNi','dsServico','ni.descricao');const un=tramDetailPick(x,'unidade','un','sgUnidade','srvContratoNIDTO.unidade','ni.unidade');if(!descricao||typeof descricao!=='string')continue;const price=tramDetailPick(x,'valorUnitario','vlUnitario','srvContratoNIDTO.valorUnitario');const valor=price==null||price===''?null:Number(price);out.push({ni,descricao,un:typeof un==='string'?un:'—',valor:Number.isFinite(valor)&&valor>=0?valor:null});}return out;}
+ function resultados(){const q=norm(buscar.value);return catalogo.filter(i=>!q||norm(i.ni+' '+i.descricao).includes(q)||cod(q)===i.ni).slice(0,60);}
+ function listar(){const rs=resultados();opcao.replaceChildren();const blank=create('option',catalogoCarregado?(rs.length?'Selecione um NI ('+rs.length+' exibidos)':'Nenhum NI encontrado'):'Consulte o catálogo do contrato');blank.value='';opcao.append(blank);rs.forEach((i,n)=>{const o=create('option',i.ni+' — '+i.descricao+' · '+i.un);o.value=String(n);opcao.append(o);});}
+ function renderDraft(){rascunho.replaceChildren();if(!drafts.size){rascunho.textContent='Nenhum item preparado. Os NIs oficiais já lançados são exibidos separadamente abaixo.';return;}const wrap=create('div',null,'tramDetailTableWrap'),t=create('table',null,'tramDetailTable'),head=t.createTHead().insertRow();for(const s of ['NI','Descrição','UN','QTD','Origem / conferência','Valor estimado','Ação'])head.append(create('th',s));const b=t.createTBody();let total=0,completo=true;for(const [key,i] of drafts){const tr=b.insertRow();for(const v of [i.ni,i.descricao,i.un])tr.insertCell().textContent=v;const qt=create('input');qt.type='number';qt.min='0.0001';qt.step='0.0001';qt.value=String(i.qtd);qt.style.width='75px';qt.setAttribute('aria-label','Quantidade NI '+i.ni);qt.onchange=()=>{const n=validarNumero(qt.value);if(!contexto()||n===null){qt.value=String(i.qtd);return;}i.qtd=n;renderDraft();};tr.insertCell().append(qt);for(const v of [i.fonte,moeda(i.valor===null?NaN:i.valor*i.qtd)])tr.insertCell().textContent=v;const rm=button('Remover',()=>{if(!contexto())return;drafts.delete(key);renderDraft();});tr.insertCell().append(rm);if(i.valor===null)completo=false;else total+=i.valor*i.qtd;}wrap.append(t);rascunho.append(wrap,create('div',(completo?'Estimativa local: ':'Estimativa parcial: ')+moeda(total)+' · não é o valor medido no SISCOM'));}
+ function inserir(i){reset();if(!contexto()){info.textContent='Selecione a sequência original para preparar a cobrança.';return;}if(!/^\d{10}$/.test(i.ni)||validarNumero(i.qtd)===null){info.textContent='NI ou quantidade inválidos.';return;}if(drafts.has(i.ni)){info.textContent='NI já preparado. Confira a quantidade; remova o item antes de refazer.';return;}drafts.set(i.ni,i);info.textContent='Item preparado localmente. Conferir duplicidade com os NIs oficiais já lançados antes de enviar.';renderDraft();}
+ consultar.onclick=async()=>{reset();const ctx=contexto();if(!ctx||catBusy)return;const v=++catVersion,t=tramDetailToken;catBusy=true;consultar.disabled=true;info.textContent='Consultando catálogo oficial do contrato...';try{const raw=await tramJob('tram_ni',{contrato:Number(ctx.contrato)});if(t!==tramDetailToken||v!==catVersion)return;catalogo=parseCatalogo(raw);catalogoCarregado=true;listar();info.textContent=catalogo.length?catalogo.length+' NIs reconhecidos no retorno do catálogo. Confira unidades e valores.':'Nenhum NI reconhecido no formato retornado; confirme o payload oficial.';}catch(e){if(t===tramDetailToken&&v===catVersion)info.textContent='Catálogo indisponível: '+e.message;}finally{if(t===tramDetailToken&&v===catVersion){catBusy=false;atualizar();}}};
+ buscar.addEventListener('input',listar);add.onclick=()=>{const i=resultados()[Number(opcao.value)];if(opcao.value===''||!i||validarNumero(qtd.value)===null){info.textContent='Selecione um NI e informe quantidade válida.';return;}if(catalogo.filter(x=>x.ni===i.ni).length!==1){info.textContent='NI repetido no retorno do catálogo; conferir manualmente.';return;}inserir({...i,qtd:Number(qtd.value),fonte:'Catálogo SISCOM · conferir medição'});};
+ limpar.onclick=()=>{if(!contexto()||!drafts.size)return;if(confirm('Limpar somente o rascunho local?')){drafts.clear();renderDraft();info.textContent='Rascunho local limpo.';}};
+ function atualizar(){reset();const ctx=contexto(),ok=!!ctx;prep.style.display=ok?'':'none';consultar.disabled=!ok||catBusy;buscar.disabled=!ok;opcao.disabled=!ok;qtd.disabled=!ok;add.disabled=!ok;limpar.disabled=!ok;
+  for(const tr of mat.querySelectorAll('tr[data-cgm-material-v11]')){let b=tr.querySelector('.cgmV11MaterialBtn');const bloco=tr.closest('.cgmTramLancadoSeqV9');let item;try{item=JSON.parse(tr.dataset.cgmMaterialV11);}catch{continue;}if(!b){b=button('Preparar',()=>{const c=contexto();if(!c||bloco?.dataset.ss!==c.ss)return;const n=cod(item.ni);if(!/^\d{10}$/.test(n)||validarNumero(item.qtd)===null)return;inserir({ni:n,descricao:item.descricao,un:item.unidade,qtd:item.qtd,valor:null,fonte:'Material baixa · validar NI/valor no contrato'});});b.className='cgmV11MaterialBtn';tr.cells[1].append(document.createElement('br'),b);}b.disabled=!ok||bloco?.dataset.ss!==ctx?.ss||!/^\d{10}$/.test(cod(item.ni))||validarNumero(item.qtd)===null;}
+ }
+ const obs=new MutationObserver(atualizar);for(const n of [el('tramDetailSS'),el('tramDetailPhase'),el('cgmTramLancadosListaV9')])obs.observe(n,{childList:true,characterData:true,subtree:true});obs.observe(overlay,{attributes:true,attributeFilter:['hidden']});atualizar();
 })();
 </script>
 
