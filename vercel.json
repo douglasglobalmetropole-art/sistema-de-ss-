@@ -4,9 +4,161 @@
     {
       "src": "server.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "public/cgm-layout-responsivo-v1.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cgm-theme.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cgm-theme.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/duplicar-ss-cgm-v1.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/duplicidades-global.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/duplicidades-indicadores.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/duplicidades-recepcao.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/fotos-sequencias.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/fotos-sequencias.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/gis-ss-map.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/rejeicao-opcoes-cgm-v1.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/relatorio-agrupado-v10.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/roteirizador-ss-cgm-v1.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/siscom-baixa-layout.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/siscom-baixa-layout.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/siscom-consulta-baixa-v7.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/siscom-consulta-baixa-v7.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/umov-manual-cgm-v1.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/vendor/pdf-lib.min.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "/cgm\\-layout\\-responsivo\\-v1\\.js$",
+      "dest": "/public/cgm-layout-responsivo-v1.js"
+    },
+    {
+      "src": "/cgm\\-theme\\.css$",
+      "dest": "/public/cgm-theme.css"
+    },
+    {
+      "src": "/cgm\\-theme\\.js$",
+      "dest": "/public/cgm-theme.js"
+    },
+    {
+      "src": "/duplicar\\-ss\\-cgm\\-v1\\.js$",
+      "dest": "/public/duplicar-ss-cgm-v1.js"
+    },
+    {
+      "src": "/duplicidades\\-global\\.js$",
+      "dest": "/public/duplicidades-global.js"
+    },
+    {
+      "src": "/duplicidades\\-indicadores\\.js$",
+      "dest": "/public/duplicidades-indicadores.js"
+    },
+    {
+      "src": "/duplicidades\\-recepcao\\.js$",
+      "dest": "/public/duplicidades-recepcao.js"
+    },
+    {
+      "src": "/fotos\\-sequencias\\.css$",
+      "dest": "/public/fotos-sequencias.css"
+    },
+    {
+      "src": "/fotos\\-sequencias\\.js$",
+      "dest": "/public/fotos-sequencias.js"
+    },
+    {
+      "src": "/gis\\-ss\\-map\\.js$",
+      "dest": "/public/gis-ss-map.js"
+    },
+    {
+      "src": "/rejeicao\\-opcoes\\-cgm\\-v1\\.js$",
+      "dest": "/public/rejeicao-opcoes-cgm-v1.js"
+    },
+    {
+      "src": "/relatorio\\-agrupado\\-v10\\.js$",
+      "dest": "/public/relatorio-agrupado-v10.js"
+    },
+    {
+      "src": "/roteirizador\\-ss\\-cgm\\-v1\\.js$",
+      "dest": "/public/roteirizador-ss-cgm-v1.js"
+    },
+    {
+      "src": "/siscom\\-baixa\\-layout\\.css$",
+      "dest": "/public/siscom-baixa-layout.css"
+    },
+    {
+      "src": "/siscom\\-baixa\\-layout\\.js$",
+      "dest": "/public/siscom-baixa-layout.js"
+    },
+    {
+      "src": "/siscom\\-consulta\\-baixa\\-v7\\.css$",
+      "dest": "/public/siscom-consulta-baixa-v7.css"
+    },
+    {
+      "src": "/siscom\\-consulta\\-baixa\\-v7\\.js$",
+      "dest": "/public/siscom-consulta-baixa-v7.js"
+    },
+    {
+      "src": "/umov\\-manual\\-cgm\\-v1\\.js$",
+      "dest": "/public/umov-manual-cgm-v1.js"
+    },
+    {
+      "src": "/vendor/pdf\\-lib\\.min\\.js$",
+      "dest": "/public/vendor/pdf-lib.min.js"
+    },
     {
       "src": "/(.*)",
       "dest": "/server.js"
