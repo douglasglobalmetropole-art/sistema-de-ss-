@@ -4363,7 +4363,8 @@ function tramDetailRenderFields(d,x,target=tramEl('tramDetailFields'),atualizarF
  ];
  const painel=(titulo,fields)=>'<section class="cgmTramResumoBlocoV6"><h4>'+tramEsc(titulo)+'</h4><div class="cgmTramResumoCamposV6">'+fields.map(f=>tramDetailField(...f)).join('')+'</div></section>';
  target.dataset.cgmResumoSsV10c=ss;
- target.innerHTML='<div class="cgmTramResumoGridV6">'+painel('01 — SOLICITAÇÃO CESAN / BAIXA SISCOM',solicitacao.concat(execucao))+painel('02 — ATIVIDADES REALIZADAS · uMov',[])+'</div>';
+ target.innerHTML='<div class="cgmTramResumoGridV6">'+painel('01 — SOLICITAÇÃO CESAN',solicitacao)+painel('02 — ATIVIDADES REALIZADAS · uMov',[])+'</div>';
+ target.querySelector('.cgmTramResumoGridV6').dataset.valorMedidoV111=tramDetailMoney(d.valorTotalNi);
 }
 let cgmTramFotosGeracaoV6=0;
 function cgmTramFotoUrlV6(src){return typeof src==='string'&&(/^https:\/\//i.test(src)||/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(src));}
@@ -6196,8 +6197,8 @@ html[data-cgm-theme="dark"] .cgmTramMaterialBlocoV7{
  };
  function atualizar(){
   const geral=el('tramDetailPhase').textContent==='Visao geral',atual=el('tramDetailSS').textContent.trim();
-  const valor=[...fields.querySelectorAll('.tramDetailField')].find(f=>f.querySelector('b')?.textContent.trim().replace(/:$/,'')==='Valor da medição');
-  const label=valor?.querySelector('b')?.textContent||'';set(vals.valor,geral?'Por sequência':valor?valor.textContent.slice(label.length).trim()||'—':'—');
+  const valor=fields.querySelector('.cgmTramResumoGridV6')?.dataset.valorMedidoV111;
+  set(vals.valor,geral?'Por sequencia':valor||'\u2014');
   const mats=[...el('cgmTramLancadosListaV9').querySelectorAll('.cgmTramLancadoSeqV9')],nums=mats.map(m=>m.querySelector('[data-cgm-quantidade-v10c]')?.dataset.cgmQuantidadeV10c);
   set(vals.mat,mats.length&&nums.every(n=>typeof n==='string'&&/^\d+$/.test(n))?String(nums.reduce((a,n)=>a+Number(n),0)):'—');
   const rel=el('cgmTramSeqV6'),grupos=[...rel.querySelectorAll('button[data-ss]')],contagens=(geral?grupos:grupos.filter(b=>b.dataset.ss===atual)).map(b=>b.dataset.cgmRelatoriosQtdV10c);
