@@ -2421,7 +2421,52 @@ filtroDataStatus=tela==='baixar'
  const total=null; // PaginaÃ§Ã£o leve: sem varredura para contar todas as SS.
  const data={ok:true,count:rows.length,total,hasMore:total===null?base.rows.length>limit:offset+rows.length<total,offset,limit,ms:Date.now()-started,rows,tempos:{banco_ms:msBanco,detalhes_ms:msExtras}};setCache(key,data);res.set('X-Cache','MISS');res.set('Server-Timing',`banco;dur=${msBanco},detalhes;dur=${msExtras}`);res.json(data);
 }catch(e){console.error('RecepÃ§Ã£o:',e);res.status(500).json({ok:false,error:e.message})}});
-app.get('/api/macros',async(req,res)=>{try{
+
+// CGM - catalogos processados no Linux.
+async function catalogoLinux(req,res,next){
+ if(process.env.VERCEL!=='1' || OIDC_ENABLED)return next();
+
+ const secret=process.env.CGM_GATEWAY_SECRET||'';
+ if(!/^[a-f0-9]{64}$/.test(secret))return next();
+
+ const equipe=req.path==='/api/equipes';
+ const rota=equipe
+   ? (emLote1()?'lote1/equipes':'equipes')
+   : 'macros';
+
+ if(!equipe && emLote1())return next();
+
+ const url=new URL(
+   '/v1/ss-read/'+rota,
+   'https://shelter-waffle-truck.ngrok-free.dev'
+ );
+
+ if(equipe){
+   const q=String(req.query.q||'').trim();
+   if(q.length>120)return next();
+   if(q)url.searchParams.set('q',q);
+ }
+
+ try{
+   const r=await fetch(url,{
+     headers:{Authorization:'Bearer '+secret},
+     redirect:'error',
+     signal:AbortSignal.timeout(4500)
+   });
+   if(!r.ok)return next();
+
+   const data=await r.json();
+   if(data.ok!==true || !Array.isArray(data.rows))return next();
+
+   res.set('Cache-Control','no-store');
+   res.set('X-CGM-Backend','linux');
+   return res.json(data);
+ }catch{
+   return next();
+ }
+}
+
+app.get('/api/macros',catalogoLinux,async(req,res)=>{try{
  const rows=await cachedRead('macros',300000,async()=> (await pool.query({text:`SELECT DISTINCT TRIM(tty_description) AS macro FROM u45468.tasktype WHERE tty_description IS NOT NULL AND TRIM(tty_description)<>'' ORDER BY 1`,query_timeout:6000})).rows);
  res.json({ok:true,rows});
 }catch(e){res.status(500).json({ok:false,error:e.message})}});
@@ -2429,7 +2474,7 @@ app.get('/api/cidades',async(req,res)=>{try{
  const rows=await cachedRead('cidades',300000,async()=> (await pool.query({text:`SELECT DISTINCT TRIM(e_localidade) AS cidade FROM u45468.dbout_local WHERE e_localidade IS NOT NULL AND TRIM(e_localidade)<>'' ORDER BY 1`,query_timeout:6000})).rows);
  res.json({ok:true,rows});
 }catch(e){res.status(500).json({ok:false,error:e.message})}});
-app.get('/api/equipes',async(req,res)=>{try{
+app.get('/api/equipes',catalogoLinux,async(req,res)=>{try{
  const q=String(req.query.q||'').trim();
  const rows=await cachedRead('eq:'+q.toLowerCase(),60000,async()=>{
   const values=[],where=['age_name IS NOT NULL',"TRIM(age_name)<>''"];
