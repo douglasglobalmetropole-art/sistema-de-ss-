@@ -97,20 +97,23 @@
     // Apos a resposta da API, a listagem ja e atualizada, sem manter modal aberto.
     if(enviados.length||ja.length){
       informar('uMov recebeu '+enviados.length+' solicitacao(oes). Atualizando lista e conferindo sincronizacao...','info');
-      await atualizarLista();
     }
     let confirmados=ja.map(x=>({ss:x.ss,tarefa:x.tarefa,status_integracao:status}));
     let erroConsulta='';
     if(enviados.length){
+      let faltantes=enviados.slice();
       for(let tentativa=0;tentativa<8;tentativa++){
-        if(tentativa)await pausa(1500);
+        if(tentativa)await pausa(tentativa<3?500:1500);
         try{
           const retorno=await fetchJson('/api/umov/manual-status/conferir',{
-            status,itens:enviados.map(x=>({ss:x.ss,tarefa:x.tarefa}))
+            status,itens:faltantes.map(x=>({ss:x.ss,tarefa:x.tarefa}))
           });
           const lidos=(retorno.resultados||[]).filter(x=>x.confirmado);
-          confirmados=[...ja.map(x=>({ss:x.ss,tarefa:x.tarefa,status_integracao:status})),...lidos];
-          if(lidos.length===enviados.length)break;
+          const mapa=new Map(confirmados.map(x=>[String(x.tarefa),x]));
+          lidos.forEach(x=>mapa.set(String(x.tarefa),x));
+          confirmados=[...mapa.values()];
+          faltantes=enviados.filter(x=>!mapa.has(String(x.tarefa)));
+          if(!faltantes.length)break;
         }catch(e){erroConsulta=e.message;break;}
       }
     }

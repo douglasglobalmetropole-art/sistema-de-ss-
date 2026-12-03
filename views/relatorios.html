@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLOBAL SS - Controle de Supervisão</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#edf3f8;--panel:#fff;--text:#123d68;
+ --line:#d5e1ed;--blue:#0c3b6b;--muted:#697c90;
+ --alternate:#f7f9fc;--hover:#edf6ff
+}
+body.dark{
+ --bg:#172332;--panel:#24364b;--text:#e3edf8;
+ --line:#40566c;--muted:#b5c8dc;
+ --alternate:#293d52;--hover:#344e68
+}
+body{margin:0;background:var(--bg);color:var(--text);
+ font:12px Arial,sans-serif}
+header{
+ height:52px;padding:0 13px;background:var(--blue);
+ color:white;display:flex;align-items:center;gap:12px
+}
+header strong{font-size:18px}
+header .spacer{flex:1}
+button,input,select{
+ font:inherit;color:var(--text);background:var(--panel);
+ border:1px solid var(--line);border-radius:4px;
+ padding:8px;min-height:33px
+}
+button{cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:default}
+header button{background:white;color:#123d68}
+main{
+ margin:8px;display:flex;flex-direction:column;
+ height:calc(100dvh - 68px);min-height:400px;
+ border:1px solid var(--line);background:var(--panel)
+}
+nav,.filters,.heading,footer{
+ display:flex;align-items:center;gap:7px;
+ padding:8px;border-bottom:1px solid var(--line);
+ flex-wrap:wrap
+}
+nav button{font-size:11px;padding:9px 13px}
+.active{background:#0968b4;color:white;border-color:#0968b4}
+.filters{align-items:end}
+label{display:grid;gap:5px;font-weight:bold}
+label input,label select{max-width:200px}
+.heading{justify-content:space-between}
+.notice{color:var(--muted);line-height:1.5}
+.scroll{overflow:auto;flex:1}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+thead{position:sticky;top:0;z-index:2}
+th{
+ background:linear-gradient(#1066a3,#09568d);
+ color:white;text-align:left;padding:9px;
+ text-transform:uppercase;font-size:11px;
+ border-right:1px solid #4384b3
+}
+td{padding:9px;border:1px solid var(--line);height:35px}
+tbody tr:nth-child(even){background:var(--alternate)}
+tbody tr:hover{background:var(--hover)}
+.good{color:#198749;font-weight:bold}
+.bad{color:#ce4545;font-weight:bold}
+body.dark .good{color:#8fdaa9}
+body.dark .bad{color:#ff9b99}
+footer{border-bottom:0;border-top:1px solid var(--line)}
+footer .spacer{flex:1}
+a{color:#1384d2;font-weight:bold;cursor:pointer}
+dialog{
+ width:min(650px,95vw);border:1px solid var(--line);
+ background:var(--panel);color:var(--text);
+ border-radius:6px;padding:18px
+}
+dialog::backdrop{background:#0007}
+dialog p{padding:8px;border-bottom:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:800px){
+ header{height:auto;min-height:52px;flex-wrap:wrap;padding:8px}
+ main{height:auto;min-height:80vh}
+ .scroll{max-height:65vh;min-height:300px}
+}
+@media print{
+ nav,.filters,footer,header button{display:none}
+ main{height:auto;border:0}
+ .scroll{overflow:visible}
+ thead{position:static}
+ table{white-space:normal;font-size:10px}
+}
+</style>
+<style>
+.cgmProg{position:relative;min-width:205px}
+.cgmProg summary{cursor:pointer;padding:9px;border:1px solid #cbd8e7;border-radius:4px;min-height:18px}
+.cgmProgPainel{position:absolute;top:100%;left:0;z-index:1000;background:Canvas;color:CanvasText;border:1px solid #cbd8e7;border-radius:5px;padding:10px;width:290px;box-shadow:0 6px 20px #0002}
+.cgmProgPainel input[type=text],#cgmBuscaProg{width:100%;box-sizing:border-box}
+.cgmProgAcoes{display:flex;gap:6px;margin:7px 0}
+#cgmOpcoesProg{max-height:260px;overflow:auto}
+#cgmOpcoesProg label{display:flex;align-items:center;gap:8px;padding:7px 2px;cursor:pointer}
+#cgmOpcoesProg input{width:auto!important;min-width:0!important}
+#cgmAplicarProg{width:100%;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>
+ <strong>GLOBAL SS</strong>
+ <span>Controle de Supervisão</span>
+ <span class="spacer"></span>
+ <span id="cgmRelatoriosIdentidade">Verificando sessão...</span>
+ <button id="tema">Tema escuro</button>
+ <button id="voltar">Voltar ao sistema</button>
+</header>
+
+<main>
+
+<nav id="modulos">
+ <button data-module="baixas" class="active">CONTROLE DE BAIXAS</button>
+ <button data-module="divergencias">DIVERGÊNCIAS</button>
+ <button data-module="tramitacoes">TRAMITAÇÕES</button>
+ <button data-module="produtividade">PRODUTIVIDADE</button>
+ <button data-module="equipes">PRODUTIVIDADE EQUIPES</button>
+</nav>
+
+<div class="filters">
+ <label>Divisão
+  <select id="divisao">
+   <option value="TODAS">Todas</option>
+   <option>O-DVV</option>
+   <option>O-DCV</option>
+   <option value="O-DLS">O-DLS + O-DHD</option>
+   <option>O-DLN</option>
+   <option>O-DVT</option>
+  </select>
+ </label>
+ <label>Situação / Visão<select id="situacao"></select></label>
+ <label>Programador
+  <input id="login" type="hidden">
+<details id="cgmListaProg" class="cgmProg">
+ <summary id="cgmTituloProg">Todos os programadores</summary>
+ <div class="cgmProgPainel">
+  <input id="cgmBuscaProg" placeholder="Pesquisar nome ou login">
+  <div class="cgmProgAcoes">
+   <button type="button" id="cgmTodosProg">Todos</button>
+   <button type="button" id="cgmLimparProg">Limpar</button>
+  </div>
+  <div id="cgmOpcoesProg"></div>
+  <button type="button" id="cgmAplicarProg">Aplicar seleção</button>
+ </div>
+</details>
+ </label>
+ <label>Cidade
+  <input id="cidade" type="hidden">
+
+<details id="cgmListaCidades" class="cgmProg">
+ <summary id="cgmTituloCidades">Todas as cidades</summary>
+ <div class="cgmProgPainel">
+  <div class="cgmProgAcoes">
+   <button type="button" id="cgmTodasCidades">Todas</button>
+   <button type="button" id="cgmLimparCidades">Limpar</button>
+  </div>
+  <div id="cgmOpcoesCidades"></div>
+  <button type="button" id="cgmAplicarCidades">
+   Aplicar seleção
+  </button>
+ </div>
+</details>
+ </label>
+ <label>Data início<input type="date" id="inicio"></label>
+ <label>Data fim<input type="date" id="fim"></label>
+ <button id="limpar">Limpar</button>
+ <button id="atualizar" class="active">Atualizar</button>
+ <button id="exportar">Exportar CSV</button>
+ <button id="imprimir">Imprimir / PDF</button>
+</div>
+
+<div class="heading">
+ <b id="resumo">Carregando...</b>
+ <span id="fonte" class="notice">PostgreSQL local</span>
+</div>
+
+<div class="heading notice" id="aviso"></div>
+
+<div class="scroll">
+ <table>
+  <thead id="cabecalho"></thead>
+  <tbody id="linhas"></tbody>
+ </table>
+</div>
+
+<footer>
+ <span id="contagem"></span>
+ <span class="spacer"></span>
+ Mostrar
+ <select id="limite">
+  <option>25</option>
+  <option selected>50</option>
+  <option>100</option>
+  <option>200</option>
+ </select>
+ <button id="anterior">‹</button>
+ <b id="pagina">1 / 1</b>
+ <button id="proximo">›</button>
+</footer>
+
+</main>
+
+<dialog id="detalhe">
+ <button id="fechar" style="float:right">Fechar</button>
+ <h2>Detalhamento do registro</h2>
+ <div id="conteudo"></div>
+</dialog>
+
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('pt-BR');
+const hoje=new Date().toLocaleDateString(
+ 'sv-SE',{timeZone:'America/Sao_Paulo'}
+);
+
+let cgmDivisaoAutorizada=null;
+ let modulo='baixas',pagina=1,maxPagina=1;
+let atual=[],colunas=[],sequencia=0,controller=null;
+
+const opcoes={
+ baixas:[
+  ['TODAS','Todas as baixadas e rejeitadas'],
+  ['BAIXADA','Baixadas'],
+  ['REJEITADA','Rejeitadas'],
+  ['PENDENTE_SISCOM','Pendentes SISCOM'],
+  ['PENDENTE_UMOV','Pendentes uMov']
+ ],
+ divergencias:[
+ ['TODAS','Todas as pendências'],
+ ['PENDENTE_UMOV','Pendentes uMov'],
+ ['RETORNADA_SEM_BAIXA','Pendentes SISCOM']
+ ],
+ tramitacoes:[
+ ['CONTRATADA','Notas para tramitar'],
+ ['TRAMITADAS','Tramitações CGM'],
+ ['AVALIACAO_CESAN','Avaliações / demais ações'],
+ ['APROVADAS','Notas aprovadas'],
+ ['CANCELADAS','Canceladas']
+ ],
+ equipes:[
+  ['equipes_divisao','Consolidado por divisão'],
+ ['equipes','Por equipe e município'],
+  ['equipes_diario','Por dia e equipe'],
+  ['equipes_ss','Detalhamento das SS']
+ ],
+ produtividade:[
+  ['dia','Por dia e programador'],
+  ['mensal','Por mês e programador'],
+  ['horas','Por horário']
+ ]
+};
+
+// CGM_INTERFACE_EQUIPES_V18
+const colsEquipes=[
+ ['divisao','Divisão'],
+ ['cidade','Cidade'],
+ ['equipe','Equipe'],
+ ['recebidas','Recebidas'],
+ ['retornadas','Retornadas'],
+ ['em_campo','Em campo'],
+ ['baixadas','Baixadas'],
+ ['rejeitadas','Rejeitadas'],
+ ['duplicadas','Duplicadas'],
+ ['pendentes','Pendentes'],
+ ['sem_classificacao','Sem classificação'],
+ ['outras','Outras'],
+ ['percentual','Retorno %']
+];
+
+const colsEquipesSS=[
+ ['ss','SS'],
+ ['dia','Data envio'],
+ ['divisao','Divisão'],
+ ['cidade','Cidade'],
+ ['equipe','Equipe'],
+ ['situacao','Situação uMov'],
+ ['integracao','Integração SISCOM']
+];
+
+const colsSS=[
+ ['ss','SS'],['divisao','Divisão'],['contrato','Contrato'],
+ ['cidade','Cidade'],['servico_solicitado','Serviço solicitado'],
+ ['servico_executado','Serviço executado'],
+ ['situacao','SISCOM'],['fase_ss','Fase'],
+ ['login','Login baixa'],['programador','Programador'],
+ ['data','Data baixa'],['hora','Horário']
+];
+
+const colsDiv=[
+ ['ss','SS'],
+ ['divisao','Divisão'],
+ ['contrato','Contrato'],
+ ['cidade','Cidade'],
+ ['situacao_umov','Situação uMov'],
+ ['situacao_siscom','Situação SISCOM'],
+ ['status_integracao_umov','Integração uMov'],
+ ['classificacao','Divergência'],
+ ['login','Login baixa'],
+ ['programador','Programador'],
+ ['data','Data baixa'],
+ ['hora','Horário'],
+ ['registro_umov','Registro uMov'],
+ ['atualizado_umov','Atualização uMov']
+];
+
+const colsTram=[
+ ['ss','SS'],
+ ['divisao','Divisão'],
+ ['contrato','Contrato'],
+ ['cidade','Cidade'],
+ ['servico_solicitado','Serviço solicitado'],
+ ['servico_executado','Serviço executado'],
+ ['fase_medicao','Fase'],
+ ['acao_pendente','Ação necessária'],
+ ['login','Login programador'],
+ ['programador','Programador'],
+ ['operacao_cgm','Operação CGM'],
+ ['data_operacao_cgm','Data/hora operação CGM'],
+ ['data','Data execução'],
+ ['data_tramitacao_inicial','Tramitação inicial'],
+ ['data_hora_ultima_tramitacao_real','Última tramitação'],
+ ['responsavel_ultima_tramitacao_real','Último responsável'],
+ ['acao_ultima_tramitacao_real','Última ação'],
+ ['referencia_medicao','Competência'],
+ ['valor_total','Valor']
+];
+
+const colsDia=[
+ ['data','Data'],['divisao','Divisão'],
+ ['contrato','Contrato'],['login','Login'],
+ ['programador','Programador'],
+ ['baixadas','Baixadas'],['rejeitadas','Rejeitadas'],
+ ['total','Total'],['percentual','Rejeições %'],
+ ['primeira','Primeira operação'],['ultima','Última operação']
+];
+
+
+// CGM_PRODUTIVIDADE_MENSAL_V1
+const colsMensal=[
+ ['competencia','Competência'],
+ ['divisao','Divisão'],
+ ['contrato','Contrato'],
+ ['login','Login'],
+ ['programador','Programador'],
+ ['dias','Dias com operações'],
+ ['baixadas','Baixadas'],
+ ['rejeitadas','Rejeitadas'],
+ ['total','Total'],
+ ['percentual','Rejeições %']
+];
+
+function cgmProdutividadeMensal(rows){
+ const grupos=new Map();
+
+ for(const r of rows){
+  const data=String(r.data||'').trim();
+  let m=data.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let ano,mes,dia;
+
+  if(m){
+   [,ano,mes,dia]=m;
+  }else{
+   m=data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+   if(m) [,dia,mes,ano]=m;
+  }
+
+  if(!ano||Number(mes)<1||Number(mes)>12||
+     Number(dia)<1||Number(dia)>31)
+   throw Error('Data invalida na produtividade: '+data);
+
+  const login=String(r.login||'sem login').trim().toLowerCase();
+  const chave=JSON.stringify([
+   ano,mes,r.divisao,r.contrato,login
+  ]);
+
+  if(!grupos.has(chave)){
+   grupos.set(chave,{
+    competencia:mes+'/'+ano,
+    ordem:ano+'-'+mes,
+    divisao:r.divisao,
+    contrato:r.contrato,
+    login:r.login,
+    programador:r.programador,
+    baixadas:0,rejeitadas:0,total:0,
+    datas:new Set()
+   });
+  }
+
+  const g=grupos.get(chave);
+  for(const k of ['baixadas','rejeitadas','total']){
+   const n=Number(r[k]||0);
+   if(!Number.isFinite(n))
+    throw Error('Quantidade invalida: '+k);
+   g[k]+=n;
+  }
+  g.datas.add(ano+'-'+mes+'-'+dia);
+ }
+
+ return [...grupos.values()]
+  .sort((a,b)=>
+   b.ordem.localeCompare(a.ordem)||
+   String(a.divisao).localeCompare(String(b.divisao))||
+   b.total-a.total
+  ).map(({datas,ordem,...r})=>({
+   ...r,dias:datas.size
+  }));
+}
+
+const colsHora=[
+ ['data','Data'],['divisao','Divisão'],
+ ['contrato','Contrato'],['login','Login'],
+ ['hora','Faixa horária'],['baixadas','Baixadas'],
+ ['rejeitadas','Rejeitadas'],['total','Total'],
+ ['percentual','Rejeições %']
+];
+
+function dia(v){
+ const s=String(v||'').slice(0,10);
+ return /^\d{4}-\d{2}-\d{2}$/.test(s)
+  ?s.split('-').reverse().join('/'):s;
+}
+
+function exibir(k,v){
+ if(v===null||v===undefined||v==='')return '—';
+ if(k==='data'||k==='dia')return dia(v);
+ if(modulo==='equipes'&&k==='percentual')
+  return Number(v).toLocaleString('pt-BR',{
+   minimumFractionDigits:1,
+   maximumFractionDigits:2
+  })+'%';
+ if(k==='valor_total'&&Number.isFinite(Number(v)))
+  return Number(v).toLocaleString('pt-BR',{
+   style:'currency',currency:'BRL'
+  });
+ if(k==='hora'&&modulo==='produtividade')
+  return String(v).padStart(2,'0')+':00';
+ return String(v);
+}
+
+function erro(msg){
+ $('resumo').textContent=msg;
+ $('cabecalho').replaceChildren();
+ $('linhas').replaceChildren();
+ $('contagem').textContent='';
+ $('pagina').textContent='—';
+ $('anterior').disabled=true;
+ $('proximo').disabled=true;
+ $('exportar').disabled=true;
+ atual=[];
+}
+
+function configurar(){
+
+ const equipesAtivo=modulo==='equipes';
+ const lista=$('cgmListaProg');
+
+ if(lista){
+  lista.style.display=equipesAtivo?'none':'';
+ }
+
+ let filtro=$('cgmFiltroEquipe');
+
+ if(!filtro){
+  filtro=document.createElement('input');
+  filtro.id='cgmFiltroEquipe';
+  filtro.placeholder='Código ou nome da equipe';
+  filtro.maxLength=120;
+  filtro.setAttribute('aria-label','Filtrar equipe');
+  filtro.onchange=()=>reset();
+
+  if(lista)lista.insertAdjacentElement('afterend',filtro);
+  else $('login').insertAdjacentElement('afterend',filtro);
+ }
+
+ filtro.style.display=equipesAtivo?'':'none';
+
+ const label=filtro.closest('label');
+
+ if(label){
+  const texto=Array.from(label.childNodes).find(n=>
+   n.nodeType===3&&n.textContent.trim()
+  );
+
+  if(texto){
+   texto.textContent=equipesAtivo?'Equipe':'Programador';
+  }
+ }
+
+ $('situacao').replaceChildren();
+
+ for(const [value,label] of opcoes[modulo])
+  $('situacao').add(new Option(label,value));
+
+ document.querySelectorAll('[data-module]').forEach(b=>{
+  b.classList.toggle('active',b.dataset.module===modulo);
+ });
+
+ pagina=1;
+}
+
+function detalhe(r){
+ $('conteudo').replaceChildren();
+
+ for(const [k,label] of colunas){
+  const p=document.createElement('p');
+  const b=document.createElement('b');
+  b.textContent=label+': ';
+  p.append(b,document.createTextNode(exibir(k,r[k])));
+  $('conteudo').append(p);
+ }
+
+ $('detalhe').showModal();
+}
+
+
+let cgmTotalRelatorio = 0;
+let cgmPaginacaoLocal = false;
+let cgmConsultaRenderizada = null;
+let cgmModuloRenderizado = null;
+
+function render(rows,total,local){
+ cgmTotalRelatorio = Number(total);
+ cgmPaginacaoLocal = Boolean(local);
+ cgmConsultaRenderizada = cgmConsultaRelatorio;
+ cgmModuloRenderizado = modulo;
+
+ atual=rows;
+
+ const head=document.createElement('tr');
+
+ for(const [,label] of colunas){
+  const th=document.createElement('th');
+  th.textContent=label;
+  head.append(th);
+ }
+
+ $('cabecalho').replaceChildren(head);
+ $('linhas').replaceChildren();
+
+ const limite=Number($('limite').value);
+
+ maxPagina=Math.max(1,Math.ceil(total/limite));
+
+ const visiveis=local
+  ?rows.slice((pagina-1)*limite,pagina*limite):rows;
+
+ for(const r of visiveis){
+  const tr=document.createElement('tr');
+
+  for(const [k] of colunas){
+   const td=document.createElement('td');
+
+   if(k==='divisao'&&modulo==='equipes'&&
+      $('situacao').value==='equipes_divisao'){
+
+    const a=document.createElement('a');
+    a.textContent=r.divisao;
+    a.title='Consultar equipes desta divisão';
+
+    a.onclick=()=>{
+     if(!cgmDivisaoAutorizada)
+      $('divisao').value=r.divisao;
+
+     $('cidade').value='';
+     $('situacao').value='equipes';
+     cgmAtualizarCidadesV19();
+     reset();
+    };
+
+    td.append(a);
+
+   }else if(k==='equipe'&&modulo==='equipes'&&
+      $('situacao').value!=='equipes_ss'){
+
+    const a=document.createElement('a');
+    a.textContent=r.equipe;
+    a.title='Consultar SS desta equipe';
+
+    a.onclick=()=>{
+     $('cgmFiltroEquipe').value=r.equipe_id;
+     $('cidade').value=r.cidade;
+
+     if(!cgmDivisaoAutorizada)
+      $('divisao').value=r.divisao;
+
+     $('situacao').value='equipes_ss';
+
+     if(r.dia){
+      $('inicio').value=r.dia;
+      $('fim').value=r.dia;
+     }
+
+     reset();
+    };
+
+    td.append(a);
+
+   }else if(k==='ss'){
+    const a=document.createElement('a');
+    a.textContent=r.ss;
+    a.onclick=()=>detalhe(r);
+    td.append(a);
+   }else{
+    td.textContent=exibir(k,r[k]);
+   }
+
+   if(k==='baixadas'||r[k]==='BAIXADA')
+    td.classList.add('good');
+
+   if(k==='rejeitadas'||r[k]==='REJEITADA')
+    td.classList.add('bad');
+
+   tr.append(td);
+  }
+
+  $('linhas').append(tr);
+ }
+
+ if(!visiveis.length){
+  const tr=document.createElement('tr');
+  const td=document.createElement('td');
+  td.colSpan=colunas.length;
+  td.textContent='Nenhum registro encontrado na base consultada.';
+  tr.append(td);
+  $('linhas').append(tr);
+ }
+
+ $('contagem').textContent=
+  'Exibindo '+fmt(visiveis.length)+' de '+fmt(total)+' registros';
+
+ $('pagina').textContent=pagina+' / '+maxPagina;
+ $('anterior').disabled=pagina<=1;
+ $('proximo').disabled=pagina>=maxPagina;
+ $('exportar').disabled=!visiveis.length;
+}
+
+
+let cgmConsultaRelatorio = null;
+
+async function consultar(rota,params,signal){
+ cgmConsultaRelatorio = {
+  rota,
+  params: {...params}
+ };
+
+ const url='/api/relatorios/'+rota+'?'+new URLSearchParams(params);
+
+ const r=await fetch(url,{
+  credentials:'same-origin',cache:'no-store',signal
+ });
+
+ if(r.status===401||r.status===403){
+  throw Error('Sessão inválida ou acesso não autorizado.');
+ }
+
+ if(!r.ok)throw Error('Consulta temporariamente indisponível.');
+
+ const d=await r.json();
+
+ if(d.ok!==true||!Array.isArray(d.rows))
+  throw Error('Resposta inválida.');
+
+ return d;
+}
+
+function percentual(r){
+ return r.total
+  ?(100*Number(r.rejeitadas)/Number(r.total)).toFixed(1)+'%'
+  :'0%';
+}
+
+async function carregar(){
+ const id=++sequencia;
+
+ controller?.abort();
+ controller=new AbortController();
+
+ const signal=controller.signal;
+
+ const situacao=$('situacao').value;
+ const divisao=$('divisao').value;
+
+ $('cidade').disabled=
+  modulo==='produtividade'&&situacao==='dia';
+
+ $('aviso').textContent=
+  'Cobertura ainda não confirmada para O-DLN e O-DVT. '
+  +'Ausência de registros não significa ausência de produção. '
+  +'A visão Todas inclui A-PLS quando existente na base.';
+
+ $('fonte').textContent='PostgreSQL local';
+ erro('Consultando...');
+
+ if(false){
+
+  erro('Integração da fonte ainda pendente de validação.');
+
+  $('aviso').textContent=
+   'Esta visão será disponibilizada após validar os estados '
+   +'oficiais do SISCOM e do uMov. Nenhum dado estimado é exibido.';
+
+  return;
+ }
+
+ const filtros={
+  inicio:$('inicio').value,
+  fim:$('fim').value
+ };
+
+ if((modulo!=='tramitacoes'&&modulo!=='divergencias'&&
+      (!filtros.inicio||!filtros.fim))||
+    (filtros.inicio&&filtros.fim&&
+     filtros.inicio>filtros.fim)){
+  erro('Informe um período válido.');
+  return;
+ }
+
+
+ try{
+  if(modulo==='equipes'){
+
+   $('fonte').textContent='PostgreSQL uMov · Lotes 1 e 2';
+
+   $('aviso').textContent=
+    'SS únicas por divisão, considerando o último envio no período '
+    +'e a situação atual da tarefa. Período máximo de 31 dias. '
+    +'Retorno não significa necessariamente execução do serviço.';
+
+   const dias=(Date.parse(filtros.fim)-
+    Date.parse(filtros.inicio))/86400000;
+
+   if(dias>30){
+    erro('Selecione um período de até 31 dias.');
+    return;
+   }
+
+   const detalhado=situacao==='equipes_ss';
+
+   const d=await consultar('detalhes',{
+    ...filtros,divisao,
+    modo:situacao==='equipes_divisao'?'equipes':situacao,
+    login:$('cgmFiltroEquipe').value.trim(),
+    cidade:$('cidade').value.trim(),
+    pagina:String(pagina),
+    limite:$('limite').value
+   },signal);
+
+   if(id!==sequencia||signal.aborted)return;
+
+   if(!d.rows.length&&pagina>1){
+    pagina=1;
+    return carregar();
+   }
+
+   colunas=detalhado?colsEquipesSS:
+    situacao==='equipes_diario'
+     ?[['dia','Data envio'],...colsEquipes]
+     :colsEquipes;
+
+   if(situacao==='equipes_divisao'){
+
+    const campos=[
+     'recebidas','retornadas','em_campo',
+     'baixadas','rejeitadas','duplicadas',
+     'pendentes','sem_classificacao','outras'
+    ];
+
+    const ordem=[
+     'O-DLN','O-DVT','O-DVV','O-DLS','O-DCV'
+    ];
+
+    const grupos=ordem
+     .filter(x=>divisao==='TODAS'||divisao===x)
+     .map(div=>{
+      const r={divisao:div};
+
+      for(const k of campos)
+       r[k]=d.rows.filter(x=>x.divisao===div)
+        .reduce((a,x)=>a+Number(x[k]||0),0);
+
+      r.percentual=r.recebidas
+       ?100*r.retornadas/r.recebidas:0;
+
+      return r;
+     });
+
+    colunas=colsEquipes.filter(
+     c=>!['cidade','equipe'].includes(c[0])
+    );
+
+    render(grupos,grupos.length,true);
+
+   }else{
+    render(d.rows,d.total,!detalhado);
+   }
+
+   const t=d.totais;
+
+   $('resumo').textContent=
+    'Recebidas: '+fmt(t.recebidas)+
+    ' | Retornadas: '+fmt(t.retornadas)+
+    ' | Em campo: '+fmt(t.em_campo)+
+    ' | Baixadas: '+fmt(t.baixadas)+
+    ' | Rejeitadas: '+fmt(t.rejeitadas)+
+    ' | Duplicadas: '+fmt(t.duplicadas)+
+    ' | Pendentes: '+fmt(t.pendentes)+
+    ' | Retorno: '+Number(t.percentual)
+     .toLocaleString('pt-BR')+'%';
+
+   return;
+  }
+
+  const ehPendSis=modulo==='baixas'&&situacao==='PENDENTE_SISCOM';
+  const ehPendUmov=modulo==='baixas'&&situacao==='PENDENTE_UMOV';
+
+  if(modulo==='divergencias'||ehPendSis||ehPendUmov){
+
+   const tipo=ehPendSis
+    ?'RETORNADA_SEM_BAIXA'
+    :ehPendUmov?'PENDENTE_UMOV':situacao;
+
+
+   let d;
+   const inicioConsulta=Date.now();
+
+   do {
+
+d=await consultar('divergencias',{
+    ...filtros,divisao,situacao:tipo,
+    login:$('login').value.trim(),
+    cidade:$('cidade').value.trim(),
+    pagina:String(pagina),
+    limite:$('limite').value,modo:'async_atual'},signal);
+
+    if(id!==sequencia||signal?.aborted)
+     return;
+
+    if(d.carregando){
+
+     $('resumo').textContent=
+      'Consultando pendências no servidor Linux...';
+
+     $('aviso').textContent=
+      modulo==='divergencias'?'Consultando pendências atuais do uMov.':'O período selecionado está sendo processado.';
+
+     if(Date.now()-inicioConsulta>180000)
+      throw Error(
+       'Consulta ainda em processamento'
+      );
+
+     await new Promise(r=>setTimeout(r,2000));
+
+     if(id!==sequencia||signal?.aborted)
+      return;
+    }
+
+   }while(d.carregando);
+
+
+
+   if(id!==sequencia)return;
+
+   if(!d.rows.length&&pagina>1){
+    pagina=1;
+    return carregar();
+   }
+
+   colunas=colsDiv;
+
+   const nomes={
+    PENDENTE_UMOV:'Possível pendência uMov',
+    RETORNADA_SEM_BAIXA:'Sem baixa localizada',
+    RETORNADA_REJEITADA:'Retornada com rejeição',
+    MULTIPLAS_SITUACOES:'Múltiplas situações',
+    VINCULO_AMBIGUO:'Vínculo ambíguo'
+   };
+
+   render(d.rows.map(r=>({
+    ...r,
+    classificacao:nomes[r.classificacao]||r.classificacao
+   })),d.total,false);
+
+   $('resumo').textContent=
+    fmt(d.total)+' ocorrências encontradas';
+
+   $('fonte').textContent='PostgreSQL local · uMov × SISCOM';
+
+   $('aviso').textContent=ehPendSis
+    ?'Retornadas sem baixa localizada. '
+     +'A situação aberta no SISCOM ainda precisa ser confirmada.'
+    :ehPendUmov
+    ?'Possíveis pendências uMov com baixa ou rejeição localizada.'
+    :'Pendências atuais do uMov. Datas opcionais filtram a última atividade. Sem baixa localizada não confirma SS aberta no SISCOM.';
+
+   return;
+
+  }else if(modulo==='tramitacoes'){
+
+   const d=await consultar('tramitacoes',{
+    ...filtros,divisao,situacao,
+    login:$('login').value.trim(),
+    cidade:$('cidade').value.trim(),
+    pagina:String(pagina),
+    limite:$('limite').value
+   },signal);
+
+   if(id!==sequencia)return;
+
+   if(!d.rows.length&&pagina>1){
+    pagina=1;
+    return carregar();
+   }
+
+   colunas=colsTram;
+   render(d.rows,d.total,false);
+
+   $('resumo').textContent=
+    fmt(d.total)+' registros de medição';
+
+   $('aviso').textContent=
+    'Em Tramitações CGM, datas filtram a operação do programador. Nas demais visões, filtram a execução da SS. '+
+    'Sem datas, são considerados todos os períodos disponíveis. '+
+    'O-DLS inclui O-DHD.';
+
+   $('fonte').textContent=
+    'Supabase · '+(d.cache?'Cache Linux':'Consulta atualizada')+
+    (d.consultado_em
+     ?' · '+new Date(d.consultado_em).toLocaleString('pt-BR')
+     :'');
+
+   return;
+
+  }else if(modulo==='baixas'){
+   const d=await consultar('detalhes',{
+    ...filtros,divisao,situacao,
+    login:$('login').value.trim(),
+    cidade:$('cidade').value.trim(),
+    modo:'ss',pagina:String(pagina),
+    limite:$('limite').value
+   },signal);
+
+   if(id!==sequencia)return;
+
+   if(!d.rows.length&&pagina>1){
+    pagina=1;
+    return carregar();
+   }
+
+   colunas=colsSS;
+   render(d.rows,d.total,false);
+
+   $('resumo').textContent=
+    fmt(d.total)+' registros de baixa e rejeição';
+
+  }else{
+   let rows;
+
+   if(situacao==='dia'||situacao==='mensal'){
+
+    const d=await consultar('produtividade',filtros,signal);
+
+    rows=d.rows.filter(r=>
+     divisao==='TODAS'||r.divisao===divisao||
+     (divisao==='O-DLS'&&r.divisao==='O-DHD')
+    ).filter(r=>
+     !$('login').value.trim()||
+     $('login').value.split(',').includes(
+      String(r.login||'sem login').trim().toLowerCase()
+     )
+    );
+
+    if(situacao==='mensal'){
+     rows=cgmProdutividadeMensal(rows);
+     colunas=colsMensal;
+    }else{
+     colunas=colsDia;
+    }
+
+   }else{
+    const d=await consultar('detalhes',{
+     ...filtros,divisao,modo:'horas',
+     login:$('login').value.trim(),
+     cidade:$('cidade').value.trim()
+    },signal);
+
+    rows=d.rows;
+    colunas=colsHora;
+   }
+
+   if(id!==sequencia)return;
+
+   rows=rows.map(r=>({...r,percentual:percentual(r)}));
+
+   render(rows,rows.length,true);
+
+   const soma=k=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
+
+   $('resumo').textContent=
+    'Baixadas: '+fmt(soma('baixadas'))+
+    ' | Rejeitadas: '+fmt(soma('rejeitadas'))+
+    ' | Total por grupos: '+fmt(soma('total'));
+
+   $('aviso').textContent+=
+    ' Os horários representam operações registradas, não jornada de trabalho.';
+  }
+
+  $('fonte').textContent=
+   'PostgreSQL local · Consulta '+new Date().toLocaleTimeString('pt-BR');
+
+ }catch(e){
+  if(id!==sequencia||e.name==='AbortError')return;
+  erro(e.message);
+ }
+}
+
+function reset(){
+ pagina=1;
+ carregar();
+}
+
+function limpar(){
+ if($('cgmFiltroEquipe'))
+  $('cgmFiltroEquipe').value='';
+
+ $('divisao').value=cgmDivisaoAutorizada||'TODAS';
+ $('login').value='';
+ $('cidade').value='';
+ $('inicio').value=['tramitacoes','divergencias'].includes(modulo)?'':hoje;
+ $('fim').value=['tramitacoes','divergencias'].includes(modulo)?'':hoje;
+ configurar();
+ carregar();
+}
+
+
+// CGM_RELATORIO_COMPLETO_V1
+
+async function cgmRelatorioCompleto(){
+ const total = cgmTotalRelatorio;
+ const consulta = cgmConsultaRenderizada;
+ const mod = modulo;
+ const seq = sequencia;
+
+ if(cgmModuloRenderizado !== mod)
+  throw Error('Atualize a consulta antes de exportar.');
+
+ if(!Number.isSafeInteger(total) || total <= 0)
+  throw Error('Nenhum registro para exportar.');
+
+ if(cgmPaginacaoLocal){
+  if(atual.length !== total)
+   throw Error('Quantidade de registros divergente.');
+  return atual.slice();
+ }
+
+ if(!consulta)
+  throw Error('Atualize a consulta antes de exportar.');
+
+ const resultado = [];
+ const limite = 200;
+ const paginas = Math.ceil(total / limite);
+
+ for(let pg=1; pg<=paginas; pg++){
+  if(modulo !== mod || sequencia !== seq)
+   throw Error('Consulta alterada durante a exportacao.');
+
+  $('imprimir').textContent =
+   'Carregando '+pg+'/'+paginas;
+
+  const params = new URLSearchParams({
+   ...consulta.params,
+   pagina:String(pg),
+   limite:String(limite)
+  });
+
+  const url = '/api/relatorios/'+consulta.rota+'?'+params;
+
+  let d;
+
+  for(let tentativa=0; tentativa<120; tentativa++){
+   const r = await fetch(url,{
+    credentials:'same-origin',
+    cache:'no-store',
+    signal:AbortSignal.timeout(60000)
+   });
+
+   if(!r.ok)
+    throw Error('Falha na pagina '+pg+': HTTP '+r.status);
+
+   d = await r.json();
+
+   if(!d.carregando) break;
+
+   await new Promise(resolve=>setTimeout(resolve,1000));
+  }
+
+  if(d.carregando || d.ok!==true ||
+     !Array.isArray(d.rows))
+   throw Error('Resposta invalida na pagina '+pg);
+
+  if(Number(d.total)!==total)
+   throw Error('Total alterado. Atualize e tente novamente.');
+
+  const esperado = Math.min(
+   limite,total-(pg-1)*limite
+  );
+
+  if(d.rows.length!==esperado)
+   throw Error('Pagina incompleta: '+pg);
+
+  resultado.push(...d.rows);
+ }
+
+ if(modulo!==mod || sequencia!==seq)
+  throw Error('Consulta alterada durante a exportacao.');
+
+ if(resultado.length!==total)
+  throw Error('Relatorio incompleto. Exportacao cancelada.');
+
+ return resultado;
+}
+
+function cgmEsc(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ })[c]);
+}
+
+let cgmExportando = false;
+
+async function cgmExportarCompleto(tipo){
+ if(cgmExportando) return;
+
+ cgmExportando = true;
+
+ const btn = $('imprimir');
+ const csvBtn = $('exportar');
+ const textoOriginal = btn.textContent;
+
+ btn.disabled = true;
+ csvBtn.disabled = true;
+
+ let janela = null;
+
+ try{
+  if(tipo==='pdf'){
+   janela = window.open('','_blank');
+
+   if(!janela)
+    throw Error('Permita pop-ups para gerar o PDF.');
+
+   janela.document.write(
+    '<title>Preparando relatorio</title>'+
+    '<p>Carregando todos os registros. Aguarde...</p>'
+   );
+   janela.document.close();
+  }
+
+  const cols = colunas.map(c=>c.slice());
+  const mod = modulo;
+
+  const titulo = document.querySelector(
+   '[data-module="'+mod+'"]'
+  )?.textContent.trim() || mod;
+
+  const filtros = {...cgmConsultaRenderizada?.params};
+
+  const dados = await cgmRelatorioCompleto();
+
+  if(tipo==='csv'){
+   function csv(v){
+    let t = String(v??'');
+    if(/^[\s]*[=+@-]/.test(t)) t="'"+t;
+    return '"'+t.replaceAll('"','""')+'"';
+   }
+
+   const linhas = [
+    cols.map(([,label])=>csv(label)).join(';'),
+    ...dados.map(r=>cols.map(
+     ([k])=>csv(exibir(k,r[k]))
+    ).join(';'))
+   ];
+
+   const url = URL.createObjectURL(new Blob(
+    ['\ufeff'+linhas.join('\r\n')],
+    {type:'text/csv;charset=utf-8'}
+   ));
+
+   const a = document.createElement('a');
+   a.href = url;
+   a.download = 'GLOBAL-SS-'+mod+'-COMPLETO.csv';
+   a.click();
+
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+   return;
+  }
+
+  const cabecalho = cols.map(
+   ([,label])=>'<th>'+cgmEsc(label)+'</th>'
+  ).join('');
+
+  const linhas = dados.map(r=>'<tr>'+
+   cols.map(([k])=>{
+    const valor = exibir(k,r[k]);
+    const status = String(valor).toUpperCase();
+
+    const classe = /REJEITAD/.test(status)?'bad':
+     /BAIXAD|APROVAD/.test(status)?'good':'';
+
+    return '<td class="'+classe+'">'+
+     cgmEsc(valor)+'</td>';
+   }).join('')+'</tr>'
+  ).join('');
+
+  const filtroTexto = Object.entries(filtros)
+   .filter(([k,v])=>
+    !['pagina','limite','modo'].includes(k)&&v
+   )
+   .map(([k,v])=>cgmEsc(k)+': '+cgmEsc(v))
+   .join(' | ');
+
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GLOBAL SS - ${cgmEsc(titulo)}</title>
+<style>
+@page{size:A4 landscape;margin:10mm}
+*{box-sizing:border-box}
+body{font:10px Arial,sans-serif;color:#183b60;
+ margin:0;background:white}
+h1{font-size:19px;margin:0 0 5px}
+h2{font-size:13px;margin:0 0 8px}
+.meta{font-size:10px;line-height:1.6;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;
+ table-layout:auto;font-size:9px}
+thead{display:table-header-group}
+tbody{display:table-row-group}
+th{background:#0c3b6b;color:white;
+ text-align:left;padding:6px;border:1px solid #bbb}
+td{padding:5px;border:1px solid #cbd5e1;
+ overflow-wrap:anywhere}
+tr{break-inside:avoid;page-break-inside:avoid}
+tbody tr:nth-child(even){background:#f1f5f9}
+.good{color:#198749;font-weight:bold}
+.bad{color:#c62828;font-weight:bold}
+*{print-color-adjust:exact;
+ -webkit-print-color-adjust:exact}
+.acoes{padding:12px 0}
+button{padding:8px 16px;cursor:pointer}
+@media print{.acoes{display:none}}
+</style>
+</head>
+<body>
+<div class="acoes">
+<button onclick="window.print()">Imprimir / Salvar PDF</button>
+</div>
+<h1>GLOBAL SS - Controle de Supervisão</h1>
+<h2>${cgmEsc(titulo)}</h2>
+<div class="meta">
+<strong>Total de registros:</strong>
+${dados.length.toLocaleString('pt-BR')}<br>
+${filtroTexto}<br>
+<strong>Emissão:</strong>
+${new Date().toLocaleString('pt-BR')}
+</div>
+<table>
+<thead><tr>${cabecalho}</tr></thead>
+<tbody>${linhas}</tbody>
+</table>
+</body>
+</html>`;
+
+  janela.document.open();
+  janela.document.write(html);
+  janela.document.close();
+
+  janela.focus();
+
+ }catch(e){
+  if(janela && !janela.closed) janela.close();
+  alert('Exportacao cancelada: '+e.message);
+ }finally{
+  cgmExportando = false;
+  btn.textContent = textoOriginal;
+  btn.disabled = false;
+  csvBtn.disabled = !atual.length;
+ }
+}
+
+function exportar(){
+ return cgmExportarCompleto('csv');
+}
+
+document.querySelectorAll('[data-module]').forEach(b=>{
+ b.onclick=()=>{
+  const anterior=modulo;
+  modulo=b.dataset.module;
+
+  if(['tramitacoes','divergencias'].includes(modulo)&&anterior!==modulo){
+   $('inicio').value='';
+   $('fim').value='';
+  }else if(['tramitacoes','divergencias'].includes(anterior)&&modulo!==anterior){
+   $('inicio').value=hoje;
+   $('fim').value=hoje;
+  }
+
+  pagina=1;
+  configurar();
+  carregar();
+ };
+});
+
+for(const id of ['divisao','situacao','inicio','fim','limite'])
+ $(id).onchange=reset;
+
+for(const id of ['login','cidade'])
+ $(id).onchange=reset;
+
+$('atualizar').onclick=reset;
+$('limpar').onclick=limpar;
+$('exportar').onclick=exportar;
+$('imprimir').onclick=()=>cgmExportarCompleto('pdf');
+$('fechar').onclick=()=>$('detalhe').close();
+
+$('anterior').onclick=()=>{
+ if(pagina>1){pagina--;carregar();}
+};
+
+$('proximo').onclick=()=>{
+ if(pagina<maxPagina){pagina++;carregar();}
+};
+
+$('tema').onclick=()=>{
+ const dark=document.body.classList.toggle('dark');
+ $('tema').textContent=dark?'Tema claro':'Tema escuro';
+ localStorage.setItem('cgmRelatoriosTema',dark?'dark':'light');
+};
+
+if(localStorage.getItem('cgmRelatoriosTema')==='dark'){
+ document.body.classList.add('dark');
+ $('tema').textContent='Tema claro';
+}
+
+$('voltar').onclick=()=>{
+ let destino='/';
+
+ try{
+  const r=new URL(document.referrer);
+  if(r.origin===location.origin&&
+     /^\/(odvv|odcv|odls|odln|odvt)\/?$/i.test(r.pathname))
+   destino=r.pathname;
+ }catch{}
+
+ location.href=destino;
+};
+
+$('inicio').value=hoje;
+$('fim').value=hoje;
+
+async function cgmIniciarRelatorios(){
+    try{
+        const resp=await fetch('/api/relatorios/permissao',{
+            credentials:'same-origin',
+            cache:'no-store'
+        });
+
+        if(!resp.ok)throw Error('Acesso nao autorizado.');
+
+        const p=await resp.json();
+
+        if(p.permitido!==true)
+            throw Error('Acesso nao autorizado.');
+
+        if(p.divisao!=='TODAS'){
+            if(!['O-DCV','O-DLN'].includes(p.divisao))
+                throw Error('Divisao nao autorizada.');
+
+            cgmDivisaoAutorizada=p.divisao;
+
+            const select=$('divisao');
+
+            for(const opcao of [...select.options]){
+                if(opcao.value!==p.divisao)
+                    opcao.remove();
+            }
+
+            select.value=p.divisao;
+            select.disabled=true;
+        }
+
+        configurar();
+        carregar();
+
+    }catch(e){
+        erro(e.message);
+    }
+}
+
+cgmIniciarRelatorios();
+
+
+// CGM LISTA PROGRAMADORES FINAL
+
+let cgmProgSeq=0;
+
+async function cgmCarregarProgramadores(){
+
+ const seq=++cgmProgSeq;
+ const lista=$('cgmOpcoesProg');
+
+ lista.textContent='Carregando programadores...';
+
+ try{
+
+  const rota=modulo==='tramitacoes' &&
+      !cgmDivisaoAutorizada
+      ?'tramitacoes':'detalhes';
+
+  const d=await consultar(rota,{
+   modo:'programadores',
+   divisao:$('divisao').value
+  });
+
+  if(seq!==cgmProgSeq)return;
+
+  lista.replaceChildren();
+
+  const atuais=new Set(
+   $('login').value.split(',').filter(Boolean)
+  );
+
+  for(const r of d.rows||[]){
+
+   const label=document.createElement('label');
+   const check=document.createElement('input');
+
+   check.type='checkbox';
+   check.value=r.login;
+   check.checked=atuais.has(r.login);
+
+   const nome=document.createElement('span');
+
+   nome.textContent=r.nome&&
+       r.nome.toLowerCase()!==r.login.toLowerCase()
+       ?r.nome+' ('+r.login+')'
+       :r.login;
+
+   label.append(check,nome);
+   lista.append(label);
+  }
+
+  if(!lista.children.length)
+   lista.textContent='Nenhum programador identificado.';
+
+ }catch(e){
+
+  if(seq===cgmProgSeq)
+   lista.textContent='Não foi possível carregar a lista.';
+ }
+}
+
+function cgmResetProgramadores(){
+ $('login').value='';
+ $('cgmTituloProg').textContent='Todos os programadores';
+ $('cgmBuscaProg').value='';
+ $('cgmListaProg').open=false;
+ cgmProgSeq++;
+}
+
+$('cgmListaProg').addEventListener('toggle',()=>{
+ if($('cgmListaProg').open)
+  cgmCarregarProgramadores();
+});
+
+$('cgmBuscaProg').oninput=()=>{
+
+ const q=$('cgmBuscaProg').value.toLowerCase();
+
+ for(const l of $('cgmOpcoesProg').querySelectorAll('label'))
+  l.hidden=!l.textContent.toLowerCase().includes(q);
+};
+
+$('cgmTodosProg').onclick=()=>{
+
+ cgmResetProgramadores();
+ reset();
+};
+
+$('cgmLimparProg').onclick=()=>{
+
+ for(const c of $('cgmOpcoesProg').querySelectorAll('input'))
+  c.checked=false;
+};
+
+$('cgmAplicarProg').onclick=()=>{
+
+ const ids=[...$('cgmOpcoesProg')
+  .querySelectorAll('input:checked')]
+  .map(c=>c.value);
+
+ const valor=ids.join(',');
+
+ if(valor.length>120){
+  alert('Selecione menos programadores ou utilize Todos.');
+  return;
+ }
+
+ $('login').value=valor;
+
+ $('cgmTituloProg').textContent=ids.length
+  ?ids.length+' selecionado(s)'
+  :'Todos os programadores';
+
+ $('cgmListaProg').open=false;
+
+ reset();
+};
+
+document.addEventListener('change',e=>{
+ if(e.target.id==='divisao')
+  cgmResetProgramadores();
+},true);
+
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-module]')||
+    e.target.closest('#limpar'))
+  cgmResetProgramadores();
+},true);
+
+</script>
+
+<script id="cgmIdentidadeRelatoriosV17">
+(()=>{
+    const el=document.getElementById('cgmRelatoriosIdentidade');
+    let atualizando=false;
+    let loginAnterior=null;
+
+    async function atualizar(){
+        if(atualizando)return;
+        atualizando=true;
+
+        try{
+            const resp=await fetch('/api/relatorios/permissao',{
+                credentials:'same-origin',
+                cache:'no-store',
+                signal:AbortSignal.timeout(10000)
+            });
+
+            if(!resp.ok)throw Error('Sessao indisponivel');
+
+            const d=await resp.json();
+
+            if(d.permitido!==true || !d.login){
+                location.replace('/');
+                return;
+            }
+
+            if(loginAnterior!==null && loginAnterior!==d.login){
+                location.reload();
+                return;
+            }
+
+            loginAnterior=d.login;
+
+            el.textContent=d.login;
+            el.title=d.nome||d.login;
+
+        }catch(e){
+            el.textContent='Sessão não verificada';
+        }finally{
+            atualizando=false;
+        }
+    }
+
+    atualizar();
+
+    window.addEventListener('focus',atualizar);
+    window.addEventListener('pageshow',atualizar);
+
+    document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden)atualizar();
+    });
+})();
+</script>
+
+
+<script>
+// CGM_CIDADES_V19
+const cgmMapaCidadesV19={
+ 'O-DLN':['SERRA','ARACRUZ','FUNDAO','TIMBUI','PRAIA GRANDE'],
+ 'O-DVT':['VITORIA'],
+ 'O-DVV':['VILA VELHA','RECANTO DA SEREIA'],
+ 'O-DLS':['GUARAPARI','PIUMA','ANCHIETA'],
+ 'O-DHD':['GUARAPARI','PIUMA','ANCHIETA'],
+ 'O-DCV':['CARIACICA','VIANA']
+};
+
+const cgmNomesCidadesV19={
+ FUNDAO:'Fundão',
+ TIMBUI:'Timbuí',
+ VITORIA:'Vitória',
+ PIUMA:'Piúma'
+};
+
+function cgmCidadesDisponiveisV19(){
+ const div=$('divisao').value;
+
+ return div==='TODAS'
+  ?[...new Set(Object.values(cgmMapaCidadesV19).flat())]
+  :(cgmMapaCidadesV19[div]||[]);
+}
+
+function cgmAtualizarCidadesV19(){
+
+ const cidades=cgmCidadesDisponiveisV19();
+
+ const anteriores=$('cidade').value
+  .split(',').map(x=>x.trim().toUpperCase())
+  .filter(Boolean);
+
+ const selecionadas=anteriores.filter(
+  x=>cidades.includes(x)
+ );
+
+ $('cidade').value=selecionadas.join(',');
+
+ const painel=$('cgmOpcoesCidades');
+ painel.replaceChildren();
+
+ for(const cidade of cidades){
+
+  const label=document.createElement('label');
+  label.style.display='flex';
+  label.style.alignItems='center';
+  label.style.flexDirection='row';
+  label.style.gap='8px';
+  label.style.padding='5px 0';
+
+  const check=document.createElement('input');
+  check.type='checkbox';
+  check.value=cidade;
+  check.style.width='16px';
+  check.style.height='16px';
+  check.checked=!selecionadas.length||
+   selecionadas.includes(cidade);
+
+  const nome=document.createElement('span');
+  nome.textContent=cgmNomesCidadesV19[cidade]||
+   cidade.toLowerCase().replace(
+    /(^|\s)\S/g,x=>x.toUpperCase()
+   );
+
+  label.append(check,nome);
+  painel.append(label);
+ }
+
+ $('cgmTituloCidades').textContent=
+  !selecionadas.length||
+  selecionadas.length===cidades.length
+   ?'Todas as cidades'
+   :selecionadas.length+' selecionada(s)';
+
+ const indisponivel=
+  (modulo==='produtividade'&&
+   $('situacao').value==='dia')||
+  !cidades.length;
+
+ $('cgmListaCidades').style.opacity=
+  indisponivel?'0.5':'1';
+
+ $('cgmListaCidades').style.pointerEvents=
+  indisponivel?'none':'';
+
+ if(indisponivel){
+  $('cidade').value='';
+  $('cgmListaCidades').open=false;
+ }
+}
+
+$('cgmTodasCidades').onclick=()=>{
+ document.querySelectorAll(
+  '#cgmOpcoesCidades input'
+ ).forEach(x=>x.checked=true);
+};
+
+$('cgmLimparCidades').onclick=()=>{
+ document.querySelectorAll(
+  '#cgmOpcoesCidades input'
+ ).forEach(x=>x.checked=false);
+};
+
+$('cgmAplicarCidades').onclick=()=>{
+
+ const ids=[...document.querySelectorAll(
+  '#cgmOpcoesCidades input:checked'
+ )].map(x=>x.value);
+
+ const cidades=cgmCidadesDisponiveisV19();
+
+ if(!ids.length){
+  alert('Selecione pelo menos uma cidade.');
+  return;
+ }
+
+ $('cidade').value=
+  ids.length===cidades.length?'':ids.join(',');
+
+ $('cgmListaCidades').open=false;
+
+ cgmAtualizarCidadesV19();
+ reset();
+};
+
+$('cgmListaCidades').addEventListener('toggle',()=>{
+ if($('cgmListaCidades').open)
+  cgmAtualizarCidadesV19();
+});
+
+document.addEventListener('change',e=>{
+
+ if(e.target.id==='divisao'){
+  $('cidade').value='';
+  cgmAtualizarCidadesV19();
+ }
+
+ if(e.target.id==='situacao')
+  cgmAtualizarCidadesV19();
+
+},true);
+
+document.addEventListener('click',e=>{
+
+ if(e.target.closest('[data-module],#limpar'))
+  setTimeout(cgmAtualizarCidadesV19,0);
+
+});
+
+cgmAtualizarCidadesV19();
+
+new MutationObserver(cgmAtualizarCidadesV19)
+ .observe($('divisao'),{childList:true});
+
+</script>
+
+</body>
+</html>

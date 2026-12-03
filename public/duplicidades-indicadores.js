@@ -656,9 +656,21 @@
       if (!td) {
         td = document.createElement('td');
         td.className = 'dup-indicator-cell';
-        const celulaSS = tr.children[1];
-        if (celulaSS) celulaSS.after(td);
-        else tr.appendChild(td);
+      }
+
+      // CGM_INDICADOR_POSICAO_DINAMICA_V4
+      const cabecalhos=Array.from(header.parentElement.cells)
+        .filter(c=>!c.hidden && getComputedStyle(c).display!=='none');
+
+      const posicao=cabecalhos.indexOf(header);
+
+      if(posicao<0)return;
+
+      const outras=Array.from(tr.cells).filter(c=>c!==td);
+      const referencia=outras[posicao]||null;
+
+      if(tr.cells[posicao]!==td){
+        tr.insertBefore(td,referencia);
       }
 
       const ss = ssVal(x);

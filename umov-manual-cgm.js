@@ -40,6 +40,22 @@ const SQL=`SELECT t.tsk_id,l.loc_integrationid AS ss,l.loc_city AS cidade,
   AND LOWER(TRIM(cf.cfd_table))='task' LIMIT 1)),''),'') AS status_integracao
   FROM u45468.task t JOIN u45468.local l ON l.loc_id=t.loc_id
   WHERE t.tsk_id=ANY($1::bigint[])`;
+
+// CGM_UMOV_CONCORRENCIA_V2
+async function cgmUmovParalelo(itens,executar){
+ const saida=new Array(itens.length);
+ let cursor=0;
+ await Promise.all(
+  Array.from({length:Math.min(4,itens.length)},async()=>{
+   while(cursor<itens.length){
+    const i=cursor++;
+    saida[i]=await executar(itens[i]);
+   }
+  })
+ );
+ return saida;
+}
+
 function registrar(app,{pool,autorizado,podeEscrever,origemOk,postUmovXml,identificadorSituacao,xmlEscape,cidadesPermitidas,normalizarCidade}){
   const autenticado=(req,res,escrita)=>{
     if(!autorizado(req)) {res.status(401).json({ok:false,error:'Faça login no sistema para atualizar o uMov.'});return false;}
@@ -63,16 +79,18 @@ function registrar(app,{pool,autorizado,podeEscrever,origemOk,postUmovXml,identi
     try{
       const rows=await buscar(itens);
       const porId=validarRegistros(itens,rows,status,cidadesPermitidas(req),normalizarCidade);
-      const resultados=[];
-      for(const item of itens){
+      const resultados=await cgmUmovParalelo(itens,async item=>{
         const atual=String(porId.get(item.tarefa).status_integracao||'').trim();
-        if(estadoIgual(atual,status)){resultados.push({...item,ok:true,ja_aplicado:true,estado:'Ja consta no uMov'});continue;}
+        if(estadoIgual(atual,status))
+          return {...item,ok:true,ja_aplicado:true,estado:'Ja consta no uMov'};
         try{
           const valor=xmlEscape(identificadorSituacao(status));
           await postUmovXml('schedule',item.tarefa,`<schedule><customFields><situacao><alternativeIdentifier>${valor}</alternativeIdentifier></situacao></customFields></schedule>`);
-          resultados.push({...item,ok:true,confirmado:false,estado:'Enviado ao uMov; aguardando sincronizacao'});
-        }catch(e){resultados.push({...item,ok:false,error:String(e.message||e).slice(0,260)});}
-      }
+          return {...item,ok:true,confirmado:false,estado:'Enviado ao uMov; aguardando sincronizacao'};
+        }catch(e){
+          return {...item,ok:false,error:String(e.message||e).slice(0,260)};
+        }
+      });
       const sucesso=resultados.filter(x=>x.ok).length, falhas=resultados.length-sucesso;
       console.info('[CGM_UMOV_MANUAL_V1]',JSON.stringify({status,sucesso,falhas,divisao:req.divisaoSS?.codigo||'geral'}));
       return res.status(falhas?(sucesso?207:502):200).json({ok:falhas===0,processo:'MANUAL_UMOV',status,sucesso,falhas,resultados,

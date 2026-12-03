@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>SS / Tarefas - Recepção</title>
+<html lang="pt-BR"><head><script id="cgmFetchGlobal">window.cgmFetchGlobal=window.fetch.bind(window);</script><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>SS / Tarefas - Recepção</title>
 <style>
 :root{--blue:#07599a;--blue2:#0879f7;--txt:#0d3970}*{box-sizing:border-box}body{margin:0;background:#eef3f8;font:12px Arial;color:var(--txt)}main{padding:8px 10px}.toolbar{display:flex;align-items:end;gap:7px;background:#fff;padding:10px;border:1px solid #d4e1ec;border-radius:8px;overflow:auto}.tab,.btn{height:40px;border:1px solid #c8d9e8;border-radius:6px;background:#fff;color:#123e6e;font-weight:700;padding:0 16px;white-space:nowrap}.tab.active,.btn.primary{background:var(--blue2);color:#fff}.f{min-width:180px}.f label{display:block;font-weight:700;margin-bottom:5px}.f input{width:100%;height:35px;border:1px solid #cbd9e6;border-radius:4px;padding:0 8px}.multi{position:relative}.multiBtn{width:100%;height:35px;border:1px solid #cbd9e6;border-radius:4px;background:#fff;text-align:left;padding:0 28px 0 8px;color:#153d69;cursor:pointer;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.multiBtn:after{content:'▾';position:absolute;right:9px}.multiMenu{display:none;position:absolute;top:59px;left:0;z-index:20;min-width:290px;max-width:480px;max-height:310px;overflow:auto;background:#fff;border:1px solid #b9cad9;border-radius:6px;box-shadow:0 8px 22px #17344f33;padding:5px}.multi.open .multiMenu{display:block}.multiMenu label{display:flex;align-items:center;gap:7px;padding:7px 8px;cursor:pointer;white-space:nowrap}.multiMenu label:hover,.modalItem:hover{background:#eef7ff}.box{margin-top:10px;background:#fff;border:1px solid #d4e1ec;border-radius:8px;overflow:hidden}.tableScroll{height:calc(100vh - 190px);min-height:420px;overflow:auto}.tableScroll thead th{position:sticky;top:0;z-index:3}table{width:100%;min-width:1400px;border-collapse:collapse;table-layout:fixed}th{background:linear-gradient(#0b64a7,#075795);color:#fff;padding:10px 11px;text-align:left;border-right:1px solid #4e86b2;font-size:11px;cursor:pointer}td{padding:8px 10px;border-right:1px solid #e0e8ef;border-bottom:1px solid #e0e8ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.filter td{padding:4px}.filter input{width:100%;height:29px;border:1px solid #cad9e6;border-radius:3px;padding:5px}.check{width:45px;text-align:center}.check input{accent-color:#0879f7}.ss{font-weight:700;color:#064d88}#rows tr:hover td{background:#edf7ff}.selected td{background:#b9ddfa!important}.sort{float:right}.pager{padding:10px 13px;display:flex;align-items:center;border-top:1px solid #e0e8ef}.listControls{margin-left:auto;display:flex;align-items:center;gap:7px;font-weight:600}.hint{padding:9px 12px;background:#f3f8fc;color:#55718c}.lower{display:none;grid-template-columns:1.25fr .85fr .9fr;gap:10px;margin-top:10px}.lower.open{display:grid}.card{background:#fff;border:1px solid #d4e1ec;border-radius:8px;padding:13px;min-height:215px}.card h3{margin:0 0 12px;font-size:13px;border-bottom:1px solid #d9e5ef;padding-bottom:8px}.details{display:grid;grid-template-columns:1fr 1fr;gap:5px 15px}.field{display:grid;grid-template-columns:115px 1fr;gap:5px;align-items:center}.val{background:#edf3f8;border:1px solid #dae4ec;border-radius:3px;padding:5px 7px;min-height:27px}.note{width:100%;height:155px;border:1px solid #cad9e6;border-radius:4px;padding:10px;resize:none}.executionGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.executionGrid[hidden]{display:none}.executionGrid .full{grid-column:1/-1}.executionGrid label{display:block;font-size:11px;font-weight:700;margin:0 0 4px;color:#315b84}.executionValue{min-height:36px;max-height:62px;overflow:auto;white-space:pre-wrap;line-height:1.35}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.action{height:62px;background:#fff;border:1px solid #cbddeb;border-radius:7px;color:#0879f7;font-weight:700;font-size:11px}.action[hidden]{display:none}.action b{display:block;font-size:19px;margin-bottom:5px}.modalBg{display:none;position:fixed;inset:0;background:#0a294455;z-index:100;align-items:center;justify-content:center}.modalBg.open{display:flex}.modalBox{width:430px;background:#fff;border-radius:8px;padding:15px}.modalBox input{width:100%;height:38px;border:1px solid #cbd9e6;border-radius:5px;padding:0 9px}.modalList{max-height:260px;overflow:auto;border:1px solid #dbe5ed;margin-top:5px;border-radius:5px}.modalItem{padding:9px;cursor:pointer;border-bottom:1px solid #edf2f6}.modalBtns{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}@media(max-width:1000px){.lower{grid-template-columns:1fr}}
 
@@ -1368,7 +1368,13 @@ body.tram-mode .toolbar > .tramFilters #tramLimpar{height:33px;flex:0 0 auto}
 <script src="/cgm-theme.js?v=2" defer></script></head><body><main>
 <div class="siscomTopAuth" aria-label="Autenticação individual SISCOM">
  <div class="siscomTopBrand">▣ GLOBAL SS <span>Integração SISCOM</span></div>
- <div class="siscomTopButtons"><span id="siscomIdentityLabel">SISCOM: não conectado</span><button type="button" class="btn primary" id="siscomLoginTop">🔐 Login SISCOM</button><button type="button" class="btn" id="cgmThemeToggle" aria-pressed="false">&#9790; Tema escuro</button><button type="button" class="btn" id="siscomConsultaTop" disabled>Consultar SS</button><button type="button" class="btn" id="siscomLogoutTop" hidden>Sair</button></div>
+ <div class="siscomTopButtons"><span id="siscomIdentityLabel">SISCOM: não conectado</span><button type="button" class="btn primary" id="siscomLoginTop">🔐 Login SISCOM</button><button type="button" class="btn"
+id="cgmMonitorEquipes" hidden disabled style="display:none"
+onclick="window.location.href='/cp'">Monitoramento de equipes</button>
+<button type="button" class="btn"
+id="cgmRelatoriosTop" hidden disabled
+style="display:none"
+onclick="cgmAbrirModulo('relatorios')">Relatórios</button><button type="button" class="btn" id="cgmThemeToggle" aria-pressed="false">&#9790; Tema escuro</button><button type="button" class="btn" id="siscomConsultaTop" disabled>Consultar SS</button><button type="button" class="btn" id="siscomLogoutTop" hidden>Sair</button></div>
 </div>
 <div class="modalBg" id="siscomLoginModal" role="dialog" aria-modal="true" aria-labelledby="siscomLoginTitle">
  <div class="modalBox siscomLoginDialog"><h3 id="siscomLoginTitle">Login individual SISCOM</h3>
@@ -1625,7 +1631,14 @@ window.notify = function(message, kind) {
 };
 </script>
 <script>
-const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));let currentScreen='recepcao';const fixedCols=['ss','logradouro','bairro','cidade','setor','servico','tags'];const currentCols=()=>currentScreen==='campo'?[...fixedCols,'equipe_executou']:(currentScreen==='baixar'?[...fixedCols,'data_finalizacao','equipe_executou']:((currentScreen==='encerradas'||currentScreen==='tramitacao')?[...fixedCols,'data_finalizacao','equipe_executou','status_integracao']:[fixedCols[0],'equipe_executou',...fixedCols.slice(1),'criado_em']));let raw=[],view=[],cities=[],macros=[],selected={},page=25,sort='',dir=1,target=null;
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));let currentScreen='recepcao';const fixedCols=['ss','logradouro','bairro','cidade','setor','servico','tags'];const currentCols=()=>{
+ const base=[fixedCols[0],'equipe_executou',...fixedCols.slice(1)];
+ if(currentScreen==='campo')return base;
+ if(currentScreen==='baixar')return [...base,'data_finalizacao'];
+ if(currentScreen==='encerradas')return [...base,'data_finalizacao','status_integracao'];
+ if(currentScreen==='tramitacao')return [...fixedCols,'data_finalizacao','equipe_executou','status_integracao'];
+ return [...base,'criado_em'];
+};let raw=[],view=[],cities=[],macros=[],selected={},page=25,sort='',dir=1,target=null;
 window.__cgmGetSelectedUmov=()=>Object.values(selected);
 const isoDate=d=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
 function setDefaultDateRange(){
@@ -1670,7 +1683,7 @@ function screenMatch(x){
   return true;
 }
 function apply(){
-  const q=Object.fromEntries([...document.querySelectorAll('.filter input')].map(i=>[i.dataset.col,i.value.toLowerCase()]));if(window.__globalSSSearch||window.__buscaSSAtiva)Object.keys(q).forEach(k=>q[k]='');
+  const q=Object.fromEntries([...document.querySelectorAll('.filter input')].filter(i=>i.offsetParent!==null).map(i=>[i.dataset.col,i.value.toLowerCase()]));if(window.__globalSSSearch||window.__buscaSSAtiva)Object.keys(q).forEach(k=>q[k]='');
   view=raw.filter(x=>(window.__buscaSSAtiva||screenMatch(x))&&(window.__globalSSSearch||window.__buscaSSAtiva||!cities.length||cities.includes(val(x,'cidade')))&&(window.__globalSSSearch||window.__buscaSSAtiva||!macros.length||macros.includes(val(x,'servico')))&&currentCols().every(k=>!q[k]||val(x,k).toLowerCase().includes(q[k])));
   if(sort)view.sort((a,b)=>val(a,sort).localeCompare(val(b,sort),'pt-BR',{numeric:true})*dir);
   render()
@@ -1681,7 +1694,7 @@ function menu(box,button,items,selected,empty,suffix,set,label=v=>esc(v)){box.in
 function macroLabel(v){const m=String(v).trim().match(/^(\\d+)\\s*[-–:]?\\s*(.*)$/);return m&&m[2]?'<b>'+esc(m[1])+'</b><span style="color:#58718a"> — '+esc(m[2])+'</span>':esc(v)}
 const CIDADES_CONFIGURADAS=['VILA VELHA','CARIACICA','VIANA','GUARAPARI','ANCHIETA','PIUMA','RECANTO DA SEREIA'];
 async function loadMenus(){try{const a=await fetch('/api/macros').then(r=>r.json());const ma=(a.rows||[]).map(x=>x.macro).filter(Boolean).sort((x,y)=>x.localeCompare(y,'pt-BR',{numeric:true}));menu($('macroMenu'),$('macroBtn'),ma,macros,'Todos','macros',x=>{macros=x;window.__pageOffset=0;load()},macroLabel);menu($('cityMenu'),$('cityBtn'),CIDADES_CONFIGURADAS,cities,'Todas','cidades',x=>{cities=x;window.__pageOffset=0;load()})}catch(e){$('macroMenu').innerHTML='<label>Erro ao carregar Macros.</label>';menu($('cityMenu'),$('cityBtn'),CIDADES_CONFIGURADAS,cities,'Todas','cidades',x=>{cities=x;window.__pageOffset=0;load()})}}
-async function load(){try{$('countInfo').textContent='Carregando SS...';let p=new URLSearchParams({inicio:$('dateIni').value,fim:$('dateFim').value,limit:page,tela:currentScreen}),r=await fetch('/api/recepcao?'+p),j=await r.json();if(!r.ok)throw Error(j.error);raw=j.rows||[];window.ms=j.ms;selected={};apply()}catch(e){$('countInfo').textContent='Erro: '+e.message}}
+async function load(){try{$('countInfo').textContent='Carregando SS...';let p=new URLSearchParams({inicio:$('dateIni').value,fim:$('dateFim').value,limit:page,tela:currentScreen}),r=await fetch('/api/recepcao?'+p),j=await r.json();if(!r.ok)throw Error(j.error);raw=j.rows||[];window.ms=j.ms;if(currentScreen!=='recepcao')selected={};apply()}catch(e){$('countInfo').textContent='Erro: '+e.message}}
 ['macro','city'].forEach(n=>$(n+'Btn').onclick=e=>{e.stopPropagation();$(n+'Multi').classList.toggle('open')});document.addEventListener('click',()=>document.querySelectorAll('.multi.open').forEach(x=>x.classList.remove('open')));document.querySelectorAll('.multiMenu').forEach(x=>x.onclick=e=>e.stopPropagation());document.querySelectorAll('.filter input').forEach(i=>i.oninput=apply);document.querySelectorAll('th[data-key]').forEach(t=>t.onclick=()=>{sort===t.dataset.key?dir*=-1:(sort=t.dataset.key,dir=1);document.querySelectorAll('.sort').forEach(x=>x.textContent='↕');t.querySelector('.sort').textContent=dir===1?'↑':'↓';apply()});$('pageSize').onchange=e=>{page=+e.target.value;load()};$('filterBtn').onclick=load;$('clearBtn').onclick=()=>{cities=[];macros=[];document.querySelectorAll('.filter input').forEach(x=>x.value='');setDefaultDateRange();loadMenus();load()};$('all').onchange=e=>{view.slice(0,page).forEach(x=>e.target.checked?selected[x.tarefa]=x:delete selected[x.tarefa]);render()};$('closeDetail').onclick=()=>{$('lower').classList.remove('open');selected={};render()};
 async function teams(){try{let r=await fetch('/api/equipes?q='+encodeURIComponent($('sendTeamSearch').value)),j=await r.json(),a=j.rows||[];$('sendTeamList').innerHTML=a.length?a.map(x=>'<div class="modalItem" data-id="'+esc(x.id)+'" data-name="'+esc(x.nome)+'"><b>'+esc(x.id)+'</b> - '+esc(x.nome)+'</div>').join(''):'<div class="modalItem">Nenhum técnico/equipe encontrado.</div>';document.querySelectorAll('.modalItem[data-id]').forEach(x=>x.onclick=()=>{target={id:x.dataset.id,nome:x.dataset.name};$('sendTeamSearch').value=target.id+' - '+target.nome;$('sendTeamSelected').textContent='Selecionado: '+$('sendTeamSearch').value})}catch(e){$('sendTeamList').textContent='Erro ao buscar equipes.'}}
 $('sendTeamBtn').onclick=async()=>{if(!Object.keys(selected).length&&window.__detailSS?.tarefa)selected[window.__detailSS.tarefa]=window.__detailSS;if(!Object.keys(selected).length)return alert('Selecione uma SS antes de enviar para uma equipe.');target=null;$('sendTeamSearch').value='';$('sendTeamSelected').textContent='';$('teamModal').classList.add('open');await teams();$('sendTeamSearch').focus()};let time;$('sendTeamSearch').oninput=()=>{clearTimeout(time);time=setTimeout(teams,180)};$('cancelTeam').onclick=()=>$('teamModal').classList.remove('open');$('teamModal').onclick=e=>{if(e.target===$('teamModal'))$('teamModal').classList.remove('open')};$('confirmTeam').onclick=async()=>{if(!target)return alert('Selecione uma equipe da lista.');const tarefas=Object.keys(selected).map(Number);if(!tarefas.length)return alert('Selecione pelo menos uma SS.');if(!confirm('Enviar '+tarefas.length+' SS para '+target.nome+'?'))return;const btn=$('confirmTeam');btn.disabled=true;btn.textContent='Enviando...';try{const r=await fetch('/api/enviar-equipe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tarefas,agente:Number(target.id)})});const j=await r.json();if(!r.ok&&!j.resultados)throw Error(j.error||'Erro no envio');const sucesso=(j.resultados||[]).filter(x=>x.ok).length;for(const x of (j.resultados||[])){if(x.ok)equipesPendentes.set(String(x.tarefa),{nome:target.nome,em:Date.now()})}const falhas=(j.resultados||[]).filter(x=>!x.ok);const confirmadas=(j.resultados||[]).filter(x=>x.confirmado).length;window.notify('Equipe atribuída: '+sucesso+' SS. Em Campo confirmadas: '+confirmadas+'.'+(falhas.length?' Falhas: '+falhas.length+'.':'')+(sucesso>confirmadas?' Aguarde sincronização e atualize para verificar a situação.':''),falhas.length?'error':'success');$('teamModal').classList.remove('open');if(sucesso){
@@ -1699,7 +1712,83 @@ document.addEventListener('change',e=>{if(e.target.classList.contains('pick')&&!
 // V10.1: apenas apresentação da aba. NÃO executa nova consulta.
 // CGM_NOTAS_FILTROS_COMPARTILHADOS_V1
 let cgmFiltrosNotas = null;
+
+// CGM_FILTROS_QUATRO_ABAS_V2
+const cgmAbasCompartilhadas=new Set([
+ 'recepcao','campo','baixar','encerradas'
+]);
+
+let cgmFiltrosCompartilhados={
+ ss:'',logradouro:'',bairro:'',equipe:''
+};
+
+function cgmCampoEquipe(tela){
+ if(tela==='recepcao')
+   return document.querySelector('#receptionTeamFilterCell input');
+ if(tela==='campo')
+   return document.getElementById('lastFilter');
+ if(tela==='baixar'||tela==='encerradas')
+   return document.getElementById('teamFilter');
+ return null;
+}
+
+function cgmSalvarFiltros(tela){
+ if(!cgmAbasCompartilhadas.has(tela))return;
+
+ for(const k of ['ss','logradouro','bairro']){
+   const el=document.querySelector('.filter input[data-col="'+k+'"]');
+   if(el)cgmFiltrosCompartilhados[k]=el.value;
+ }
+
+ const equipe=cgmCampoEquipe(tela);
+ if(equipe)cgmFiltrosCompartilhados.equipe=equipe.value;
+}
+
+function cgmRestaurarFiltros(tela){
+ if(!cgmAbasCompartilhadas.has(tela))return;
+
+ for(const k of ['ss','logradouro','bairro']){
+   const el=document.querySelector('.filter input[data-col="'+k+'"]');
+   if(el)el.value=cgmFiltrosCompartilhados[k];
+ }
+
+ const equipe=cgmCampoEquipe(tela);
+ if(equipe)equipe.value=cgmFiltrosCompartilhados.equipe;
+}
+
+// CGM_EQUIPE_SEGUNDA_COLUNA_V3
+function cgmPosicionarEquipe(tela){
+ const recepcao=$('receptionTeamHeader');
+ const recepcaoFiltro=$('receptionTeamFilterCell');
+ const ultima=$('lastHeader');
+ const ultimoFiltro=$('lastFilter').closest('td');
+ const equipe=$('teamHeader');
+ const equipeFiltro=$('teamFilterCell');
+ const indicador=$('dupIndicatorHeader');
+ const indicadorFiltro=$('dupIndicatorFilter');
+ const integracao=$('integrationHeader');
+ const integracaoFiltro=$('integrationFilterCell');
+
+ // Restaurar ordem estrutural antes de posicionar.
+ indicador.after(recepcao);
+ indicadorFiltro.after(recepcaoFiltro);
+ integracao.before(ultima,equipe);
+ integracaoFiltro.before(ultimoFiltro,equipeFiltro);
+
+ if(tela==='recepcao'){
+   indicador.before(recepcao);
+   indicadorFiltro.before(recepcaoFiltro);
+ }else if(tela==='campo'){
+   indicador.before(ultima);
+   indicadorFiltro.before(ultimoFiltro);
+ }else if(tela==='baixar'||tela==='encerradas'){
+   indicador.before(equipe);
+   indicadorFiltro.before(equipeFiltro);
+ }
+}
+
 function setScreen(screen,btn){
+  cgmSalvarFiltros(currentScreen);
   const cgmNotasOrigem = currentScreen === 'baixar' || currentScreen === 'encerradas';
   const cgmNotasDestino = screen === 'baixar' || screen === 'encerradas';
   if (cgmNotasOrigem) {
@@ -1797,19 +1886,33 @@ function setScreen(screen,btn){
   // Filtros compartilhados: restaurar apenas nas duas abas de notas.
   if (cgmNotasDestino && cgmFiltrosNotas) {
     f.value = cgmFiltrosNotas.quando;
-    teamFilter.value = cgmFiltrosNotas.equipe;
+    // Equipe restaurada pelo filtro compartilhado das quatro abas.
     document.getElementById('dateIni').value = cgmFiltrosNotas.inicio;
     document.getElementById('dateFim').value = cgmFiltrosNotas.fim;
   }
+  const equipeRecepcao=document.querySelector('#receptionTeamFilterCell input');
+  if(equipeRecepcao)equipeRecepcao.value='';
+
+  cgmPosicionarEquipe(screen);
+  cgmRestaurarFiltros(screen);
+  window.__pageOffset=0;
+
   sort='';
   load();
 }
-document.getElementById('clearBtn').addEventListener('click', () => { cgmFiltrosNotas = null; }, true);
+
+document.getElementById('clearBtn').addEventListener('click',()=>{
+ cgmFiltrosNotas=null;
+ cgmFiltrosCompartilhados={
+   ss:'',logradouro:'',bairro:'',equipe:''
+ };
+},true);
 document.querySelectorAll('.tab[data-screen]').forEach(btn=>{
   btn.addEventListener('click',()=>{if(!btn.disabled)setScreen(btn.dataset.screen,btn)});
 });
 
 configureActions(currentScreen);
+cgmPosicionarEquipe(currentScreen);
 
 
 // ===== V10.5 - relatório sem qualquer nova consulta =====
@@ -1942,7 +2045,11 @@ async function load(forcarAtualizacao=false){
   consultaListaAtual=new AbortController();const numero=++numeroConsultaLista;
   try{
     $('countInfo').textContent='Carregando SS...';
-    const equipeFiltro=currentScreen==='campo'?$('lastFilter').value:$('teamFilter').value;
+    const equipeFiltro=currentScreen==='recepcao'
+ ?(document.querySelector('#receptionTeamFilterCell input')?.value||'')
+ :currentScreen==='campo'
+ ?$('lastFilter').value
+ :$('teamFilter').value;
     const filtros=[...document.querySelectorAll('.filter input[data-col]')].filter(x=>x.value.trim()&&x.offsetParent!==null);const ssBusca=document.querySelector('.filter input[data-col="ss"]')?.value.trim()||'';let p=new URLSearchParams({inicio:$('dateIni').value,fim:$('dateFim').value,limit:page,offset:window.__pageOffset,tela:currentScreen,macro:macros.join('\u001f'),municipios:cities.join('\u001f'),equipe:equipeFiltro});filtros.forEach(x=>p.set(x.dataset.col,x.value.trim()));const somenteEquipe=filtros.length===1&&filtros[0].dataset.col==='equipe_executou';const global=filtros.length>0&&!(somenteEquipe&&currentScreen!=='recepcao');if(forcarAtualizacao)p.set('_refresh',String(Date.now()));if(ssBusca&&ssBusca.length<4){$('countInfo').textContent='Digite pelo menos 4 caracteres da SS.';return;}const direta=ssBusca.length>=4&&filtros.length===1;const caminho=direta?'/api/localizar-ss-rapida?'+new URLSearchParams({ss:ssBusca,tela:currentScreen,limit:page}):((global||(currentScreen==='baixar'&&!$('dateIni').value&&!$('dateFim').value))?'/api/pesquisa-global?':'/api/recepcao?')+p;let r=await fetch(caminho,{signal:consultaListaAtual.signal,cache:forcarAtualizacao?'no-store':'default'}),j=await r.json();if(numero!==numeroConsultaLista)return;
     if(!r.ok)throw Error(j.error);
     if(direta&&filtros.length>1){j.rows=(j.rows||[]).filter(item=>filtros.every(f=>f.dataset.col==='ss'||String(f.dataset.col==='data_finalizacao'?(item.periodo_execucao||item.data_finalizacao||''):(item[f.dataset.col]??'')).toLocaleLowerCase('pt-BR').includes(f.value.trim().toLocaleLowerCase('pt-BR'))));j.total=j.rows.length;}
@@ -1955,7 +2062,7 @@ async function load(forcarAtualizacao=false){
 
     return status==='';
   })
-);window.__hasMore=!!j.hasMore;window.__totalSS=typeof j.total==='number'?j.total:null;window.__globalSSSearch=global;window.ms=j.ms;selected={};apply();
+);window.__hasMore=!!j.hasMore;window.__totalSS=typeof j.total==='number'?j.total:null;window.__globalSSSearch=global;window.ms=j.ms;if(currentScreen!=='recepcao')selected={};apply();
     // CGM_NOTAS_BAIXAR_TOTAL_CLIENTE_V1: total real, buscado sem bloquear a pagina.
     if(currentScreen==='baixar'&&!global&&!direta&&($('dateIni').value||$('dateFim').value)){
       const consulta=p.toString();
@@ -2006,12 +2113,12 @@ document.querySelectorAll('.tab[data-screen]').forEach(btn=>btn.addEventListener
   try{
    const r=await fetch('/api/localizar-ss-rapida?ss='+encodeURIComponent(ss)+'&tela='+encodeURIComponent(currentScreen)+'&limit=30',{cache:'no-store',signal:controller.signal});const j=await r.json();if(id!==seq)return;
    if(!r.ok||!j.ok)throw Error(j.error||'Erro na consulta');
-   raw=j.rows||[];selected={};window.__pageOffset=0;window.__totalSS=raw.length;window.__hasMore=false;window.ms=null;apply();
+   raw=j.rows||[];if(currentScreen!=='recepcao')selected={};window.__pageOffset=0;window.__totalSS=raw.length;window.__hasMore=false;window.ms=null;apply();
    if(!raw.length)$('countInfo').textContent=j.encontrados_fora_da_aba?'SS encontrada no uMov, mas não pertence à aba '+currentScreen+'.':'Nenhuma SS encontrada para '+ss+'.';else if(j.aviso)$('countInfo').textContent=j.aviso;
   }catch(e){if(e.name!=='AbortError'&&id===seq)$('countInfo').textContent='Erro na pesquisa: '+e.message}
   finally{if(id===seq)botao.disabled=false}
  }
- function restaurar(){seq++;clearTimeout(timer);if(controller)controller.abort();window.__buscaSSAtiva=false;botao.disabled=false;selected={};
+ function restaurar(){seq++;clearTimeout(timer);if(controller)controller.abort();window.__buscaSSAtiva=false;botao.disabled=false;if(currentScreen!=='recepcao')selected={};
   if(anterior){raw=anterior.raw;window.__pageOffset=anterior.offset;window.__totalSS=anterior.total;window.__hasMore=anterior.hasMore;window.ms=anterior.ms;anterior=null;apply()}else load();
  }
  botao.onclick=buscar;
@@ -2126,7 +2233,7 @@ load();
     tagModalItems=Object.values(selected||{});
     if(!tagModalItems.length&&window.__detailSS?.tarefa)tagModalItems=[window.__detailSS];
     if(!tagModalItems.length)return notify('Selecione ao menos uma SS.','error');
-    if(tagModalItems.length>25)return notify('Selecione no máximo 25 SS por operação de tag.','error');
+    // CGM_TAG_LOTES_V1: quantidade livre na interface.
     $('tagModalCount').textContent=`${tagModalItems.length} SS selecionada(s)`;
     $('tagModalInput').value=tagModalItems.length===1?String(tagModalItems[0].tags||''):'';
     $('tagModalError').textContent='';
@@ -2152,17 +2259,60 @@ load();
     buttons.forEach(b=>b.disabled=true);
     $('tagModalError').textContent='';
     try{
-      const response=await fetch('/api/tags',{
-        method:'POST',
-        credentials:'same-origin',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          destino,acao:limpar?'limpar':'adicionar',tag:valor,
-          tarefas:tagModalItems.map(x=>x.tarefa)
-        })
-      });
-      const result=await response.json();
-      if(!response.ok&&!result.sucesso)throw Error(result.error||'Falha ao atualizar o uMov.');
+
+      const lista=tagModalItems.slice();
+      const resultados=[];
+      let interrompido=false;
+
+      for(let i=0;i<lista.length;i+=4){
+        const lote=lista.slice(i,i+4);
+        $('tagModalError').textContent=
+          'Processando '+i+' de '+lista.length+' SS...';
+
+        try{
+          const response=await fetch('/api/tags',{
+            method:'POST',
+            credentials:'same-origin',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              destino,acao:limpar?'limpar':'adicionar',
+              tag:valor,tarefas:lote.map(x=>x.tarefa)
+            })
+          });
+
+          const d=await response.json();
+          const mapa=new Map(
+            (d.resultados||[]).map(x=>[String(x.tarefa),x])
+          );
+
+          for(const x of lote){
+            resultados.push(mapa.get(String(x.tarefa))||{
+              tarefa:x.tarefa,ok:false,
+              error:d.error||'Resultado nao confirmado'
+            });
+          }
+
+          if(!response.ok&&!d.resultados){
+            interrompido=true;
+            break;
+          }
+
+        }catch(e){
+          for(const x of lote)resultados.push({
+            tarefa:x.tarefa,ok:false,
+            error:'Resultado incerto. Confira antes de reenviar.'
+          });
+          interrompido=true;
+          break;
+        }
+      }
+
+      const result={
+        resultados,
+        sucesso:resultados.filter(x=>x.ok).length,
+        falhas:lista.length-resultados.filter(x=>x.ok).length
+      };
+
       const ids=new Set((result.resultados||[]).filter(x=>x.ok).map(x=>String(x.tarefa)));
       if(destino==='interna'){
         for(const item of tagModalItems)if(ids.has(String(item.tarefa)))item.tags=valor;
@@ -2171,7 +2321,14 @@ load();
           window.__detailSS.tags=valor;$('dtag').textContent=valor;
         }
       }
-      if(!result.falhas){selected={};apply();closeTagModal();}
+      for(const id of ids)delete selected[id];
+      tagModalItems=tagModalItems.filter(
+        x=>!ids.has(String(x.tarefa))
+      );
+      apply();
+      if(!result.falhas)closeTagModal();
+      else $('tagModalCount').textContent=
+        tagModalItems.length+' SS restantes para conferencia';
       const operacao=destino==='campo'?'Orienta\u00e7\u00e3o enviada':'Tag interna atualizada';
       notify(`${operacao} no uMov para ${result.sucesso||0} tarefa(s)${result.falhas?' / '+result.falhas+' falha(s)':''}.`,
         result.falhas?'error':'success');
@@ -3368,7 +3525,27 @@ load();
 <section class="rejSection"><div class="rejTitle">▣ &nbsp;Período da execução</div><div class="rejContent rejGrid"><div><label for="rejInicio">Início da execução</label><input id="rejInicio" type="text" placeholder="DD/MM/AAAA HH:mm" autocomplete="off" inputmode="numeric"></div><div><label for="rejFim">Fim da execução</label><input id="rejFim" type="text" placeholder="DD/MM/AAAA HH:mm" autocomplete="off" inputmode="numeric"></div></div></section>
   <section class="rejSection"><div class="rejTitle">♙ &nbsp;Equipe</div><div class="rejContent"><label for="rejEquipe">Código da equipe</label><input id="rejEquipe" type="number" min="1" step="1" placeholder="Informe o código oficial da equipe"><div id="rejEquipeReferencia" style="font-size:11px;color:#456c89;margin-top:5px" aria-live="polite">Aguardando dados do uMov/SISCOM.</div></div></section>
   <section class="rejSection"><div class="rejTitle">▣ &nbsp;Observação obrigatória</div><div class="rejContent"><label for="rejObservacao">Motivo detalhado</label><textarea id="rejObservacao" rows="3" maxlength="1000" placeholder="Descreva a razão da não execução"></textarea><div id="rejObsContador" class="rejCounter">0/1000</div></div></section>
-  <div id="rejPermissao" hidden>Verificando autorização de escrita...</div><div id="rejStatus" role="status" aria-live="polite">Aguardando validação.</div>
+  <section class="rejSection" id="rejAnexoSection">
+ <div class="rejTitle">Relatório de atendimento — SISCOM</div>
+ <div class="rejContent">
+  <label>Relatório original uMov com fotos</label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+   <button type="button" id="rejAnexoVisualizar">
+    Visualizar relatório
+   </button>
+   <button type="button" id="rejAnexoConsultar">
+ Consultar anexos
+</button>
+<button type="button" id="rejAnexoEnviar">
+    Anexar / verificar relatório
+   </button>
+  </div>
+  <div id="rejAnexoStatus" role="status" aria-live="polite">
+   Aguardando validação da SS.
+  </div>
+ </div>
+</section>
+<div id="rejPermissao" hidden>Verificando autorização de escrita...</div><div id="rejStatus" role="status" aria-live="polite">Aguardando validação.</div>
  </div>
  <div class="rejFooter"><button type="button" id="rejFecharRodape">Fechar</button><button type="button" class="rejPrimary" id="rejConfirmar" disabled>➤ &nbsp;Confirmar e rejeitar oficialmente</button></div>
 </div></div>
@@ -3385,6 +3562,246 @@ load();
     s.startsWith('Rejeição CONFIRMADA no SISCOM.')
   );
 };
+ // CGM_REJEICAO_ANEXOS_V2
+ let rejRelatorio=null;
+ let rejAnexoJob=null;
+ const rejAnexosIncertos=new Set();
+
+ function rejAnexoMsg(msg){
+  $('rejAnexoStatus').textContent=msg;
+ }
+
+ function rejAnexoValido(){
+  return !!(
+   rejRelatorio &&
+   rejAnexoJob &&
+   rejRelatorio.ss===$('rejNumero').value.trim()
+  );
+ }
+
+ $('rejAnexoVisualizar').onclick=async()=>{
+  const x=rejRelatorio;
+
+  if(!x?.link || x.ss!==$('rejNumero').value.trim())
+   return rejAnexoMsg('Relatório indisponível para esta SS.');
+
+  const aba=window.open('','_blank');
+  if(!aba)return rejAnexoMsg('Permita a abertura de pop-ups.');
+
+  aba.document.body.textContent='Gerando PDF original...';
+
+  try{
+   const r=await fetch('/api/relatorio-original-pdf',{
+    method:'POST',
+    credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+     link:x.link,ss:x.ss,tarefa:x.tarefa
+    })
+   });
+
+   if(!r.ok){
+    const j=await r.json().catch(()=>({}));
+    throw Error(j.error||'Falha ao gerar PDF');
+   }
+
+   const blob=await r.blob();
+   if(!blob.type.includes('pdf'))
+    throw Error('Resposta não é PDF');
+
+   const url=URL.createObjectURL(blob);
+   aba.location.href=url;
+   setTimeout(()=>URL.revokeObjectURL(url),120000);
+
+  }catch(e){
+   aba.document.body.textContent=e.message;
+  }
+ };
+
+ // CGM_REJEICAO_ANEXOS_V4
+ $('rejAnexoConsultar').onclick=async()=>{
+  const ss=$('rejNumero').value.trim();
+
+  if(ocupado)return;
+
+  if(!validada || validada.numero_ss!==ss)
+   return rejAnexoMsg('Valide a SS antes de consultar.');
+
+  ocupado=true;
+  atualizarBotao();
+
+  $('rejNumero').disabled=true;
+  $('rejConsultar').disabled=true;
+  $('rejAnexoConsultar').disabled=true;
+  $('rejAnexoEnviar').disabled=true;
+
+  try{
+   rejAnexoMsg('Consultando anexos oficiais do SISCOM...');
+
+   let total=null;
+   const items=[];
+
+   for(let page=0;page<50;page++){
+    const job=await api(
+     '/api/siscom-gateway/tramitacao',{
+      operation:'tram_anexos',
+      params:{ss,origem:'dados',page}
+     }
+    );
+
+    const r=await acompanhar(job.id);
+
+    if(!Array.isArray(r.content) ||
+       r.totalElements==null ||
+       !Number.isSafeInteger(Number(r.totalElements)))
+     throw Error('Formato da lista oficial não confirmado.');
+
+    const n=Number(r.totalElements);
+
+    if(n<0 || (total!==null && total!==n))
+     throw Error('Lista alterada durante a consulta.');
+
+    total=n;
+
+    for(const a of r.content){
+     if(!a || !String(a.nomeArquivo||'').trim())
+      throw Error('Metadados incompletos.');
+
+     if(a.id!=null &&
+        items.some(b=>String(b.id)===String(a.id)))
+      throw Error('Registros repetidos na paginação.');
+
+     items.push(a);
+    }
+
+    if(items.length===total)break;
+
+    if(!r.content.length || items.length>total)
+     throw Error('Lista incompleta.');
+   }
+
+   if(items.length!==total)
+    throw Error('Consulta parcial. Atualize novamente.');
+
+   const painel=$('rejAnexoStatus');
+   painel.replaceChildren();
+
+   const resumo=document.createElement('div');
+   resumo.textContent=total+' anexo(s) localizado(s) no SISCOM.';
+   painel.append(resumo);
+
+   for(const a of items){
+    const linha=document.createElement('div');
+
+    linha.style.cssText=
+     'padding:6px;margin-top:4px;border:1px solid #cbd5e1;border-radius:4px;overflow-wrap:anywhere';
+
+    linha.textContent=[
+     a.nomeArquivo,
+     a.descricao,
+     a.dataInclusao||a.data,
+     a.responsavel||a.usuario
+    ].filter(v=>typeof v==='string'&&v).join(' | ');
+
+    painel.append(linha);
+   }
+
+   const aviso=document.createElement('div');
+   aviso.textContent=
+    'Use Anexar / verificar relatório para obter a confirmação necessária à rejeição.';
+   painel.append(aviso);
+
+  }catch(e){
+   rejAnexoMsg('Consulta indisponível: '+e.message);
+  }finally{
+   ocupado=false;
+   $('rejNumero').disabled=false;
+   $('rejConsultar').disabled=false;
+   $('rejAnexoConsultar').disabled=false;
+   $('rejAnexoEnviar').disabled=rejAnexoValido();
+   atualizarBotao();
+  }
+ };
+
+ $('rejAnexoEnviar').onclick=async()=>{
+  const x=rejRelatorio;
+  if(ocupado)return;
+
+  if(!x || !validada ||
+     x.ss!==validada.numero_ss ||
+     x.ss!==$('rejNumero').value.trim() ||
+     !Number.isSafeInteger(x.tarefa) ||
+     x.tarefa<1)
+   return rejAnexoMsg('Selecione e valide a SS original.');
+
+  if(rejAnexoValido())
+   return rejAnexoMsg('Relatório já confirmado.');
+
+  if(rejAnexosIncertos.has(x.ss))
+   return rejAnexoMsg(
+    'Envio anterior incerto. Confira no SISCOM antes de repetir.'
+   );
+
+  if(!confirm('Anexar ou verificar relatório da SS '+x.ss+'?'))
+   return;
+
+  ocupado=true;
+  atualizarBotao();
+
+  $('rejNumero').disabled=true;
+  $('rejConsultar').disabled=true;
+  $('rejAnexoEnviar').disabled=true;
+
+  try{
+   const r=await fetch('/api/siscom-gateway/anexo-permissao',{
+    credentials:'same-origin',cache:'no-store'
+   });
+
+   const p=await r.json();
+
+   if(!r.ok || !p.enabled)
+    throw Error('Envio de anexos não autorizado.');
+
+   rejAnexoMsg('Preparando PDF original com fotos...');
+   rejAnexosIncertos.add(x.ss);
+
+   const job=await api(
+    '/api/siscom-gateway/anexar-relatorio',{
+     numero_ss:x.ss,
+     tarefa:x.tarefa,
+     descricao:'Relatório original uMov da SS '+x.ss,
+     confirmacao:'ANEXAR '+x.ss
+    }
+   );
+
+   rejAnexoMsg('Aguardando confirmação oficial...');
+
+   const resultado=await acompanhar(job.id);
+
+   if(resultado.numero_ss!==x.ss ||
+      !['CONFIRMADO','JA_EXISTE'].includes(resultado.status_anexo))
+    throw Error(resultado.mensagem||'Anexo não confirmado.');
+
+   rejAnexoJob=job.id;
+   rejAnexosIncertos.delete(x.ss);
+
+   rejAnexoMsg(
+    resultado.status_anexo==='JA_EXISTE'
+    ?'Relatório já existente. Nenhum anexo duplicado.'
+    :'Relatório anexado e confirmado no SISCOM.'
+   );
+
+  }catch(e){
+   rejAnexoMsg(e.message);
+  }finally{
+   ocupado=false;
+   $('rejNumero').disabled=false;
+   $('rejConsultar').disabled=false;
+   $('rejAnexoEnviar').disabled=rejAnexoValido();
+   atualizarBotao();
+  }
+ };
+
  const ssValida=s=>/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(s);
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  function atualizarBotao(){
@@ -3393,6 +3810,7 @@ load();
   ocupado||
   !permissao||
   !validada||
+  !rejAnexoValido()||
   modalidade!=='NAO_EXECUCAO'||
   !$('rejMotivoOficial').value||
   !!ultimoConfirmado||
@@ -3485,6 +3903,15 @@ load();
   const ss=selectedSS();if(ss===null)return;
   $('rejNumero').value=ss;
   const escolhido=Object.values(selected||{})[0]||window.__detailSS||{};
+  rejAnexoJob=null;
+  rejRelatorio={
+   ss:String(escolhido.ss||'').trim(),
+   tarefa:Number(escolhido.tarefa),
+   link:String(escolhido.link||'')
+  };
+
+  $('rejAnexoEnviar').disabled=false;
+  rejAnexoMsg('Valide a SS e anexe o relatório.');
   ++rejGeracaoPreenchimento;
   ['rejEquipe','rejInicio','rejFim','rejObservacao'].forEach(id=>$(id).value='');
   $('rejObsContador').textContent='0/1000';
@@ -3517,7 +3944,11 @@ load();
  $('rejObservacao').addEventListener('input',()=>{$('rejObsContador').textContent=String($('rejObservacao').value.length)+'/1000'});
  $('rejFechar').onclick=()=>{if(ocupado)return alert('Aguarde a tarefa terminar ou consulte o histórico antes de fechar.');modal.classList.remove('open')};
  modal.addEventListener('click',e=>{if(e.target===modal&&!ocupado)modal.classList.remove('open')});
- $('rejNumero').addEventListener('input',()=>{++rejGeracaoPreenchimento;$('rejResumoSS').textContent=$('rejNumero').value.trim()||'—';['rejResumoEndereco','rejResumoBairro','rejResumoSetor','rejResumoMacro','rejResumoTipo'].forEach(id=>$(id).textContent='Aguardando validação');validada=null;ultimoConfirmado=null;$('rejSincronizar').hidden=true;$('rejResumo').textContent='Validação pendente.';atualizarBotao()});
+ $('rejNumero').addEventListener('input',()=>{
+  rejAnexoJob=null;
+  $('rejAnexoEnviar').disabled=false;
+  rejAnexoMsg('SS alterada. Verifique o relatório correspondente.');
+  ++rejGeracaoPreenchimento;$('rejResumoSS').textContent=$('rejNumero').value.trim()||'—';['rejResumoEndereco','rejResumoBairro','rejResumoSetor','rejResumoMacro','rejResumoTipo'].forEach(id=>$(id).textContent='Aguardando validação');validada=null;ultimoConfirmado=null;$('rejSincronizar').hidden=true;$('rejResumo').textContent='Validação pendente.';atualizarBotao()});
  $('rejConsultar').onclick=async()=>{
   const numero=$('rejNumero').value.trim();if(!ssValida(numero))return setStatus('Informe uma SS no formato 08/26-106136-02.');
   $('rejConsultar').disabled=true;validada=null;atualizarBotao();setStatus('Consultando e validando SS no SISCOM...');
@@ -3558,6 +3989,8 @@ load();
   }catch(e){setStatus('Tentativa: '+e.message)}finally{$('rejTentativa').disabled=false;atualizarBotao()}
  };
  $('rejConfirmar').onclick=async()=>{
+  if(ocupado || !rejAnexoValido())
+   return setStatus('Confirme o anexo antes de rejeitar.');
   const numero=$('rejNumero').value.trim();if(!validada||validada.numero_ss!==numero||!permissao)return setStatus('Valide a SS e verifique a permissão.');
   function rejDataTextoParaISO(valor){
  const m=String(valor||'').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})$/);
@@ -3595,7 +4028,7 @@ if(fimISO<inicioISO)return setStatus('Informe datas válidas e cronológicas.');
 if(!Number.isSafeInteger(motivoId)||motivoId<1)
  throw Error('Selecione um motivo oficial de não execução.');
     envioRejeicaoPendente=true;
-    const job=await api('/api/siscom-gateway/rejeicao-confirmar',{numero_ss:numero,motivo:'NAO_EXECUCAO',motivo_nao_execucao_id:Number($('rejMotivoOficial').value),equipe,inicio:inicioISO,fim:fimISO,observacao,confirmacao:'REJEITAR '+numero});
+    const job=await api('/api/siscom-gateway/rejeicao-confirmar',{anexo_job_id:rejAnexoJob,numero_ss:numero,motivo:'NAO_EXECUCAO',motivo_nao_execucao_id:Number($('rejMotivoOficial').value),equipe,inicio:inicioISO,fim:fimISO,observacao,confirmacao:'REJEITAR '+numero});
    setStatus('Tarefa '+job.id+' registrada. Aguardando confirmação oficial...');
    const r=await acompanhar(job.id);
    if(r.status_rejeicao!=='CONFIRMADA'){
@@ -5458,7 +5891,7 @@ tramEl('tramContrato').addEventListener('change',()=>{tramPage=0;tramRecords=[];
 </script>
 <!-- FIM_GLOBAL_SS_CORRECAO_FECHAR_FOTOS_V2 -->
 
-<script src="/duplicidades-indicadores.js?v=tema-v4"></script>
+<script src="/duplicidades-indicadores.js?v=colunas-v4"></script>
 <!-- SS_DATAS_BAIXAR_V1 -->
 
 
@@ -6289,6 +6722,449 @@ html[data-cgm-theme="dark"] .cgmTramMaterialBlocoV7{
   for(const tr of mat.querySelectorAll('tr[data-cgm-material-v11]')){let b=tr.querySelector('.cgmV11MaterialBtn');const bloco=tr.closest('.cgmTramLancadoSeqV9');let item;try{item=JSON.parse(tr.dataset.cgmMaterialV11);}catch{continue;}if(!b){b=button('Preparar',()=>{const c=contexto();if(!c||bloco?.dataset.ss!==c.ss)return;const n=cod(item.ni);if(!/^\d{10}$/.test(n)||validarNumero(item.qtd)===null)return;inserir({ni:n,descricao:item.descricao,un:item.unidade,qtd:item.qtd,valor:null,fonte:'Material baixa · validar NI/valor no contrato'});});b.className='cgmV11MaterialBtn';tr.cells[1].append(document.createElement('br'),b);}b.disabled=!ok||bloco?.dataset.ss!==ctx?.ss||!/^\d{10}$/.test(cod(item.ni))||validarNumero(item.qtd)===null;}
  }
  const obs=new MutationObserver(atualizar);for(const n of [el('tramDetailSS'),el('tramDetailPhase'),el('cgmTramLancadosListaV9')])obs.observe(n,{childList:true,characterData:true,subtree:true});obs.observe(overlay,{attributes:true,attributeFilter:['hidden']});atualizar();
+})();
+</script>
+
+
+<script>
+function cgmAbrirModulo(modulo){
+    if(!['cp','relatorios'].includes(modulo)) return;
+
+    const rota = location.pathname.split('/')[1] || '';
+    const divisoes = [
+        'odvv','odcv','odls','odhd','apls',
+        'odtn','odvt','odln','lote1'
+    ];
+
+    const prefixo = divisoes.includes(rota.toLowerCase())
+        ? '/' + rota.toLowerCase()
+        : '';
+
+    location.href = modulo === 'relatorios'
+        ? '/relatorios'
+        : prefixo + '/' + modulo;
+}
+</script>
+
+<script id="cgmRelatoriosPermissao">
+(()=>{
+    const botoes=[
+        document.getElementById('cgmRelatoriosTop'),
+        document.getElementById('cgmMonitorEquipes')
+    ].filter(Boolean);
+
+    const identidade=document.getElementById('siscomIdentityLabel');
+
+    let consulta=null;
+    let timer=null;
+    let versao=0;
+    let bloqueado=false;
+    let ultimaConsulta=0;
+
+    function mostrar(permitido){
+        for(const b of botoes){
+            if(b.hidden===permitido)
+                b.hidden=!permitido;
+
+            if(b.disabled===permitido)
+                b.disabled=!permitido;
+
+            const display=permitido?'':'none';
+
+            if(b.style.display!==display)
+                b.style.display=display;
+        }
+    }
+
+    function usuarioAtual(){
+        return String(identidade?.textContent||'')
+            .split('·')[0]
+            .trim();
+    }
+
+    let usuario=usuarioAtual();
+
+    async function atualizar(){
+        if(bloqueado || consulta)return;
+
+        const atual=++versao;
+        const controller=new AbortController();
+        consulta=controller;
+        ultimaConsulta=Date.now();
+
+        try{
+            const consultar=window.cgmFetchGlobal
+                ||window.fetch.bind(window);
+
+            const r=await consultar(
+                '/api/relatorios/permissao',{
+                    credentials:'same-origin',
+                    cache:'no-store',
+                    signal:controller.signal
+                }
+            );
+
+            if(atual!==versao || bloqueado)return;
+
+            if(r.status===401 || r.status===403){
+                mostrar(false);
+                return;
+            }
+
+            if(!r.ok)return;
+
+            const d=await r.json();
+
+            if(atual===versao && !bloqueado)
+                {
+    mostrar(d.permitido===true);
+
+    const monitor=document.getElementById('cgmMonitorEquipes');
+
+    if(monitor && d.monitoramento!==true){
+        monitor.hidden=true;
+        monitor.style.display='none';
+    }
+ }
+
+        }catch(e){
+            // Falha temporaria nao provoca piscadas.
+        }finally{
+            if(consulta===controller)
+                consulta=null;
+        }
+    }
+
+    function agendar(){
+        clearTimeout(timer);
+
+        if(consulta){
+            ++versao;
+            consulta.abort();
+            consulta=null;
+        }
+
+        timer=setTimeout(atualizar,600);
+    }
+
+    if(identidade){
+        new MutationObserver(()=>{
+            const novo=usuarioAtual();
+
+            if(novo===usuario)return;
+
+            usuario=novo;
+
+            if(!bloqueado)agendar();
+
+        }).observe(identidade,{
+            childList:true,
+            subtree:true,
+            characterData:true
+        });
+    }
+
+    document.getElementById('siscomLogoutTop')
+        ?.addEventListener('click',()=>{
+            bloqueado=true;
+            ++versao;
+            clearTimeout(timer);
+            consulta?.abort();
+            consulta=null;
+            mostrar(false);
+        },true);
+
+    document.getElementById('siscomLoginTop')
+        ?.addEventListener('click',()=>{
+            bloqueado=false;
+            agendar();
+        },true);
+
+    window.addEventListener('focus',()=>{
+        if(Date.now()-ultimaConsulta>30000)
+            atualizar();
+    });
+
+    atualizar();
+})();
+</script>
+
+
+
+<script>
+// CGM_SELECAO_RECEPCAO_V1
+(()=>{
+ const el=id=>document.getElementById(id);
+ const formato=/^\d{2}\/\d{2}-\d{6}-\d{2}$/;
+ const criar=(tag,texto)=>{
+  const e=document.createElement(tag);
+  if(texto)e.textContent=texto;
+  return e;
+ };
+ let ocupado=false;
+ let painel;
+
+ const estilo=criar('style');
+ estilo.textContent=`
+ #cgmSelecaoLote{
+  position:fixed;right:10px;top:75px;bottom:12px;
+  width:min(390px,95vw);z-index:9000;
+  background:#fff;color:#173c61;
+  border:1px solid #bfd1e2;border-radius:8px;
+  box-shadow:0 8px 30px #0003;
+  display:flex;flex-direction:column;overflow:hidden;
+ }
+ #cgmSelecaoLote[hidden]{display:none!important}
+ #cgmSelecaoLote header{
+  background:#07599a;color:#fff;padding:13px;
+  display:flex;justify-content:space-between;
+  align-items:center;font-weight:700;font-size:14px;
+ }
+ #cgmSelecaoLote .loteBody{
+  padding:12px;display:flex;flex-direction:column;
+  gap:9px;flex:1;min-height:0;
+ }
+ #cgmSelecaoLote textarea{
+  width:100%;min-height:105px;padding:10px;
+  border:1px solid #bfd1e2;border-radius:5px;
+  font:inherit;resize:vertical;
+ }
+ #cgmSelecaoLote .loteLista{
+  overflow:auto;flex:1;min-height:60px;
+  border:1px solid #d5e2ee;border-radius:5px;
+ }
+ #cgmSelecaoLote .loteLinha{
+  display:flex;align-items:center;gap:8px;
+  justify-content:space-between;padding:8px;
+  border-bottom:1px solid #d5e2ee;
+ }
+ #cgmSelecaoLote .loteErro{
+  color:#b42318;white-space:pre-wrap;
+  max-height:120px;overflow:auto;
+ }
+ #cgmSelecaoLote .loteRejeitar{
+  background:#b42318;color:#fff;border-color:#b42318;
+ }
+ @media(prefers-color-scheme:dark){
+  #cgmSelecaoLote{background:#172536;color:#e1edf8}
+  #cgmSelecaoLote textarea{
+   background:#213347;color:#fff;
+  }
+ }
+ `;
+ document.head.append(estilo);
+
+ function atualizar(){
+  if(!painel)return;
+  const itens=Object.values(selected||{});
+  el('cgmLoteContador').textContent=
+   itens.length+' SS selecionadas';
+
+  const lista=el('cgmLoteLista');
+  lista.replaceChildren();
+
+  for(const x of itens){
+   const linha=criar('div');
+   linha.className='loteLinha';
+
+   const nome=criar('span',String(x.ss||''));
+   const remover=criar('button','×');
+   remover.className='btn';
+   remover.disabled=ocupado;
+   remover.onclick=()=>{
+    delete selected[x.tarefa];
+    render();
+    atualizar();
+   };
+
+   linha.append(nome,remover);
+   lista.append(linha);
+  }
+ }
+
+ async function adicionar(){
+  if(ocupado||currentScreen!=='recepcao')return;
+
+  const entrada=el('cgmLoteEntrada');
+  const numeros=[...new Set(
+   entrada.value.trim().split(/[\s;,]+/).filter(Boolean)
+  )];
+
+  if(!numeros.length)return;
+
+  const erros=[];
+  ocupado=true;
+  el('cgmLoteAdicionar').disabled=true;
+  el('cgmLoteTag').disabled=true;
+  el('cgmLoteRejeitar').disabled=true;
+  el('cgmLoteLimpar').disabled=true;
+
+  try{
+   for(let i=0;i<numeros.length;i++){
+    if(currentScreen!=='recepcao')break;
+    const ss=numeros[i];
+
+    el('cgmLoteStatus').textContent=
+     'Localizando '+(i+1)+' de '+numeros.length;
+
+    if(!formato.test(ss)){
+     erros.push(ss+' — formato invalido');
+     continue;
+    }
+
+    if(Object.values(selected).some(x=>x.ss===ss))
+     continue;
+
+    try{
+     const q=new URLSearchParams({
+      ss,tela:'recepcao',limit:'100'
+     });
+
+     const resp=await fetch('/api/busca-ss?'+q,{
+      credentials:'same-origin',cache:'no-store'
+     });
+
+     const d=await resp.json();
+     if(!resp.ok||!d.ok)
+      throw Error(d.error||'Falha na consulta');
+
+     if(currentScreen!=='recepcao')break;
+
+     const encontrados=(d.rows||[]).filter(x=>
+      x.ss===ss&&
+      String(x.situacao_campo||'').trim().toLowerCase()
+       ==='pendente de envio para campo'&&
+      !String(x.status_integracao||'').trim()
+     );
+
+     if(encontrados.length!==1||d.hasMore)
+      throw Error(encontrados.length?
+       'Mais de uma tarefa ou consulta incompleta':
+       'Nao disponivel na Recepcao');
+
+     const x=encontrados[0];
+     if(!Number.isSafeInteger(Number(x.tarefa))||
+        Number(x.tarefa)<=0)
+      throw Error('Tarefa invalida');
+
+     selected[x.tarefa]=x;
+
+    }catch(e){
+     erros.push(ss+' — '+e.message);
+    }
+   }
+
+   entrada.value=erros.map(x=>x.split(' — ')[0]).join('\n');
+   el('cgmLoteStatus').textContent='Consulta concluida.';
+   el('cgmLoteErros').textContent=erros.join('\n');
+
+  }finally{
+   ocupado=false;
+   for(const id of [
+    'cgmLoteAdicionar','cgmLoteTag',
+    'cgmLoteRejeitar','cgmLoteLimpar'
+   ])el(id).disabled=false;
+
+   render();
+   atualizar();
+  }
+ }
+
+ function iniciar(){
+  if(el('cgmLoteAbrir'))return;
+  const filtro=el('filterBtn');
+  if(!filtro)return;
+
+  const abrir=criar('button','Selecionar SS (lote)');
+  abrir.id='cgmLoteAbrir';
+  abrir.className='btn primary';
+  abrir.type='button';
+  filtro.after(abrir);
+
+  painel=criar('section');
+  painel.id='cgmSelecaoLote';
+  painel.hidden=true;
+  painel.innerHTML=`
+   <header>Seleção de SS (lote)
+    <button id="cgmLoteFechar" class="btn">×</button>
+   </header>
+   <div class="loteBody">
+    <strong>Digite ou cole as SS do Excel</strong>
+    <textarea id="cgmLoteEntrada"
+      placeholder="Uma SS por linha"></textarea>
+    <button class="btn primary" id="cgmLoteAdicionar">
+     + Adicionar à seleção
+    </button>
+    <span id="cgmLoteStatus"></span>
+    <div class="loteErro" id="cgmLoteErros"></div>
+    <strong id="cgmLoteContador"></strong>
+    <button class="btn" id="cgmLoteLimpar">
+     Limpar seleção
+    </button>
+    <div class="loteLista" id="cgmLoteLista"></div>
+    <button class="btn primary" id="cgmLoteTag">
+     Aplicar TAG
+    </button>
+    <button class="btn loteRejeitar" id="cgmLoteRejeitar">
+     Rejeitar como duplicata
+    </button>
+   </div>`;
+
+  document.body.append(painel);
+
+  abrir.onclick=()=>{
+   if(currentScreen!=='recepcao')return;
+   painel.hidden=false;
+   atualizar();
+   el('cgmLoteEntrada').focus();
+  };
+
+  el('cgmLoteFechar').onclick=()=>{
+   if(!ocupado)painel.hidden=true;
+  };
+
+  el('cgmLoteAdicionar').onclick=adicionar;
+  el('cgmLoteEntrada').onkeydown=e=>{
+   if(e.key==='Enter'&&!e.shiftKey){
+    e.preventDefault();
+    adicionar();
+   }
+  };
+
+  el('cgmLoteLimpar').onclick=()=>{
+   if(ocupado)return;
+   selected={};
+   render();
+   atualizar();
+  };
+
+  el('cgmLoteTag').onclick=()=>{
+   if(!ocupado&&Object.keys(selected).length){
+    painel.hidden=true;
+    el('tagBtn').click();
+   }
+  };
+
+  el('cgmLoteRejeitar').onclick=()=>{
+   if(!ocupado&&Object.keys(selected).length){
+    painel.hidden=true;
+    el('rejectBtn').click();
+   }
+  };
+
+  const obs=new MutationObserver(()=>{
+   abrir.hidden=currentScreen!=='recepcao';
+   if(abrir.hidden)painel.hidden=true;
+   if(!painel.hidden)atualizar();
+  });
+
+  obs.observe(el('rows'),{childList:true});
+  abrir.hidden=currentScreen!=='recepcao';
+ }
+
+ if(document.readyState==='loading')
+  document.addEventListener('DOMContentLoaded',iniciar);
+ else iniciar();
 })();
 </script>
 

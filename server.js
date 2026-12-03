@@ -97,6 +97,11 @@ req.divisaoSS={
     );
 
     html=html.replaceAll('/api/','/'+codigo+'/api/');
+    // CGM: relatorios globais, sem prefixo de divisao.
+    html=html.replaceAll(
+     '/'+codigo+'/api/relatorios/',
+     '/api/relatorios/'
+    );
     // Busca por SS nas divisões usa V6 com filtro obrigatório antes da paginação.
     const buscaAntiga="const caminho=direta?'/"+codigo+"/api/localizar-ss-rapida?'+new URLSearchParams({ss:ssBusca,tela:currentScreen,limit:page})";
     const buscaNova="const caminho=direta?'/"+codigo+"/api/pesquisa-global?'+new URLSearchParams({ss:ssBusca,tela:currentScreen,limit:page,offset:window.__pageOffset})";
@@ -107,7 +112,7 @@ req.divisaoSS={
     const bootstrap='<script>(function(){'+
      'const p="/'+codigo+'",original=window.fetch;'+
      'window.fetch=function(url,options){'+
-     'if(typeof url==="string"&&url.startsWith("/api/"))url=p+url;'+
+     'if(typeof url==="string"&&url.startsWith("/api/")&&!url.startsWith("/api/relatorios/"))url=p+url;'+
      'return original.call(this,url,options);'+
      '};'+
      '})();</script>';
@@ -531,9 +536,11 @@ if(materiaisDivisao && rota!=='/api/materiais'){
     const numero = String(req.body?.numero_ss || '').trim();
     const tarefa = Number(req.body?.tarefa);
 
-    if(config.lote1){
+    // CGM_ANEXOS_TODAS_DIVISOES_V15
+    // O pool seleciona automaticamente o banco e schema.
+    if(config.lote1!==emLote1()){
       return res.status(403).json({
-        error:'Anexos do Lote 1 ainda nao configurados.'
+        error:'Contexto do lote invalido.'
       });
     }
 
@@ -1501,6 +1508,49 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
  const motivoId=Number(p.motivo_nao_execucao_id);
  if(!Number.isSafeInteger(motivoId)||motivoId<1)
   return res.status(400).json({error:'Motivo oficial obrigatorio'});
+
+ // CGM_REJEICAO_ANEXOS_V3
+ const anexoId=String(p.anexo_job_id||'').trim();
+
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(anexoId))
+  return res.status(409).json({
+   error:'Anexe e confirme o relatório antes de rejeitar.'
+  });
+
+ try{
+  const qs=new URLSearchParams({
+   select:'id,operation,status,result,payload,finished_at',
+   id:'eq.'+anexoId,
+   limit:'1'
+  });
+
+  const jobs=await gatewayRest('siscom_gateway_jobs?'+qs);
+  const a=jobs[0];
+
+  if(!a ||
+     a.operation!=='anexar_relatorio_ss' ||
+     a.status!=='concluido' ||
+     a.payload?.numero_ss!==numero ||
+     a.payload?.__siscom_identity?.sid!==user.sid ||
+     a.result?.numero_ss!==numero ||
+     !['CONFIRMADO','JA_EXISTE'].includes(a.result?.status_anexo)){
+   return res.status(409).json({
+    error:'Relatório não confirmado para esta SS e sessão.'
+   });
+  }
+
+  const idade=Date.now()-Date.parse(a.finished_at);
+
+  if(!Number.isFinite(idade)||idade<0||idade>1800000)
+   return res.status(409).json({
+    error:'Confirmação do anexo expirada. Verifique novamente.'
+   });
+
+ }catch(e){
+  return res.status(502).json({
+   error:'Não foi possível validar o anexo. Rejeição bloqueada.'
+  });
+ }
  const payload={numero_ss:numero,motivo:'NAO_EXECUCAO',motivo_nao_execucao_id:motivoId,equipe,inicio,fim,observacao};
  try{res.status(202).json(await siscomCreateJob('rejeitar_ss_real',signedTask('rejeitar_ss_real',payload,user.sid)));}
  catch(e){console.error('Fila de rejeiÃ§Ã£o:',e.message);res.status(409).json({error:'RejeiÃ§Ã£o nÃ£o iniciada ou jÃ¡ registrada para esta SS. Verifique o histÃ³rico; nÃ£o reenvie sem conferir.'});}
@@ -1664,6 +1714,97 @@ app.use('/api/siscom-gateway/tramitacao',async(req,res,next)=>{
   });
 
   const p=req.body?.params||{};
+
+  // CGM_ANEXOS_DADOS_V14
+  // Anexos da SS independentes da pesquisa de medicao.
+  if(operation==='tram_anexos'&&p.origem==='dados'){
+
+    res.set('Cache-Control','no-store');
+
+    const numero=String(p.ss||'').trim();
+    const config=req.divisaoSS;
+    const pagina=Number(p.page??0);
+
+    if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(numero)||
+       !Number.isSafeInteger(pagina)||
+       pagina<0||pagina>1000){
+
+      return res.status(400).json({
+        error:'SS ou pagina invalida.'
+      });
+    }
+
+    if(!config||!Array.isArray(config.cidades)||
+       !config.cidades.length){
+
+      return res.status(403).json({
+        error:'Acesse os anexos pela pagina da divisao.'
+      });
+    }
+
+    try{
+
+      // O pool converte o schema conforme o lote.
+      const schema='u45468';
+
+      if(config.lote1!==emLote1()){
+        return res.status(403).json({
+          error:'Contexto do lote invalido.'
+        });
+      }
+
+      const resultado=await pool.query({
+        text:`
+          SELECT DISTINCT
+            l.loc_city AS cidade
+          FROM ${schema}.local l
+          WHERE l.loc_integrationid=$1
+          LIMIT 100
+        `,
+        values:[numero],
+        query_timeout:8000
+      });
+
+      const permitidas=new Set(
+        config.cidades.map(normalizarCidade)
+      );
+
+      if(!resultado.rows.length||
+         resultado.rows.length>=100||
+         resultado.rows.some(r=>
+           !permitidas.has(
+             normalizarCidade(r.cidade||'')
+           )
+         )){
+
+        return res.status(403).json({
+          error:'SS nao localizada ou fora da divisao autorizada.'
+        });
+      }
+
+      // Somente parametros necessarios ao GET oficial.
+      req.body.params={
+        ss:numero,
+        origem:'dados',
+        page:pagina
+      };
+
+      return next();
+
+    }catch(e){
+
+      console.error(
+        '[CGM ANEXOS V14]',
+        e.message
+      );
+
+      return res.status(503).json({
+        error:'Nao foi possivel validar a SS para consultar anexos.'
+      });
+    }
+  }
+  // FIM CGM_ANEXOS_DADOS_V14
+
   const origem=String(p.origemJob||'');
   const ss=String(p.ss||'');
   const contrato=Number(p.contrato);
@@ -2051,6 +2192,205 @@ if(jobs[0].payload?.__tram_scope!==cgmTramScope(req)){
 // Modo SSO de teste: bloquear todas as rotas de negÃ³cio atÃ© as permissÃµes do uMov serem verificadas.
 // Mesmo um login vÃ¡lido NÃƒO libera dados ou aÃ§Ãµes administrativas.
 app.use('/api',(req,res,next)=>{if(!OIDC_ENABLED)return next();const x=verified(cookies(req)[OIDC_COOKIE]);if(!x)return res.status(401).json({ok:false,error:'FaÃ§a login com uMov.'});return res.status(403).json({ok:false,error:'Login validado. Aguardando integraÃ§Ã£o de permissÃµes do uMov; acesso Ã s SS bloqueado por seguranÃ§a.'})});
+
+
+// CGM RELATORIOS - Gateway Linux
+if (process.env.CGM_RELATORIOS_ENABLED === 'true') {
+
+
+    // CGM_PERMISSOES_RELATORIOS_V15
+    function permissaoRelatorios(user){
+        const login=String(user?.login||'').trim().toLowerCase();
+
+        const mapa={
+            'dg99.cgm':'TODAS',
+            'amdp09.cgm':'O-DCV',
+            'rdsv70.cgm':'O-DLN'
+        };
+
+        const divisao=Object.prototype.hasOwnProperty.call(mapa,login)
+            ?mapa[login]:null;
+
+        return {
+            permitido:!!divisao,
+            divisao,
+            monitoramento:login==='dg99.cgm'
+        };
+    }
+
+    function acessoRelatorios(req,res,next){
+        res.set('Cache-Control','private, no-store');
+
+        const user=siscomIndividual(req);
+
+        if(!user)
+            return res.status(401).json({
+                ok:false,error:'Login SISCOM necessario'
+            });
+
+        const acesso=permissaoRelatorios(user);
+
+        if(!acesso.permitido)
+            return res.status(403).json({
+                ok:false,error:'Acesso restrito'
+            });
+
+        req.cgmAcessoRelatorios=acesso;
+
+        if(acesso.divisao!=='TODAS' &&
+           req.path.startsWith('/api/relatorios/')){
+
+            const solicitada=req.query.divisao;
+
+            if(solicitada!==undefined &&
+               solicitada!==acesso.divisao)
+                return res.status(403).json({
+                    ok:false,error:'Divisao nao autorizada'
+                });
+        }
+
+        next();
+    }
+
+    app.get('/api/relatorios/permissao',(req,res)=>{
+        res.set('Cache-Control','private, no-store');
+        // CGM_IDENTIDADE_RELATORIOS_V17
+        const user=siscomIndividual(req);
+        res.json({
+            ...permissaoRelatorios(user),
+            login:user?String(user.login||''):'',
+            nome:user?String(user.name||user.login||''):''
+        });
+    });
+
+    app.get('/relatorios',acessoRelatorios,(req,res)=>{
+        res.sendFile(require('path').join(
+            __dirname,'views','relatorios.html'
+        ));
+    });
+
+    app.get([
+        '/api/relatorios/produtividade',
+        '/api/relatorios/detalhes',
+        '/api/relatorios/tramitacoes',
+        '/api/relatorios/divergencias'
+    ],
+        acessoRelatorios,async(req,res)=>{
+
+        const geral=process.env.CGM_GATEWAY_SECRET||'';
+        const exclusivo=process.env.CGM_RELATORIOS_SECRET||'';
+
+        if(!/^[a-f0-9]{64}$/.test(geral) ||
+           !/^[a-f0-9]{64}$/.test(exclusivo)){
+            return res.status(503).json({
+                ok:false,error:'Relatorios indisponiveis'
+            });
+        }
+
+
+        if(req.cgmAcessoRelatorios.divisao!=='TODAS' &&
+           req.path==='/api/relatorios/tramitacoes' &&
+           req.query.modo==='programadores'){
+            return res.status(403).json({
+                ok:false,
+                error:'Utilize a lista de programadores da divisao'
+            });
+        }
+
+        const tram=req.path==='/api/relatorios/tramitacoes';
+
+        const diverg=req.path==='/api/relatorios/divergencias';
+        const detalhes=diverg||tram||req.path==='/api/relatorios/detalhes';
+
+        const url=new URL(
+            diverg
+                ?'/v1/relatorios/divergencias'
+                :tram
+                ?'/v1/relatorios/tramitacoes'
+                :detalhes
+                ?'/v1/relatorios/detalhes'
+                :'/v1/relatorios/produtividade',
+            'https://cgm.tail03048b.ts.net:10000'
+        );
+
+
+const filtrosAutorizados={...req.query};
+
+if(req.cgmAcessoRelatorios.divisao!=='TODAS')
+    filtrosAutorizados.divisao=req.cgmAcessoRelatorios.divisao;
+
+for(const [k,v] of Object.entries(filtrosAutorizados))
+{
+            if(!(detalhes
+                ?['inicio','fim','divisao','login','cidade',
+                  'situacao','modo','pagina','limite']
+                :['inicio','fim','divisao']
+            ).includes(k) ||
+               typeof v!=='string' || v.length>(detalhes?120:30)){
+                return res.status(400).json({
+                    ok:false,error:'Parametro invalido'
+                });
+            }
+
+            url.searchParams.set(k,v);
+        }
+
+        try{
+            const r=await fetch(url,{
+                headers:{
+                    Authorization:'Bearer '+geral,
+                    'x-cgm-relatorios-secret':exclusivo
+                },
+                redirect:'error',
+                signal:AbortSignal.timeout(20000)
+            });
+
+            if(r.status===400){
+                return res.status(400).json({
+                    ok:false,error:'Filtros invalidos'
+                });
+            }
+
+            if(!r.ok)throw Error('Gateway indisponivel');
+
+            const data=await r.json();
+
+            if(data.ok!==true || !Array.isArray(data.rows)){
+                throw Error('Resposta invalida');
+            }
+
+            res.set('X-CGM-Backend','linux');
+
+            return res.json(data);
+
+        }catch{
+            return res.status(503).json({
+                ok:false,error:'Relatorios temporariamente indisponiveis'
+            });
+        }
+    });
+}
+
+
+// CGM_PERMISSOES_RELATORIOS_V16
+app.use(['/cp','/api/cp','/central-operacoes.html'],(req,res,next)=>{
+    res.set('Cache-Control','private, no-store');
+
+    const user=siscomIndividual(req);
+
+    if(!user)
+        return res.status(401).json({
+            ok:false,error:'Login SISCOM necessario'
+        });
+
+    if(String(user.login||'').trim().toLowerCase()!=='dg99.cgm')
+        return res.status(403).json({
+            ok:false,error:'Monitoramento restrito'
+        });
+
+    next();
+});
+
 require('./cp-routes')(app,pool,{getScope:cacheScope});
 app.get('/cm', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'cm.html'));
@@ -3401,6 +3741,22 @@ app.post('/api/status-integracao',async(req,res)=>{try{
 // Retorno para RecepÃ§Ã£o: solicita a mudanÃ§a no uMov e sÃ³ confirma apÃ³s
 // verificar o status real no PostgreSQL. Nunca altera apenas a interface.
 // Desvincular equipe na RecepÃ§Ã£o sem mudar a situaÃ§Ã£o da SS.
+
+// CGM_UMOV_CONCORRENCIA_V2
+async function cgmUmovParalelo(itens,executar){
+ const saida=new Array(itens.length);
+ let cursor=0;
+ await Promise.all(
+  Array.from({length:Math.min(4,itens.length)},async()=>{
+   while(cursor<itens.length){
+    const i=cursor++;
+    saida[i]=await executar(itens[i]);
+   }
+  })
+ );
+ return saida;
+}
+
 app.post('/api/remover-equipe',async(req,res)=>{
  try{
   const tarefas=[...new Set((Array.isArray(req.body?.tarefas)?req.body.tarefas:[]).map(Number))];
@@ -3443,13 +3799,12 @@ app.post('/api/remover-equipe',async(req,res)=>{
      });
     }
    }
-  const resultados=[];
-  for(const tarefa of tarefas){
+  const resultados=await cgmUmovParalelo(tarefas,async tarefa=>{
    try{
     await postUmovXml('schedule',tarefa,'<schedule><agent><id></id></agent></schedule>');
-    resultados.push({tarefa,ok:true,aviso:'DesvinculaÃ§Ã£o solicitada Ã  API uMov; aguarde a sincronizaÃ§Ã£o.'});
-   }catch(e){resultados.push({tarefa,ok:false,error:String(e.message||e).slice(0,250)})}
-  }
+    return {tarefa,ok:true,aviso:'DesvinculaÃ§Ã£o solicitada Ã  API uMov; aguarde a sincronizaÃ§Ã£o.'};
+   }catch(e){return {tarefa,ok:false,error:String(e.message||e).slice(0,250)}}
+  });
   const sucesso=resultados.filter(x=>x.ok).length;
   if(sucesso)cache.clear();
   res.status(sucesso?200:502).json({ok:sucesso>0,sucesso,falhas:resultados.length-sucesso,resultados,error:resultados.find(x=>!x.ok)?.error});
@@ -3459,8 +3814,7 @@ app.post('/api/retornar-recepcao',async(req,res)=>{
  try{
   const tarefas=[...new Set((Array.isArray(req.body?.tarefas)?req.body.tarefas:[]).map(Number).filter(x=>Number.isSafeInteger(x)&&x>0))].slice(0,25);
   if(!tarefas.length)return res.status(400).json({ok:false,error:'Selecione ao menos uma SS.'});
-  const resultados=[];
-  for(const tarefa of tarefas){
+  const resultados=await cgmUmovParalelo(tarefas,async tarefa=>{
    try{
     // A API uMov valida a tarefa; evitar espera por PostgreSQL antes da operaÃ§Ã£o.
     // Desvincula o agente e solicita o retorno na mesma operaÃ§Ã£o uMov.
@@ -3472,9 +3826,9 @@ app.post('/api/retornar-recepcao',async(req,res)=>{
     const situacaoXml=pendenteId?`<situation><id>${xmlEscape(pendenteId)}</id></situation>`:'';
     const xml=`<schedule><agent><id></id></agent>${situacaoXml}</schedule>`;
     await postUmovXml('schedule',tarefa,xml);
-    resultados.push({tarefa,ok:true,confirmado:false,situacaoSolicitada:!!pendenteId,aviso:pendenteId?'RequisiÃ§Ã£o aceita pela API; situaÃ§Ã£o solicitada, aguardando atualizaÃ§Ã£o do espelho.':'RemoÃ§Ã£o da equipe solicitada; retorno Ã  RecepÃ§Ã£o nÃ£o garantido sem ID da situaÃ§Ã£o.'});
-   }catch(error){resultados.push({tarefa,ok:false,error:String(error.message||error).slice(0,250)})}
-  }
+    return {tarefa,ok:true,confirmado:false,situacaoSolicitada:!!pendenteId,aviso:pendenteId?'RequisiÃ§Ã£o aceita pela API; situaÃ§Ã£o solicitada, aguardando atualizaÃ§Ã£o do espelho.':'RemoÃ§Ã£o da equipe solicitada; retorno Ã  RecepÃ§Ã£o nÃ£o garantido sem ID da situaÃ§Ã£o.'};
+   }catch(error){return {tarefa,ok:false,error:String(error.message||error).slice(0,250)}}
+  });
   const sucesso=resultados.filter(x=>x.ok).length,primeiraFalha=resultados.find(x=>!x.ok);
   if(sucesso)cache.clear();
   res.status(sucesso?200:502).json({ok:sucesso>0,sucesso,falhas:resultados.length-sucesso,resultados,error:primeiraFalha?.error});
