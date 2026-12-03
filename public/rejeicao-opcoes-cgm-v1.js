@@ -183,7 +183,8 @@
         <table class="cgm-table">
           <thead><tr>
             <th>SS duplicada</th>
-            <th>Rua / Bairro</th>
+            <th>Rua / Bairro / Cidade</th>
+            <th>Macro / Situacao uMov</th>
             <th>SS original</th>
             <th>Observacao</th>
             <th>Situacao SISCOM</th>
@@ -192,7 +193,10 @@
             <tr>
               <td><strong>${esc(x.ss)}</strong></td>
               <td>${esc(x.logradouro||x.rua||'')}
-                <br>${esc(x.bairro||'')}</td>
+                <br>${esc(x.bairro||'')}
+                <br>${esc(x.cidade||'')}</td>
+              <td>${esc(x.servico||'')}
+                <br>${esc(x.situacao_campo||'')}</td>
               <td><input data-original="${i}"
                 maxlength="15"
                 placeholder="00/00-000000-00"></td>
@@ -261,14 +265,42 @@
         observacao:obs(i).value.trim()
       }));
 
-      if(pares.some(p=>
-        !formato.test(p.numero_ss)||
-        !formato.test(p.ss_anterior)||
-        selecionadas.has(p.ss_anterior)
-      )){
-        return alert(
-          'Informe originais validas que nao estejam na selecao.'
-        );
+
+      let invalidas=0;
+
+      for(const p of pares){
+        msg(p.i).style.color='';
+
+        const normalizada=normalizarLote(p.ss_anterior);
+
+        if(normalizada){
+          p.ss_anterior=normalizada;
+          original(p.i).value=normalizada;
+        }
+
+        let erro='';
+
+        if(!formato.test(p.numero_ss))
+          erro='Numero da SS duplicada invalido';
+        else if(!formato.test(p.ss_anterior))
+          erro='Informe uma SS original valida';
+        else if(selecionadas.has(p.ss_anterior))
+          erro='A original nao pode estar na lista de rejeicao';
+
+        if(erro){
+          invalidas++;
+          msg(p.i).textContent=erro;
+          msg(p.i).style.color='#c9212b';
+          original(p.i).style.borderColor='#c9212b';
+        }else{
+          original(p.i).style.borderColor='';
+          msg(p.i).textContent='Aguardando validacao SISCOM';
+        }
+      }
+
+      if(invalidas){
+        status(invalidas+' SS com preenchimento invalido.');
+        return;
       }
 
       trabalhando=true;
@@ -297,6 +329,7 @@
               'Validada - '+(r.unidade||'SISCOM');
           }catch(e){
             msg(p.i).textContent='Bloqueada: '+e.message;
+            msg(p.i).style.color='#c9212b';
           }
         }
       }finally{
@@ -533,18 +566,127 @@
     return '';
   }
 
-  function incluirLote(itens){
-    let novas=0;
-    for(const item of itens){
-      const ss=normalizarLote(item.ss);
-      if(!ss)continue;
-      if(!listaLote.has(ss))novas++;
-      listaLote.set(ss,{
-        ...listaLote.get(ss),...item,ss
-      });
+
+  // CGM_CENTRAL_CONSULTA_UMOV_V3
+  let consultandoLote=false;
+
+  async function localizarLote(ss,tela){
+    const params=new URLSearchParams({
+      ss,tela,limit:'30'
+    });
+
+    const j=await pedidoJson(
+      '/api/localizar-ss-rapida?'+params
+    );
+
+    if(!j.ok||!Array.isArray(j.rows))
+      throw Error(j.error||'Resposta de consulta invalida');
+
+    const exatas=j.rows.filter(
+      x=>String(x.ss||'').trim()===ss
+    );
+
+    if(exatas.length>1)
+      throw Error('Mais de uma tarefa encontrada para esta SS');
+
+    if(!exatas.length){
+      if(j.encontrados_fora_da_aba)
+        return {
+          ss,consulta:'fora',
+          mensagem:'SS localizada fora da aba atual'
+        };
+
+      return {
+        ss,consulta:'nao_localizada',
+        mensagem:'SS nao localizada na consulta uMov'
+      };
     }
-    atualizarLote();
-    return novas;
+
+    const x=exatas[0];
+
+    if(!Number.isSafeInteger(Number(x.tarefa))||
+       Number(x.tarefa)<=0)
+      throw Error('Identificador uMov invalido');
+
+    return {
+      ...x,ss,consulta:'ok',telaConsulta:tela,
+      mensagem:'Localizada no uMov'
+    };
+  }
+
+  async function incluirLote(itens){
+    if(consultandoLote||trabalhando)return;
+
+    consultandoLote=true;
+
+    const tela=currentScreen;
+    let novas=0;
+    let localizadas=0;
+    let problemas=0;
+
+    try{
+      for(const item of itens){
+        const ss=normalizarLote(item.ss);
+
+        if(!ss)continue;
+
+        if(!listaLote.has(ss))novas++;
+
+        listaLote.set(ss,{
+          ss,consulta:'pendente',
+          mensagem:'Consultando uMov...'
+        });
+      }
+
+      atualizarLote();
+
+      const pendentes=[...listaLote.values()].filter(
+        x=>x.consulta==='pendente'||
+           x.consulta!=='ok'||
+           x.telaConsulta!==tela
+      );
+
+      for(let i=0;i<pendentes.length;i++){
+        const ss=pendentes[i].ss;
+
+        mensagemLote(
+          'Consultando '+(i+1)+'/'+pendentes.length+
+          ': '+ss
+        );
+
+        try{
+          if(currentScreen!==tela)
+            throw Error('A aba foi alterada durante a consulta');
+
+          const dados=await localizarLote(ss,tela);
+
+          listaLote.set(ss,dados);
+
+          if(dados.consulta==='ok')localizadas++;
+          else problemas++;
+
+        }catch(e){
+          problemas++;
+
+          listaLote.set(ss,{
+            ss,consulta:'erro',
+            mensagem:'Falha na consulta: '+e.message
+          });
+        }
+
+        atualizarLote();
+      }
+
+      mensagemLote(
+        novas+' adicionadas | '+
+        localizadas+' localizadas | '+
+        problemas+' com pendencias.'
+      );
+
+    }finally{
+      consultandoLote=false;
+      atualizarLote();
+    }
   }
 
   function mensagemLote(texto){
@@ -567,8 +709,29 @@
     $('cgmLoteLista').innerHTML=
       [...listaLote.values()].map(x=>`
         <div class="cgmLinha">
-          <span class="cgmCheck">●</span>
-          <strong>${esc(x.ss)}</strong>
+          <span style="color:${
+            x.consulta==='ok'?'#159447':
+            x.consulta==='pendente'?'#b77900':'#c9212b'
+          }">${x.consulta==='ok'?'✓':
+            x.consulta==='pendente'?'…':'!'}</span>
+          <div style="flex:1;min-width:0">
+            <strong>${esc(x.ss)}</strong>
+            <div style="font-size:11px;overflow-wrap:anywhere">
+              ${esc(x.logradouro||x.rua||'')}
+              ${esc(x.bairro||'')}
+              ${esc(x.cidade||'')}
+            </div>
+            <div style="font-size:11px">
+              ${esc(x.servico||'')}
+            </div>
+            <div style="font-size:11px">
+              ${esc(x.situacao_campo||'')}
+            </div>
+            <div style="font-size:11px;color:${
+              x.consulta==='ok'?'#159447':
+              x.consulta==='pendente'?'#b77900':'#c9212b'
+            }">${esc(x.mensagem||'Aguardando consulta')}</div>
+          </div>
           <button type="button"
             data-remover="${esc(x.ss)}"
             aria-label="Remover ${esc(x.ss)}">×</button>
@@ -583,8 +746,27 @@
       atualizarLote();
     });
 
-    $('cgmLoteRejeitar').disabled=!n;
-    $('cgmLoteTag').disabled=!n;
+    const prontas=[...listaLote.values()].every(
+      x=>x.consulta==='ok'&&
+         x.telaConsulta===currentScreen
+    );
+
+    const bloqueado=!n||!prontas||
+      consultandoLote||trabalhando;
+
+    $('cgmLoteRejeitar').disabled=bloqueado;
+    $('cgmLoteTag').disabled=bloqueado;
+
+    ['cgmLoteAdicionar','cgmLoteImportar',
+     'cgmLoteLimpar','cgmLoteTexto'].forEach(id=>{
+      $(id).disabled=consultandoLote||trabalhando;
+    });
+
+    $('cgmLoteLista').querySelectorAll(
+      '[data-remover]'
+    ).forEach(el=>{
+      el.disabled=consultandoLote||trabalhando;
+    });
     $('cgmLoteRejeitar').textContent=
       '⊘ Rejeitar como duplicata ('+n+')';
     $('cgmLoteTag').textContent=
@@ -650,6 +832,8 @@
         </div>
         <div class="cgmListaCab">
           <strong id="cgmLoteCount"></strong>
+          <button id="cgmLoteReconsultar"
+            type="button">Reconsultar</button>
           <button id="cgmLoteLimpar"
             style="border:0">Limpar lista</button>
         </div>
@@ -676,7 +860,7 @@
       $('cgmLoteTabTabela').onclick=
         ()=>mostrarAbaLote('tabela');
 
-      $('cgmLoteAdicionar').onclick=()=>{
+      $('cgmLoteAdicionar').onclick=async()=>{
         const tokens=$('cgmLoteTexto').value
           .split(/[\s,;]+/).filter(Boolean);
 
@@ -687,22 +871,29 @@
           x=>!normalizarLote(x)
         );
 
-        const novas=incluirLote(
-          validos.map(ss=>({ss}))
-        );
 
         $('cgmLoteTexto').value=invalidos.join('\n');
 
-        mensagemLote(
-          novas+' SS adicionadas.'+
-          (invalidos.length?
-            ' '+invalidos.length+' números inválidos.':'')
+        await incluirLote(
+          validos.map(ss=>({ss}))
         );
+
+        if(invalidos.length){
+          alert(
+            'Numeros de SS invalidos:\n\n'+
+            invalidos.join('\n')+
+            '\n\nCorrija os numeros destacados no campo.'
+          );
+        }
+
       };
 
-      $('cgmLoteImportar').onclick=()=>{
-        const novas=incluirLote(lerItens());
-        mensagemLote(novas+' SS adicionadas da tabela.');
+      $('cgmLoteImportar').onclick=async()=>{
+        await incluirLote(lerItens());
+      };
+
+      $('cgmLoteReconsultar').onclick=async()=>{
+        await incluirLote([...listaLote.values()]);
       };
 
       $('cgmLoteLimpar').onclick=()=>{
@@ -713,9 +904,28 @@
         }
       };
 
-      $('cgmLoteRejeitar').onclick=()=>{
-        if(!telaValida()||trabalhando||!listaLote.size)return;
-        abrirLote([...listaLote.values()]);
+      $('cgmLoteRejeitar').onclick=async()=>{
+        if(!telaValida()||trabalhando||
+           consultandoLote||!listaLote.size)return;
+
+        const tela=currentScreen;
+
+        await incluirLote(
+          [...listaLote.values()]
+        );
+
+        if(currentScreen!==tela||
+           [...listaLote.values()].some(
+             x=>x.consulta!=='ok'||
+                x.telaConsulta!==tela
+           )){
+          return mensagemLote(
+            'Resolva as pendencias antes de rejeitar.'
+          );
+        }
+
+        if(!$('cgmRejLoteModal'))
+          abrirLote([...listaLote.values()]);
       };
 
 
