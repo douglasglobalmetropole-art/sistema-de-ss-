@@ -515,7 +515,7 @@
       padding:8px 12px
     }
     #cgmCentralLote .cgmLista{
-      flex:1;min-height:70px;overflow:auto;
+      flex:1 1 0;min-height:0;overflow:auto;
       margin:0 12px;border:1px solid #dce5ee;
       border-radius:5px
     }
@@ -529,7 +529,28 @@
     }
     #cgmCentralLote .cgmCheck{color:#159447}
     #cgmCentralLote footer{
-      display:grid;gap:8px;padding:12px
+      display:grid;gap:8px;padding:12px;
+      flex:0 0 auto;
+      position:static;
+      height:auto;
+      min-height:104px;
+      box-sizing:border-box
+    }
+    #cgmCentralLote footer button{
+      display:block;
+      width:100%;
+      min-height:40px;
+      height:auto;
+      line-height:20px;
+      white-space:normal;
+      box-sizing:border-box
+    }
+    #cgmCentralLote .cgmEntrada,
+    #cgmCentralLote .cgmListaCab,
+    #cgmCentralLote .cgmTabs,
+    #cgmCentralLote header,
+    #cgmCentralLote .cgmStatus{
+      flex-shrink:0
     }
     #cgmCentralLote .cgmAzul{
       background:#0866b5;color:white;
@@ -841,9 +862,9 @@
         <div class="cgmStatus" id="cgmLoteStatus"
           aria-live="polite"></div>
         <footer>
-          <button class="cgmAzul" id="cgmLoteTag"></button>
+          <button class="cgmAzul" id="cgmLoteTag" type="button" disabled>Aplicar TAG (0)</button>
           <button class="cgmVermelho"
-            id="cgmLoteRejeitar"></button>
+            id="cgmLoteRejeitar" type="button" disabled>Rejeitar como duplicata (0)</button>
         </footer>
       `;
 
@@ -872,11 +893,20 @@
         );
 
 
-        $('cgmLoteTexto').value=invalidos.join('\n');
+        if(consultandoLote||trabalhando)return;
 
-        await incluirLote(
-          validos.map(ss=>({ss}))
-        );
+        try{
+          await incluirLote(
+            validos.map(ss=>({ss}))
+          );
+
+          $('cgmLoteTexto').value=invalidos.join('\n');
+
+        }catch(e){
+          mensagemLote('Falha ao adicionar SS: '+e.message);
+          console.error('[CGM CENTRAL V4]',e);
+          return;
+        }
 
         if(invalidos.length){
           alert(
