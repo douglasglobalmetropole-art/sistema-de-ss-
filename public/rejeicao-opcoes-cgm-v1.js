@@ -142,9 +142,12 @@
     }
     throw Error('Consulta expirou. Confira o historico SISCOM; nao reenvie operacoes de escrita.');
   }
-  async function validarNumero(numero) {
+  async function validarNumero(numero,anterior) {
     const req = await pedidoJson('/api/siscom-gateway/rejeicao-validar', {
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero_ss:numero})
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        numero_ss:numero,
+        ss_anterior:anterior
+      })
     });
     const j = await acompanhar(req.id);
     if (!j.validada || j.numero_ss !== numero) throw Error(erroOficial(j));
@@ -155,60 +158,257 @@
   function abrirLote(itens) {
     if (!telaValida()) return;
     const todos = [...new Map(itens.map(x => [String(x.ss).trim(),x])).values()];
-    if (todos.length > 25) return alert('Selecione no maximo 25 SS por conferencia.');
-    const originais = [...todos];
+    // Conferencia sequencial sem limite fixo de selecao.
+
+    if(trabalhando)return;
+
     $('cgmRejLoteModal')?.remove();
-    const modal = document.createElement('section');
-    modal.id = 'cgmRejLoteModal';
-    modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
-    modal.innerHTML = '<header><strong>Rejeicao SISCOM — Conferencia de duplicatas ('+todos.length+' SS)</strong>'+ 
-      '<button id="cgmRejLoteFechar">Fechar</button></header>'+
-      '<div class="cgm-body"><div class="cgm-banner">A selecao de varias SS foi habilitada para CONFERENCIA. '+
-      'A API atual aceita consulta individual, mas o envio oficial de DUPLICIDADE ainda nao tem payload validado. '+
-      '<strong>Nenhuma SS sera rejeitada no SISCOM por esta tela.</strong></div>'+
-      '<table class="cgm-table"><thead><tr><th style="width:17%">SS selecionada</th>'+ 
-      '<th style="width:24%">Rua / bairro</th><th style="width:21%">SS original que permanece</th>'+ 
-      '<th>Validacao / resposta SISCOM</th></tr></thead><tbody>'+todos.map((x,i)=>
-       '<tr><td><strong>'+esc(x.ss)+'</strong></td><td>'+esc(x.logradouro||x.rua||'')+'<br>'+esc(x.bairro||'')+'</td>'+ 
-       '<td><input data-original="'+i+'" placeholder="00/00-000000-00" autocomplete="off" maxlength="15"></td>'+ 
-       '<td class="cgm-msg" data-msg="'+i+'">Aguardando validacao</td></tr>').join('')+
-      '</tbody></table></div><footer><button id="cgmRejLoteValidar">Validar SS no SISCOM</button>'+ 
-      '<button id="cgmRejLoteCopiar">Copiar resultado</button>'+ 
-      '<button disabled title="Envio bloqueado ate confirmar payload oficial de duplicidade">Rejeitar lote no SISCOM (aguardando integracao)</button>'+ 
-      '<span id="cgmRejLoteStatus">'+todos.length+' SS selecionadas</span></footer>';
+
+    const modal=document.createElement('section');
+    modal.id='cgmRejLoteModal';
+    modal.setAttribute('role','dialog');
+    modal.setAttribute('aria-modal','true');
+
+    modal.innerHTML=`
+      <header>
+        <strong>Rejeicao por duplicidade - ${todos.length} SS</strong>
+        <button id="cgmRejLoteFechar">Fechar</button>
+      </header>
+      <div class="cgm-body">
+        <div class="cgm-banner">
+          Informe a SS original que deve permanecer.
+          Confira cada duplicidade antes de confirmar.
+          Somente as SS selecionadas serao rejeitadas.
+        </div>
+        <table class="cgm-table">
+          <thead><tr>
+            <th>SS duplicada</th>
+            <th>Rua / Bairro</th>
+            <th>SS original</th>
+            <th>Observacao</th>
+            <th>Situacao SISCOM</th>
+          </tr></thead>
+          <tbody>${todos.map((x,i)=>`
+            <tr>
+              <td><strong>${esc(x.ss)}</strong></td>
+              <td>${esc(x.logradouro||x.rua||'')}
+                <br>${esc(x.bairro||'')}</td>
+              <td><input data-original="${i}"
+                maxlength="15"
+                placeholder="00/00-000000-00"></td>
+              <td><input data-obs="${i}" maxlength="1000"
+                placeholder="Motivo da duplicidade"></td>
+              <td data-msg="${i}" class="cgm-msg">
+                Aguardando validacao
+              </td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <footer>
+        <button id="cgmRejLoteValidar">Validar todas</button>
+        <button id="cgmRejLoteEnviar" disabled>
+          Confirmar rejeicao
+        </button>
+        <button id="cgmRejLoteCopiar">Copiar resultado</button>
+        <span id="cgmRejLoteStatus"></span>
+      </footer>`;
+
     document.body.appendChild(modal);
-    const msg = i => modal.querySelector('[data-msg="'+i+'"]');
-    const setStatus = txt => { const el=$('cgmRejLoteStatus'); if(el) el.textContent=txt; };
-    const fechar = () => {if(trabalhando)return alert('Validacao em andamento.'); modal.remove();};
-    $('cgmRejLoteFechar').onclick=fechar;
-    $('cgmRejLoteValidar').onclick=async()=>{
-      if(trabalhando)return;
-      const originaisSS=todos.map((_,i)=>modal.querySelector('[data-original="'+i+'"]')?.value.trim()||'');
-      const invalidas=originaisSS.map((original,i)=>({original,i})).filter(x=>x.original&&(!formato.test(x.original)||x.original===todos[x.i].ss));
-      if(invalidas.length)return alert('Revise as SS originais. Devem ter formato valido e ser diferentes das selecionadas.');
-      trabalhando=true; $('cgmRejLoteValidar').disabled=true;
-      for(let i=0;i<todos.length;i++){
-        if(!modal.isConnected)break;
-        const numero=todos[i].ss,original=originaisSS[i];
-        setStatus('Validando '+(i+1)+' de '+todos.length+' no SISCOM: '+numero);
-        try {
-          if(!formato.test(numero))throw Error('Numero da SS invalido.');
-          const r=await validarNumero(numero);
-          let mensagem='SS elegivel para conferencia: '+(r.unidade||r.executor||'unidade nao informada');
-          if(original){
-            try {await validarNumero(original); mensagem+=' | SS original localizada: '+original;}
-            catch(e){mensagem+=' | Erro na SS original: '+e.message;}
-          }
-          msg(i).textContent=mensagem+' | Relacao de duplicidade nao validada';
-        } catch(e) {msg(i).textContent='SISCOM: '+e.message;}
-      }
-      trabalhando=false; $('cgmRejLoteValidar').disabled=false;
-      setStatus('Conferencia concluida. Envio oficial bloqueado ate validar a API de duplicidade.');
+
+    const msg=i=>modal.querySelector(`[data-msg="${i}"]`);
+    const original=i=>modal.querySelector(`[data-original="${i}"]`);
+    const obs=i=>modal.querySelector(`[data-obs="${i}"]`);
+    const status=t=>$('cgmRejLoteStatus').textContent=t;
+    const enviar=$('cgmRejLoteEnviar');
+    const validar=$('cgmRejLoteValidar');
+
+    let aprovadas=[];
+    let envioIniciado=false;
+
+    const bloquear=ativo=>{
+      modal.querySelectorAll('input').forEach(
+        el=>el.disabled=ativo
+      );
+      validar.disabled=ativo;
+      $('cgmRejLoteFechar').disabled=ativo;
     };
+
+    modal.addEventListener('input',()=>{
+      aprovadas=[];
+      enviar.disabled=true;
+      status('Dados alterados. Valide novamente.');
+    });
+
+    $('cgmRejLoteFechar').onclick=()=>{
+      if(!trabalhando)modal.remove();
+    };
+
+    validar.onclick=async()=>{
+      if(trabalhando||envioIniciado)return;
+
+      aprovadas=[];
+      enviar.disabled=true;
+
+      const selecionadas=new Set(
+        todos.map(x=>String(x.ss).trim())
+      );
+
+      const pares=todos.map((x,i)=>({
+        i,
+        numero_ss:String(x.ss).trim(),
+        ss_anterior:original(i).value.trim(),
+        observacao:obs(i).value.trim()
+      }));
+
+      if(pares.some(p=>
+        !formato.test(p.numero_ss)||
+        !formato.test(p.ss_anterior)||
+        selecionadas.has(p.ss_anterior)
+      )){
+        return alert(
+          'Informe originais validas que nao estejam na selecao.'
+        );
+      }
+
+      trabalhando=true;
+      bloquear(true);
+
+      try{
+        for(const p of pares){
+          status(`Validando ${p.i+1} de ${pares.length}`);
+
+          if(!p.observacao){
+            p.observacao='Duplicata da SS '+p.ss_anterior;
+            obs(p.i).value=p.observacao;
+          }
+
+          try{
+            const r=await validarNumero(
+              p.numero_ss,p.ss_anterior
+            );
+
+            if(r.original_validada!==true||
+               r.ss_anterior!==p.ss_anterior)
+              throw Error('SS original nao confirmada');
+
+            aprovadas.push(p);
+            msg(p.i).textContent=
+              'Validada - '+(r.unidade||'SISCOM');
+          }catch(e){
+            msg(p.i).textContent='Bloqueada: '+e.message;
+          }
+        }
+      }finally{
+        trabalhando=false;
+        bloquear(false);
+        enviar.disabled=aprovadas.length!==pares.length;
+        status(aprovadas.length+' de '+pares.length+' validadas');
+      }
+    };
+
+    enviar.onclick=async()=>{
+      if(trabalhando||envioIniciado||
+         aprovadas.length!==todos.length)return;
+
+      const frase='REJEITAR '+aprovadas.length+' SS';
+
+      if(prompt(
+        'Confirme a rejeicao oficial das SS selecionadas.\n'+
+        'As originais permanecerao intactas.\n\nDigite '+frase
+      )!==frase)return;
+
+      trabalhando=true;
+      envioIniciado=true;
+      bloquear(true);
+      enviar.disabled=true;
+
+      let confirmadas=0;
+      let sincronizadas=0;
+
+      try{
+        for(const p of aprovadas){
+          status(`Processando ${p.i+1} de ${todos.length}`);
+
+          let job;
+
+          try{
+            job=await pedidoJson(
+              '/api/siscom-gateway/rejeicao-confirmar',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                  numero_ss:p.numero_ss,
+                  ss_anterior:p.ss_anterior,
+                  observacao:p.observacao,
+                  motivo:'DUPLICIDADE',
+                  confirmacao:'REJEITAR '+p.numero_ss
+                })
+              }
+            );
+
+            const r=await acompanhar(job.id);
+
+            if(r.status_rejeicao!=='CONFIRMADA'||
+               r.numero_ss!==p.numero_ss)
+              throw Error(erroOficial(r));
+
+            confirmadas++;
+            msg(p.i).textContent='SISCOM confirmado';
+
+          }catch(e){
+            msg(p.i).textContent=
+              'Interrompido: '+e.message+
+              ' | Nao reenviar sem conferir.';
+
+            break;
+          }
+
+          try{
+            const u=await pedidoJson(
+              '/api/siscom-gateway/sincronizar-rejeicao',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                  numero_ss:p.numero_ss,
+                  job_id:job.id
+                })
+              }
+            );
+
+            if(!u.ok)throw Error(erroOficial(u));
+
+            sincronizadas++;
+            msg(p.i).textContent=
+              'SISCOM confirmado | uMov aceitou sincronizacao';
+
+          }catch(e){
+            msg(p.i).textContent=
+              'SISCOM confirmado | uMov pendente: '+e.message;
+            break;
+          }
+        }
+      }finally{
+        trabalhando=false;
+        $('cgmRejLoteFechar').disabled=false;
+
+        status(
+          'SISCOM: '+confirmadas+'/'+todos.length+
+          ' | uMov: '+sincronizadas+'/'+todos.length
+        );
+      }
+    };
+
     $('cgmRejLoteCopiar').onclick=()=>{
-      const texto=todos.map((x,i)=>x.ss+' | '+(modal.querySelector('[data-original="'+i+'"]')?.value.trim()||'Sem original')+' | '+msg(i).textContent).join('\n');
-      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(texto).then(()=>alert('Resultado copiado')).catch(()=>prompt('Copie o resultado:',texto));
-      else prompt('Copie o resultado:',texto);
+      const texto=todos.map((x,i)=>
+        x.ss+' | '+original(i).value+
+        ' | '+msg(i).textContent
+      ).join('\n');
+
+      if(navigator.clipboard?.writeText)
+        navigator.clipboard.writeText(texto)
+          .catch(()=>prompt('Copie:',texto));
+      else prompt('Copie:',texto);
     };
   }
 

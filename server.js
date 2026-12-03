@@ -396,21 +396,38 @@ if(materiaisDivisao && rota!=='/api/materiais'){
     });
    }
 
+   const numeros=[numero];
+
+   if(req.method==='POST' &&
+      req.body?.ss_anterior!==undefined){
+    const anterior=String(req.body.ss_anterior).trim();
+
+    if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(anterior)||
+       anterior===numero)
+      return res.status(400).json({
+       error:'SS original invalida.'
+      });
+
+    numeros.push(anterior);
+   }
+
    const schema=config.lote1?'u46915':'u45468';
 
-   return pool.query({
+   return Promise.all(numeros.map(ss=>pool.query({
     text:`SELECT l.loc_city AS cidade
           FROM ${schema}.task t
           JOIN ${schema}.local l ON l.loc_id=t.loc_id
           WHERE l.loc_integrationid=$1
           LIMIT 1`,
-    values:[numero],
+    values:[ss],
     query_timeout:7000
-   }).then(resultado=>{
-    const cidade=normalizarCidade(resultado.rows[0]?.cidade||'');
+   }))).then(resultados=>{
     const permitidas=config.cidades.map(normalizarCidade);
 
-    if(!cidade||!permitidas.includes(cidade)){
+    if(resultados.some(resultado=>{
+      const cidade=normalizarCidade(resultado.rows[0]?.cidade||'');
+      return !cidade||!permitidas.includes(cidade);
+    })){
      return res.status(403).json({
       ok:false,
       error:'SS nao localizada nesta divisao.'
@@ -1418,7 +1435,12 @@ app.post('/api/siscom-gateway/rejeicao-validar',async(req,res)=>{
  if(!user)return res.status(401).json({error:'Entre com seu usuÃ¡rio SISCOM para validar a rejeiÃ§Ã£o'});
  const numero=String(req.body?.numero_ss||'').trim();
  if(!SS_REJEICAO_FORMATO.test(numero))return res.status(400).json({error:'NÃºmero da SS invÃ¡lido'});
- try{res.status(202).json(await siscomCreateJob('validar_ss_rejeicao',signedTask('validar_ss_rejeicao',{numero_ss:numero},user.sid)));}
+ try{res.status(202).json(await siscomCreateJob('validar_ss_rejeicao',signedTask('validar_ss_rejeicao',{
+      numero_ss:numero,
+      ...(req.body?.ss_anterior ? {
+        ss_anterior:String(req.body.ss_anterior).trim()
+      } : {})
+    },user.sid)));}
  catch(e){console.error('ValidaÃ§Ã£o rejeiÃ§Ã£o:',e.message);res.status(502).json({error:'NÃ£o foi possÃ­vel iniciar a validaÃ§Ã£o no SISCOM'});}
 });
 app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
@@ -1429,6 +1451,48 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
  const p=req.body||{},numero=String(p.numero_ss||'').trim();
  if(!SS_REJEICAO_FORMATO.test(numero))return res.status(400).json({error:'SS invÃ¡lida'});
  if(p.confirmacao!=='REJEITAR '+numero)return res.status(400).json({error:'ConfirmaÃ§Ã£o explÃ­cita obrigatÃ³ria'});
+
+ // CGM_DUPLICIDADE_OFICIAL_V2
+ if(p.motivo==='DUPLICIDADE'){
+  // CGM_DUPLICIDADE_HOMOLOGACAO_V3
+  if(false)
+   return res.status(409).json({
+    error:'Envio de duplicidade ainda nao habilitado.'
+   });
+
+  const anterior=String(p.ss_anterior||'').trim();
+  const observacao=String(p.observacao||'').trim();
+
+  if(!SS_REJEICAO_FORMATO.test(anterior)||anterior===numero)
+   return res.status(400).json({
+    error:'SS anterior invalida ou igual a SS rejeitada'
+   });
+
+  if(!observacao||observacao.length>1000)
+   return res.status(400).json({
+    error:'Observacao obrigatoria'
+   });
+
+  const payload={
+   numero_ss:numero,
+   motivo:'DUPLICIDADE',
+   ss_anterior:anterior,
+   observacao
+  };
+
+  try{
+   return res.status(202).json(
+    await siscomCreateJob(
+     'rejeitar_ss_real',
+     signedTask('rejeitar_ss_real',payload,user.sid)
+    )
+   );
+  }catch(e){
+   return res.status(409).json({
+    error:'Rejeicao nao iniciada ou ja registrada. Confira antes de reenviar.'
+   });
+  }
+ }
  if(p.motivo!=='NAO_EXECUCAO')return res.status(400).json({error:'Somente NÃ£o ExecuÃ§Ã£o estÃ¡ validado para envio. Duplicidade ainda nÃ£o habilitada.'});
  const equipe=Number(p.equipe),inicio=String(p.inicio||''),fim=String(p.fim||''),observacao=String(p.observacao||'').trim();
  if(!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999)return res.status(400).json({error:'Equipe invÃ¡lida'});
