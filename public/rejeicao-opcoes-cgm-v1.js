@@ -597,7 +597,7 @@
     });
 
     const j=await pedidoJson(
-      '/api/localizar-ss-rapida?'+params
+      '/api/pesquisa-global?'+params
     );
 
     if(!j.ok||!Array.isArray(j.rows))
@@ -1013,7 +1013,7 @@
             });
 
             const r=await fetch(
-              '/api/localizar-ss-rapida?'+params,
+              '/api/pesquisa-global?'+params,
               {cache:'no-store'}
             );
 
