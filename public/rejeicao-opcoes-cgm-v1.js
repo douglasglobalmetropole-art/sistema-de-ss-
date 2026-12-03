@@ -453,7 +453,7 @@
 
   const estiloLote=document.createElement('style');
   estiloLote.textContent=`
-    #cgmLoteBtn{
+    #cgmCentralV6Btn{
       background:#0866b5;color:white;
       border:1px solid #07599a;
       border-radius:6px;padding:8px 12px;
@@ -711,23 +711,23 @@
   }
 
   function mensagemLote(texto){
-    const el=$('cgmLoteStatus');
+    const el=$('cgmCentralV6Status');
     if(el)el.textContent=texto;
   }
 
   function atualizarLote(){
     const n=listaLote.size;
-    const botao=$('cgmLoteBtn');
+    const botao=$('cgmCentralV6Btn');
     if(botao)
       botao.textContent='☷ Selecionar SS (lote)'+
         (n?' ('+n+')':'');
 
     if(!$('cgmCentralLote'))return;
 
-    $('cgmLoteCount').textContent=
+    $('cgmCentralV6Count').textContent=
       'SS selecionadas ('+n+')';
 
-    $('cgmLoteLista').innerHTML=
+    $('cgmCentralV6Lista').innerHTML=
       [...listaLote.values()].map(x=>`
         <div class="cgmLinha">
           <span style="color:${
@@ -760,7 +760,7 @@
       `).join('')||
       '<p style="padding:12px">Nenhuma SS adicionada.</p>';
 
-    $('cgmLoteLista').querySelectorAll(
+    $('cgmCentralV6Lista').querySelectorAll(
       '[data-remover]'
     ).forEach(el=>el.onclick=()=>{
       listaLote.delete(el.dataset.remover);
@@ -775,37 +775,37 @@
     const bloqueado=!n||!prontas||
       consultandoLote||trabalhando;
 
-    $('cgmLoteRejeitar').disabled=bloqueado;
-    $('cgmLoteTag').disabled=bloqueado;
+    $('cgmCentralV6Rejeitar').disabled=bloqueado;
+    $('cgmCentralV6Tag').disabled=bloqueado;
 
-    ['cgmLoteAdicionar','cgmLoteImportar',
-     'cgmLoteLimpar','cgmLoteTexto'].forEach(id=>{
+    ['cgmCentralV6Adicionar','cgmCentralV6Importar',
+     'cgmCentralV6Limpar','cgmCentralV6Texto'].forEach(id=>{
       $(id).disabled=consultandoLote||trabalhando;
     });
 
-    $('cgmLoteLista').querySelectorAll(
+    $('cgmCentralV6Lista').querySelectorAll(
       '[data-remover]'
     ).forEach(el=>{
       el.disabled=consultandoLote||trabalhando;
     });
-    $('cgmLoteRejeitar').textContent=
+    $('cgmCentralV6Rejeitar').textContent=
       '⊘ Rejeitar como duplicata ('+n+')';
-    $('cgmLoteTag').textContent=
+    $('cgmCentralV6Tag').textContent=
       '◆ Aplicar TAG ('+n+')';
 
-    $('cgmLoteImportar').textContent=
+    $('cgmCentralV6Importar').textContent=
       '+ Adicionar selecionadas na tabela ('+
       lerItens().length+')';
   }
 
   function mostrarAbaLote(aba){
     abaLote=aba;
-    $('cgmLoteDigitar').hidden=aba!=='digitar';
-    $('cgmLoteTabela').hidden=aba!=='tabela';
-    $('cgmLoteTabDigitar').classList.toggle(
+    $('cgmCentralV6Digitar').hidden=aba!=='digitar';
+    $('cgmCentralV6Tabela').hidden=aba!=='tabela';
+    $('cgmCentralV6TabDigitar').classList.toggle(
       'ativo',aba==='digitar'
     );
-    $('cgmLoteTabTabela').classList.toggle(
+    $('cgmCentralV6TabTabela').classList.toggle(
       'ativo',aba==='tabela'
     );
     atualizarLote();
@@ -823,66 +823,66 @@
       painel.innerHTML=`
         <header>
           <strong>☷ Seleção de SS (lote)</strong>
-          <button id="cgmLoteFechar" type="button"
+          <button id="cgmCentralV6Fechar" type="button"
             style="color:white;border:0">×</button>
         </header>
         <div class="cgmTabs">
-          <button id="cgmLoteTabDigitar" type="button">
+          <button id="cgmCentralV6TabDigitar" type="button">
             Digitar / Colar
           </button>
-          <button id="cgmLoteTabTabela" type="button">
+          <button id="cgmCentralV6TabTabela" type="button">
             Selecionadas na tabela
           </button>
         </div>
-        <div class="cgmEntrada" id="cgmLoteDigitar">
+        <div class="cgmEntrada" id="cgmCentralV6Digitar">
           <strong>Digite ou cole as SS</strong>
           <small>Uma por linha, espaço, vírgula
             ou ponto e vírgula.</small>
-          <textarea id="cgmLoteTexto"
+          <textarea id="cgmCentralV6Texto"
             placeholder="12/26-015147-01"></textarea>
-          <button class="cgmAzul" id="cgmLoteAdicionar">
+          <button class="cgmAzul" id="cgmCentralV6Adicionar">
             + Adicionar à lista
           </button>
         </div>
-        <div class="cgmEntrada" id="cgmLoteTabela" hidden>
+        <div class="cgmEntrada" id="cgmCentralV6Tabela" hidden>
           <p>Marque as SS na tabela e adicione.
           A lista será mantida nas próximas pesquisas.</p>
-          <button class="cgmAzul" id="cgmLoteImportar">
+          <button class="cgmAzul" id="cgmCentralV6Importar">
             + Adicionar selecionadas
           </button>
         </div>
         <div class="cgmListaCab">
-          <strong id="cgmLoteCount"></strong>
-          <button id="cgmLoteReconsultar"
+          <strong id="cgmCentralV6Count"></strong>
+          <button id="cgmCentralV6Reconsultar"
             type="button">Reconsultar</button>
-          <button id="cgmLoteLimpar"
+          <button id="cgmCentralV6Limpar"
             style="border:0">Limpar lista</button>
         </div>
-        <div class="cgmLista" id="cgmLoteLista"></div>
-        <div class="cgmStatus" id="cgmLoteStatus"
+        <div class="cgmLista" id="cgmCentralV6Lista"></div>
+        <div class="cgmStatus" id="cgmCentralV6Status"
           aria-live="polite"></div>
         <footer>
-          <button class="cgmAzul" id="cgmLoteTag" type="button" disabled>Aplicar TAG (0)</button>
+          <button class="cgmAzul" id="cgmCentralV6Tag" type="button" disabled>Aplicar TAG (0)</button>
           <button class="cgmVermelho"
-            id="cgmLoteRejeitar" type="button" disabled>Rejeitar como duplicata (0)</button>
+            id="cgmCentralV6Rejeitar" type="button" disabled>Rejeitar como duplicata (0)</button>
         </footer>
       `;
 
       document.body.appendChild(painel);
 
-      $('cgmLoteFechar').onclick=()=>{
+      $('cgmCentralV6Fechar').onclick=()=>{
         painelAberto=false;
         painel.hidden=true;
       };
 
-      $('cgmLoteTabDigitar').onclick=
+      $('cgmCentralV6TabDigitar').onclick=
         ()=>mostrarAbaLote('digitar');
 
-      $('cgmLoteTabTabela').onclick=
+      $('cgmCentralV6TabTabela').onclick=
         ()=>mostrarAbaLote('tabela');
 
-      $('cgmLoteAdicionar').onclick=async()=>{
-        const tokens=$('cgmLoteTexto').value
+      $('cgmCentralV6Adicionar').onclick=async()=>{
+        const tokens=$('cgmCentralV6Texto').value
           .split(/[\s,;]+/).filter(Boolean);
 
         const validos=tokens.map(normalizarLote)
@@ -900,7 +900,7 @@
             validos.map(ss=>({ss}))
           );
 
-          $('cgmLoteTexto').value=invalidos.join('\n');
+          $('cgmCentralV6Texto').value=invalidos.join('\n');
 
         }catch(e){
           mensagemLote('Falha ao adicionar SS: '+e.message);
@@ -918,15 +918,15 @@
 
       };
 
-      $('cgmLoteImportar').onclick=async()=>{
+      $('cgmCentralV6Importar').onclick=async()=>{
         await incluirLote(lerItens());
       };
 
-      $('cgmLoteReconsultar').onclick=async()=>{
+      $('cgmCentralV6Reconsultar').onclick=async()=>{
         await incluirLote([...listaLote.values()]);
       };
 
-      $('cgmLoteLimpar').onclick=()=>{
+      $('cgmCentralV6Limpar').onclick=()=>{
         if(listaLote.size&&confirm('Limpar toda a lista?')){
           listaLote.clear();
           atualizarLote();
@@ -934,7 +934,7 @@
         }
       };
 
-      $('cgmLoteRejeitar').onclick=async()=>{
+      $('cgmCentralV6Rejeitar').onclick=async()=>{
         if(!telaValida()||trabalhando||
            consultandoLote||!listaLote.size)return;
 
@@ -959,7 +959,7 @@
       };
 
 
-      $('cgmLoteTag').onclick=async()=>{
+      $('cgmCentralV6Tag').onclick=async()=>{
         if(!telaValida()||!listaLote.size||trabalhando)return;
 
         const itens=[...listaLote.values()];
@@ -1144,23 +1144,23 @@
   function iniciar(){
     adicionarBotao();
 
-    if(!$('cgmLoteBtn')&&$('refreshBtn')){
+    if(!$('cgmCentralV6Btn')&&$('refreshBtn')){
       const btn=document.createElement('button');
       btn.type='button';
-      btn.id='cgmLoteBtn';
+      btn.id='cgmCentralV6Btn';
       btn.textContent='☷ Selecionar SS (lote)';
       btn.onclick=abrirCentralLote;
       $('refreshBtn').after(btn);
     }
 
-    if($('cgmLoteBtn'))
-      $('cgmLoteBtn').hidden=!telaValida();
+    if($('cgmCentralV6Btn'))
+      $('cgmCentralV6Btn').hidden=!telaValida();
 
     if($('cgmCentralLote')){
       $('cgmCentralLote').hidden=
         !painelAberto||!telaValida();
 
-      $('cgmLoteImportar').textContent=
+      $('cgmCentralV6Importar').textContent=
         '+ Adicionar selecionadas na tabela ('+
         lerItens().length+')';
 
