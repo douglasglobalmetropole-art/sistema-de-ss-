@@ -412,18 +412,519 @@
     };
   }
 
-  function interceptar(evento) {
-    if (!telaValida()) return;
-    const registros = lerItens();
-    if (registros.length <= 1) return; // Rejeicao SISCOM individual preservada.
-    evento.preventDefault();evento.stopImmediatePropagation();
-    abrirLote(registros);
+
+  // CGM_CENTRAL_SELECAO_MULTIPLA_V1
+  const listaLote=new Map();
+  let abaLote='digitar';
+  let painelAberto=false;
+
+  const estiloLote=document.createElement('style');
+  estiloLote.textContent=`
+    #cgmLoteBtn{
+      background:#0866b5;color:white;
+      border:1px solid #07599a;
+      border-radius:6px;padding:8px 12px;
+      font-weight:700;cursor:pointer;
+      white-space:nowrap
+    }
+    #cgmCentralLote{
+      position:fixed;right:8px;top:68px;bottom:8px;
+      width:min(410px,calc(100vw - 16px));
+      z-index:900;
+      background:#fff;color:#18334e;
+      border:1px solid #c5d5e5;border-radius:8px;
+      box-shadow:0 6px 30px #0003;
+      display:flex;flex-direction:column;
+      font:13px Arial,sans-serif;
+      overflow:hidden
+    }
+    #cgmCentralLote[hidden],#cgmCentralLote [hidden]{display:none!important}
+    #cgmCentralLote header{
+      display:flex;align-items:center;
+      justify-content:space-between;
+      padding:13px;background:#07518c;color:white
+    }
+    #cgmCentralLote header strong{font-size:17px}
+    #cgmCentralLote button{
+      cursor:pointer;font:inherit;
+      border-radius:5px;padding:9px;
+      border:1px solid #c6d5e3;
+      background:transparent;color:inherit
+    }
+    #cgmCentralLote button:disabled{
+      opacity:.45;cursor:not-allowed
+    }
+    #cgmCentralLote .cgmTabs{
+      display:flex;padding:0 12px;
+      border-bottom:1px solid #dce5ee
+    }
+    #cgmCentralLote .cgmTabs button{
+      flex:1;border:0;border-radius:0;
+      font-weight:700
+    }
+    #cgmCentralLote .cgmTabs button.ativo{
+      color:#0866b5;
+      border-bottom:3px solid #0866b5
+    }
+    #cgmCentralLote .cgmEntrada{
+      padding:12px;display:grid;gap:9px
+    }
+    #cgmCentralLote textarea{
+      width:100%;box-sizing:border-box;
+      padding:10px;border:1px solid #bfcddd;
+      border-radius:5px;resize:vertical;
+      background:transparent;color:inherit;
+      font:13px Arial;min-height:100px
+    }
+    #cgmCentralLote .cgmListaCab{
+      display:flex;align-items:center;
+      justify-content:space-between;
+      padding:8px 12px
+    }
+    #cgmCentralLote .cgmLista{
+      flex:1;min-height:70px;overflow:auto;
+      margin:0 12px;border:1px solid #dce5ee;
+      border-radius:5px
+    }
+    #cgmCentralLote .cgmLinha{
+      display:flex;align-items:center;
+      gap:9px;padding:5px 9px;
+      border-bottom:1px solid #e4eaf0
+    }
+    #cgmCentralLote .cgmLinha button{
+      margin-left:auto;border:0;color:#c51c29
+    }
+    #cgmCentralLote .cgmCheck{color:#159447}
+    #cgmCentralLote footer{
+      display:grid;gap:8px;padding:12px
+    }
+    #cgmCentralLote .cgmAzul{
+      background:#0866b5;color:white;
+      border:0;font-weight:700
+    }
+    #cgmCentralLote .cgmVermelho{
+      background:#c9212b;color:white;
+      border:0;font-weight:700
+    }
+    #cgmCentralLote .cgmStatus{
+      padding:6px 12px;font-size:12px;
+      overflow-wrap:anywhere
+    }
+    #cgmCentralLote.cgmDark{
+      background:#182330;color:#e2eaf3;
+      border-color:#405266
+    }
+    #cgmCentralLote.cgmDark .cgmLinha,
+    #cgmCentralLote.cgmDark .cgmLista,
+    #cgmCentralLote.cgmDark .cgmTabs{
+      border-color:#405266
+    }
+  `;
+  document.head.appendChild(estiloLote);
+
+  function normalizarLote(valor){
+    const texto=String(valor||'').trim();
+    if(formato.test(texto))return texto;
+    if(/^\d{12}$/.test(texto))
+      return texto.replace(
+        /^(\d{2})(\d{2})(\d{6})(\d{2})$/,
+        '$1/$2-$3-$4'
+      );
+    return '';
   }
-  function iniciar() {
+
+  function incluirLote(itens){
+    let novas=0;
+    for(const item of itens){
+      const ss=normalizarLote(item.ss);
+      if(!ss)continue;
+      if(!listaLote.has(ss))novas++;
+      listaLote.set(ss,{
+        ...listaLote.get(ss),...item,ss
+      });
+    }
+    atualizarLote();
+    return novas;
+  }
+
+  function mensagemLote(texto){
+    const el=$('cgmLoteStatus');
+    if(el)el.textContent=texto;
+  }
+
+  function atualizarLote(){
+    const n=listaLote.size;
+    const botao=$('cgmLoteBtn');
+    if(botao)
+      botao.textContent='☷ Selecionar SS (lote)'+
+        (n?' ('+n+')':'');
+
+    if(!$('cgmCentralLote'))return;
+
+    $('cgmLoteCount').textContent=
+      'SS selecionadas ('+n+')';
+
+    $('cgmLoteLista').innerHTML=
+      [...listaLote.values()].map(x=>`
+        <div class="cgmLinha">
+          <span class="cgmCheck">●</span>
+          <strong>${esc(x.ss)}</strong>
+          <button type="button"
+            data-remover="${esc(x.ss)}"
+            aria-label="Remover ${esc(x.ss)}">×</button>
+        </div>
+      `).join('')||
+      '<p style="padding:12px">Nenhuma SS adicionada.</p>';
+
+    $('cgmLoteLista').querySelectorAll(
+      '[data-remover]'
+    ).forEach(el=>el.onclick=()=>{
+      listaLote.delete(el.dataset.remover);
+      atualizarLote();
+    });
+
+    $('cgmLoteRejeitar').disabled=!n;
+    $('cgmLoteTag').disabled=!n;
+    $('cgmLoteRejeitar').textContent=
+      '⊘ Rejeitar como duplicata ('+n+')';
+    $('cgmLoteTag').textContent=
+      '◆ Aplicar TAG ('+n+')';
+
+    $('cgmLoteImportar').textContent=
+      '+ Adicionar selecionadas na tabela ('+
+      lerItens().length+')';
+  }
+
+  function mostrarAbaLote(aba){
+    abaLote=aba;
+    $('cgmLoteDigitar').hidden=aba!=='digitar';
+    $('cgmLoteTabela').hidden=aba!=='tabela';
+    $('cgmLoteTabDigitar').classList.toggle(
+      'ativo',aba==='digitar'
+    );
+    $('cgmLoteTabTabela').classList.toggle(
+      'ativo',aba==='tabela'
+    );
+    atualizarLote();
+  }
+
+  function abrirCentralLote(){
+    if(!telaValida())return;
+    if(!$('cgmCentralLote')){
+      const painel=document.createElement('aside');
+      painel.id='cgmCentralLote';
+      painel.setAttribute(
+        'aria-label','Selecao de SS em lote'
+      );
+
+      painel.innerHTML=`
+        <header>
+          <strong>☷ Seleção de SS (lote)</strong>
+          <button id="cgmLoteFechar" type="button"
+            style="color:white;border:0">×</button>
+        </header>
+        <div class="cgmTabs">
+          <button id="cgmLoteTabDigitar" type="button">
+            Digitar / Colar
+          </button>
+          <button id="cgmLoteTabTabela" type="button">
+            Selecionadas na tabela
+          </button>
+        </div>
+        <div class="cgmEntrada" id="cgmLoteDigitar">
+          <strong>Digite ou cole as SS</strong>
+          <small>Uma por linha, espaço, vírgula
+            ou ponto e vírgula.</small>
+          <textarea id="cgmLoteTexto"
+            placeholder="12/26-015147-01"></textarea>
+          <button class="cgmAzul" id="cgmLoteAdicionar">
+            + Adicionar à lista
+          </button>
+        </div>
+        <div class="cgmEntrada" id="cgmLoteTabela" hidden>
+          <p>Marque as SS na tabela e adicione.
+          A lista será mantida nas próximas pesquisas.</p>
+          <button class="cgmAzul" id="cgmLoteImportar">
+            + Adicionar selecionadas
+          </button>
+        </div>
+        <div class="cgmListaCab">
+          <strong id="cgmLoteCount"></strong>
+          <button id="cgmLoteLimpar"
+            style="border:0">Limpar lista</button>
+        </div>
+        <div class="cgmLista" id="cgmLoteLista"></div>
+        <div class="cgmStatus" id="cgmLoteStatus"
+          aria-live="polite"></div>
+        <footer>
+          <button class="cgmAzul" id="cgmLoteTag"></button>
+          <button class="cgmVermelho"
+            id="cgmLoteRejeitar"></button>
+        </footer>
+      `;
+
+      document.body.appendChild(painel);
+
+      $('cgmLoteFechar').onclick=()=>{
+        painelAberto=false;
+        painel.hidden=true;
+      };
+
+      $('cgmLoteTabDigitar').onclick=
+        ()=>mostrarAbaLote('digitar');
+
+      $('cgmLoteTabTabela').onclick=
+        ()=>mostrarAbaLote('tabela');
+
+      $('cgmLoteAdicionar').onclick=()=>{
+        const tokens=$('cgmLoteTexto').value
+          .split(/[\s,;]+/).filter(Boolean);
+
+        const validos=tokens.map(normalizarLote)
+          .filter(Boolean);
+
+        const invalidos=tokens.filter(
+          x=>!normalizarLote(x)
+        );
+
+        const novas=incluirLote(
+          validos.map(ss=>({ss}))
+        );
+
+        $('cgmLoteTexto').value=invalidos.join('\n');
+
+        mensagemLote(
+          novas+' SS adicionadas.'+
+          (invalidos.length?
+            ' '+invalidos.length+' números inválidos.':'')
+        );
+      };
+
+      $('cgmLoteImportar').onclick=()=>{
+        const novas=incluirLote(lerItens());
+        mensagemLote(novas+' SS adicionadas da tabela.');
+      };
+
+      $('cgmLoteLimpar').onclick=()=>{
+        if(listaLote.size&&confirm('Limpar toda a lista?')){
+          listaLote.clear();
+          atualizarLote();
+          mensagemLote('Lista limpa.');
+        }
+      };
+
+      $('cgmLoteRejeitar').onclick=()=>{
+        if(!telaValida()||trabalhando||!listaLote.size)return;
+        abrirLote([...listaLote.values()]);
+      };
+
+
+      $('cgmLoteTag').onclick=async()=>{
+        if(!telaValida()||!listaLote.size||trabalhando)return;
+
+        const itens=[...listaLote.values()];
+        const tela=currentScreen;
+
+        const tag=prompt(
+          'Informe a TAG interna para '+itens.length+' SS:'
+        );
+
+        if(tag===null)return;
+
+        const texto=tag.trim().replace(/\s+/g,' ');
+
+        if(!texto||texto.length>120){
+          return mensagemLote(
+            'Informe uma TAG de 1 a 120 caracteres.'
+          );
+        }
+
+        trabalhando=true;
+
+        const painel=$('cgmCentralLote');
+        const controles=[...painel.querySelectorAll(
+          'button,textarea'
+        )];
+
+        controles.forEach(x=>x.disabled=true);
+
+        let sucesso=0;
+        let falhas=0;
+        let envioIniciado=false;
+
+        try{
+          const tarefas=new Map();
+
+          for(let i=0;i<itens.length;i++){
+            const item=itens[i];
+
+            if(currentScreen!==tela)
+              throw Error('A aba foi alterada.');
+
+            mensagemLote(
+              'Conferindo '+(i+1)+'/'+itens.length+
+              ': '+item.ss
+            );
+
+            const params=new URLSearchParams({
+              ss:item.ss,
+              tela,
+              limit:'30'
+            });
+
+            const r=await fetch(
+              '/api/localizar-ss-rapida?'+params,
+              {cache:'no-store'}
+            );
+
+            const j=await r.json();
+
+            if(!r.ok||!j.ok)
+              throw Error(j.error||'Erro na consulta');
+
+            const encontrados=(j.rows||[]).filter(
+              x=>String(x.ss||'').trim()===item.ss
+            );
+
+            const ids=[...new Set(
+              encontrados.map(x=>Number(x.tarefa))
+                .filter(x=>Number.isSafeInteger(x)&&x>0)
+            )];
+
+            if(ids.length!==1)
+              throw Error(
+                item.ss+
+                ': tarefa inexistente ou ambigua na aba atual.'
+              );
+
+            if(tarefas.has(ids[0]))
+              throw Error('Identificador de tarefa repetido.');
+
+            tarefas.set(ids[0],item.ss);
+          }
+
+          if(!confirm(
+            'Aplicar a TAG "'+texto+'" em '+
+            tarefas.size+' SS?\n\n'+
+            'A TAG atual sera substituida.'
+          )){
+            mensagemLote('Operacao cancelada.');
+            return;
+          }
+
+          const ids=[...tarefas.keys()];
+
+          for(let i=0;i<ids.length;i+=25){
+
+            if(currentScreen!==tela)
+              throw Error('A aba foi alterada.');
+
+            const lote=ids.slice(i,i+25);
+
+            mensagemLote(
+              'Aplicando TAG: '+sucesso+'/'+ids.length
+            );
+
+            envioIniciado=true;
+
+            const r=await fetch('/api/tags',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({
+                destino:'interna',
+                acao:'adicionar',
+                tag:texto,
+                tarefas:lote
+              })
+            });
+
+            const j=await r.json();
+
+            if(!Array.isArray(j.resultados))
+              throw Error(j.error||'Resultado nao confirmado.');
+
+            for(const id of lote){
+              const resultado=j.resultados.find(
+                x=>Number(x.tarefa)===id
+              );
+
+              if(resultado?.ok===true){
+                sucesso++;
+                listaLote.delete(tarefas.get(id));
+              }else{
+                falhas++;
+              }
+            }
+
+            if(!r.ok||falhas)
+              throw Error(
+                'Processamento interrompido por falha.'
+              );
+          }
+
+          mensagemLote(
+            'TAG aplicada em '+sucesso+' SS.'
+          );
+
+        }catch(e){
+          mensagemLote(
+            e.message+' | Sucesso: '+sucesso+
+            ' | Falhas: '+falhas+
+            (envioIniciado?
+              ' | Confira as pendentes antes de reenviar.':'')
+          );
+        }finally{
+          trabalhando=false;
+          controles.forEach(x=>x.disabled=false);
+          atualizarLote();
+        }
+      };
+
+    }
+
+    painelAberto=true;
+    $('cgmCentralLote').hidden=false;
+    mostrarAbaLote(abaLote);
+    atualizarTemaLote();
+  }
+
+  function atualizarTemaLote(){
+    const painel=$('cgmCentralLote');
+    if(!painel)return;
+
+    const rgb=getComputedStyle(document.body)
+      .backgroundColor.match(/\d+/g)||[];
+
+    const escuro=rgb.length>=3&&
+      (+rgb[0]+ +rgb[1]+ +rgb[2])/3<100;
+
+    painel.classList.toggle('cgmDark',escuro);
+  }
+
+  function iniciar(){
     adicionarBotao();
-    if ($('rejectBtn') && !$('rejectBtn').dataset.cgmLoteAttached) {
-      $('rejectBtn').addEventListener('click', interceptar, true);
-      $('rejectBtn').dataset.cgmLoteAttached = '1';
+
+    if(!$('cgmLoteBtn')&&$('refreshBtn')){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.id='cgmLoteBtn';
+      btn.textContent='☷ Selecionar SS (lote)';
+      btn.onclick=abrirCentralLote;
+      $('refreshBtn').after(btn);
+    }
+
+    if($('cgmLoteBtn'))
+      $('cgmLoteBtn').hidden=!telaValida();
+
+    if($('cgmCentralLote')){
+      $('cgmCentralLote').hidden=
+        !painelAberto||!telaValida();
+
+      $('cgmLoteImportar').textContent=
+        '+ Adicionar selecionadas na tabela ('+
+        lerItens().length+')';
+
+      atualizarTemaLote();
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
