@@ -1128,7 +1128,45 @@
     atualizarTemaLote();
   }
 
+  function ajustarDimensoesCentral(){
+    const painel=$('cgmCentralLote');
+    const detalhes=$('lower');
+
+    if(!painel)return;
+
+    const r=detalhes?.getBoundingClientRect();
+
+    if(r && r.width>200 && r.height>150 &&
+       r.width<window.innerWidth*0.85){
+
+      Object.assign(painel.style,{
+        top:Math.max(8,r.top)+'px',
+        left:Math.max(8,r.left)+'px',
+        right:'auto',
+        bottom:'auto',
+        width:r.width+'px',
+        height:Math.min(
+          r.height,
+          window.innerHeight-Math.max(8,r.top)-8
+        )+'px',
+        boxSizing:'border-box'
+      });
+
+    }else{
+      Object.assign(painel.style,{
+        top:'12px',
+        left:'auto',
+        right:'8px',
+        bottom:'12px',
+        width:'min(460px,calc(100vw - 16px))',
+        height:'auto'
+      });
+    }
+  }
+
   function atualizarTemaLote(){
+    ajustarDimensoesCentral();
+
     const painel=$('cgmCentralLote');
     if(!painel)return;
 
@@ -1169,5 +1207,8 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
+  window.addEventListener(
+    'resize',ajustarDimensoesCentral
+  );
   setInterval(iniciar, 1400);
 })();
