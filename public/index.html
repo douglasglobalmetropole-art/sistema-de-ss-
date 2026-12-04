@@ -1642,6 +1642,14 @@ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,
 window.__cgmGetSelectedUmov=()=>Object.values(selected);
 const isoDate=d=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
 function setDefaultDateRange(){
+  // O-DLN: recepcao sem periodo inicial.
+  if(/^\/odln\/?$/i.test(location.pathname)
+     && currentScreen==='recepcao'){
+    $('dateIni').value='';
+    $('dateFim').value='';
+    return;
+  }
+
   // SS_BAIXAR_DATAS_V2
   if(currentScreen==='baixar'){
     document.getElementById('dateIni').value='';
