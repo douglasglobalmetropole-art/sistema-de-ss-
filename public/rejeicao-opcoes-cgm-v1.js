@@ -1431,13 +1431,22 @@
       let falha='';
       let pendentes=0;
 
+      const fila=[];
+
+      for(let inicio=0;inicio<itens.length;inicio+=25){
+        fila.push({
+          i:inicio,
+          grupo:itens.slice(inicio,inicio+25)
+        });
+      }
+
       try{
-        for(let i=0;i<itens.length;i+=25){
+        while(fila.length){
+          const {i,grupo}=fila.shift();
 
           if(currentScreen!==tela)
             throw Error('A aba foi alterada.');
 
-          const grupo=itens.slice(i,i+25);
           const numeros=grupo.map(x=>x.ss);
 
           status(
@@ -1451,7 +1460,10 @@
             linha(i+k).textContent='Processando lote SISCOM';
           });
 
-          const job=await pedidoJson(
+          let job;
+
+          try{
+            job=await pedidoJson(
             '/api/siscom-gateway/rejeicao-coletiva',{
               method:'POST',
               headers:{'Content-Type':'application/json'},
@@ -1464,7 +1476,78 @@
             }
           );
 
-          const r=await acompanhar(job.id,300);
+          }catch(e){
+
+            const conflito=
+              /Lote nao criado/i.test(e.message)&&
+              /HTTP 409/.test(e.message);
+
+            if(conflito&&grupo.length>1){
+
+              const metade=Math.ceil(grupo.length/2);
+
+              fila.unshift(
+                {i,grupo:grupo.slice(0,metade)},
+                {
+                  i:i+metade,
+                  grupo:grupo.slice(metade)
+                }
+              );
+
+              grupo.forEach((x,k)=>{
+                linha(i+k).textContent=
+                  'Separando conflito de reserva';
+              });
+
+              continue;
+            }
+
+            if(conflito){
+              linha(i).textContent=
+                'Pendente | Reserva anterior';
+
+              linha(i).style.color='#b42323';
+              pendentes++;
+
+              continue;
+            }
+
+            grupo.forEach((x,k)=>{
+              linha(i+k).textContent=
+                'Envio nao confirmado | '+e.message;
+
+              linha(i+k).style.color='#b42323';
+            });
+
+            pendentes+=grupo.length;
+
+            if(/HTTP (401|403)/.test(e.message))
+              throw e;
+
+            continue;
+          }
+
+          let r;
+
+          try{
+            r=await acompanhar(job.id,300);
+
+            if(!Array.isArray(r.resultados))
+              throw Error('Resultado indisponivel');
+
+          }catch(e){
+
+            grupo.forEach((x,k)=>{
+              linha(i+k).textContent=
+                'Conferir tentativa | '+e.message;
+
+              linha(i+k).style.color='#b42323';
+            });
+
+            pendentes+=grupo.length;
+
+            continue;
+          }
 
           if(!Array.isArray(r.resultados))
             throw Error('Resultado coletivo indisponível');
@@ -1536,8 +1619,11 @@
             }
           }
 
-          if(incerto)
-            throw Error('Resultado incerto. Conferir antes de reenviar.');
+          if(incerto){
+            console.warn(
+              'Lote com pendencias. Continuando outras SS.'
+            );
+          }
         }
       }catch(e){
         falha=e.message;
