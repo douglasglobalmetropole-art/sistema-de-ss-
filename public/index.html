@@ -2451,8 +2451,8 @@ load();
   if(!r.ok||!dados.ok)throw Error(dados.error||'Sincronização não confirmada pelo servidor.');
   sincronizacaoConfirmada=true;
   atualizarBotoesFluxo();
-  alterarEtapa('Baixa confirmada','SS '+ssBaixada+' baixada no SISCOM e atualização aceita pelo uMov. Clique em Finalizar para abrir Notas Baixadas.','success');
-  status('Baixa oficial confirmada. Status enviado ao uMov. Clique em Finalizar para concluir e localizar a SS em Notas Baixadas.');
+  alterarEtapa('Baixa confirmada','SS '+ssBaixada+' baixada no SISCOM e atualização aceita pelo uMov. Clique em Finalizar para continuar as baixas.','success');
+  status('Baixa oficial confirmada. Status enviado ao uMov. Clique em Finalizar para continuar as baixas.');
  }
  function concluirNavegacaoBaixa(){
   if(!baixaOficialConfirmada||!sincronizacaoConfirmada)return;
@@ -2460,21 +2460,14 @@ load();
   generation++;
   $('siscomBaixaModal').classList.remove('open');
   window.__siscomBaixaSelecionada=null;
-  // Procura a própria SS na aba Baixadas, independente do intervalo de datas.
-  // O status é persistido exclusivamente pela rota validada do servidor.
-  if(typeof raw!=='undefined')raw=raw.filter(x=>String(x.ss||'').trim()!==numero);
-  if(typeof selected!=='undefined')selected={};
-  const filtros=[...document.querySelectorAll('.filter input[data-col]')];
-  for(const campo of filtros)campo.value='';
-  const campoSS=document.querySelector('.filter input[data-col="ss"]');
-  if(campoSS)campoSS.value=numero;
-  if(typeof cities!=='undefined')cities=[];
-  if(typeof macros!=='undefined')macros=[];
-  if(typeof window.__pageOffset!=='undefined')window.__pageOffset=0;
-  const aba=document.querySelector('.tab[data-screen="encerradas"]');
-  if(aba&&typeof setScreen==='function')setScreen('encerradas',aba);
-  else if(typeof load==='function')load(true);
-  if(typeof window.notify==='function')window.notify('SS '+numero+' baixada. Abra/atualize Notas Baixadas para confirmar a sincronização.','success');
+  // Mantem a aba atual e os filtros selecionados.
+  if(typeof raw!=='undefined')
+   raw=raw.filter(x=>String(x.ss||'').trim()!==numero);
+  if(typeof selected!=='undefined')
+   delete selected[numero];
+  if(typeof load==='function')load(true);
+  if(typeof window.notify==='function')
+   window.notify('SS '+numero+' baixada com sucesso. Continue as próximas baixas.','success');
  }
 
  // A baixa somente pode ser confirmada após TODAS as validações oficiais obrigatórias.
@@ -3160,7 +3153,7 @@ load();
     }else{
      // V5: somente FINALIZAR atualiza o status no uMov e move a SS de aba.
      alterarEtapa('Etapa 2 de 2','Baixa oficial da SS '+numero+' confirmada. Revise as informações; clique em Finalizar para sincronizar com o uMov e mover a SS para Notas Baixadas.','success');
-     status('Baixa confirmada no SISCOM. A tela permanecerá aberta; clique em Finalizar para mover às Notas Baixadas.');
+     status('Baixa confirmada no SISCOM. A tela permanecerá aberta; clique em Finalizar para continuar as baixas.');
     }
    }else{
     resultadoIncerto=true;
