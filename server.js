@@ -407,7 +407,7 @@ if(materiaisDivisao && rota!=='/api/materiais'){
    if(rota==='/api/siscom-gateway/rejeicao-coletiva'){
     const lote=req.body?.numeros_ss;
 
-    if(!Array.isArray(lote)||lote.length<1||lote.length>7||
+    if(!Array.isArray(lote)||lote.length<1||lote.length>25||
        lote[0]!==numero||
        new Set(lote).size!==lote.length||
        lote.some(n=>typeof n!=='string'||
