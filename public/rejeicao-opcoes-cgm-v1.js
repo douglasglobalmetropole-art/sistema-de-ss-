@@ -1296,7 +1296,7 @@
               <td>${esc(x.logradouro||x.rua||'')}
                 ${esc(x.bairro||'')} ${esc(x.cidade||'')}</td>
               <td>${esc(x.servico||'')}</td>
-              <td data-nao-status="${i}">Aguardando validação</td>
+              <td data-nao-status="${i}">Aguardando envio</td>
             </tr>`).join('')}
         </tbody>
       </table>
@@ -1304,8 +1304,8 @@
       <div style="position:sticky;bottom:0;background:white;padding:12px 0">
         <p id="cgmNaoStatus" aria-live="polite"></p>
         <button id="cgmNaoFechar">Fechar</button>
-        <button id="cgmNaoValidar">Validar todas</button>
-        <button id="cgmNaoEnviar" disabled
+
+        <button id="cgmNaoEnviar"
           style="background:#b42323;color:white;padding:9px">
           Confirmar rejeição (${itens.length})
         </button>
@@ -1319,7 +1319,7 @@
     const status=t=>$('cgmNaoStatus').textContent=t;
     const linha=i=>modal.querySelector(`[data-nao-status="${i}"]`);
     const enviar=$('cgmNaoEnviar');
-    const validar=$('cgmNaoValidar');
+
 
     let aprovadas=false;
     let validacoesLote=[];
@@ -1334,9 +1334,9 @@
         el=>el.disabled=v||iniciado
       );
 
-      validar.disabled=v||iniciado;
+
       $('cgmNaoFechar').disabled=v;
-      enviar.disabled=v||iniciado||!aprovadas;
+      enviar.disabled=v||iniciado;
       atualizarLote();
     }
 
@@ -1376,12 +1376,6 @@
 
     modal.addEventListener('cancel',e=>e.preventDefault());
 
-    modal.addEventListener('input',()=>{
-      aprovadas=false;
-      enviar.disabled=true;
-      status('Dados alterados. Valide novamente.');
-    });
-
     $('cgmNaoFechar').onclick=()=>{
       if(!ocupado){
         modal.close();
@@ -1389,65 +1383,8 @@
       }
     };
 
-    validar.onclick=async()=>{
-      if(ocupado||trabalhando||iniciado)return;
-
-      aprovadas=false;
-      validacoesLote=[];
-
-      try{
-        dadosFormulario();
-      }catch(e){
-        status(e.message);
-        enviar.disabled=true;
-        return;
-      }
-
-      bloquear(true);
-
-      let ok=0;
-
-      try{
-        for(let i=0;i<itens.length;i++){
-          if(currentScreen!==tela)
-            throw Error('A aba foi alterada.');
-
-          status(`Validando ${i+1}/${itens.length}`);
-
-          try{
-            const v=await validarNumero(itens[i].ss);
-
-            if(!v.validacao_job_id)
-              throw Error('Validacao sem identificador.');
-
-            validacoesLote.push({
-              ss:itens[i].ss,
-              id:v.validacao_job_id
-            });
-            linha(i).textContent='SS validada no SISCOM';
-            linha(i).style.color='#15803d';
-            ok++;
-          }catch(e){
-            linha(i).textContent=e.message;
-            linha(i).style.color='#b42323';
-          }
-        }
-
-        aprovadas=ok===itens.length;
-
-        status(
-          ok+' de '+itens.length+' SS validadas.'
-        );
-
-      }catch(e){
-        status(e.message);
-      }finally{
-        bloquear(false);
-      }
-    };
-
     enviar.onclick=async()=>{
-      if(ocupado||trabalhando||iniciado||!aprovadas)return;
+      if(ocupado||trabalhando||iniciado)return;
 
       let dados;
 
@@ -1461,11 +1398,10 @@
       const frase='REJEITAR '+itens.length+' SS';
 
       if(prompt(
-        'Confirme a rejeição oficial por Não Execução.\n'+
-        'Motivo: '+$('cgmNaoMotivo').selectedOptions[0].textContent.trim()+
-        '\nEquipe: '+dados.equipe+
+        'Confirme a rejeição coletiva no SISCOM.\n'+
+        'Equipe: '+(dados.equipe??'Não informada')+
         '\nJustificativa: '+dados.observacao+
-        '\nSem anexos.\n\nDigite '+frase
+        '\n\nDigite '+frase
       )!==frase)return;
 
       iniciado=true;
@@ -1473,78 +1409,114 @@
 
       let confirmadas=0;
       let sincronizadas=0;
+      let falha='';
 
       try{
-        for(let i=0;i<itens.length;i++){
-          const numero=itens[i].ss;
+        for(let i=0;i<itens.length;i+=7){
 
           if(currentScreen!==tela)
             throw Error('A aba foi alterada.');
 
-          status(`Processando ${i+1}/${itens.length}`);
+          const grupo=itens.slice(i,i+7);
+          const numeros=grupo.map(x=>x.ss);
 
-          try{
-            const job=await pedidoJson(
-              '/api/siscom-gateway/rejeicao-confirmar',{
-                method:'POST',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({
-                  ...dados,
-                  validacoes_lote:validacoesLote,
-                  numero_ss:numero,
-                  confirmacao:'REJEITAR '+numero
-                })
-              }
+          status(
+            'Processando SS '+(i+1)+' a '+
+            (i+grupo.length)+' de '+itens.length+
+            ' | SISCOM: '+confirmadas+
+            ' | uMov: '+sincronizadas
+          );
+
+          grupo.forEach((x,k)=>{
+            linha(i+k).textContent='Processando lote SISCOM';
+          });
+
+          const job=await pedidoJson(
+            '/api/siscom-gateway/rejeicao-coletiva',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({
+                ...dados,
+                numero_ss:numeros[0],
+                numeros_ss:numeros,
+                confirmacao:'REJEITAR '+numeros.join(',')
+              })
+            }
+          );
+
+          const r=await acompanhar(job.id);
+
+          if(!Array.isArray(r.resultados))
+            throw Error('Resultado coletivo indisponível');
+
+          let incompleto=false;
+
+          for(let k=0;k<grupo.length;k++){
+            const numero=grupo[k].ss;
+
+            const item=r.resultados.find(
+              x=>x.numero_ss===numero
             );
 
-            const r=await acompanhar(job.id);
+            if(item?.status_rejeicao!=='CONFIRMADA'){
+              linha(i+k).textContent=
+                'Não confirmada | '+(item?.mensagem||
+                r.mensagem||'Conferir SISCOM');
 
-            if(r.numero_ss!==numero||
-               r.status_rejeicao!=='CONFIRMADA')
-              throw Error(erroOficial(r));
+              linha(i+k).style.color='#b42323';
+              incompleto=true;
+              continue;
+            }
 
             confirmadas++;
-            linha(i).textContent='SISCOM confirmado';
-
             listaLote.delete(numero);
 
-            const u=await pedidoJson(
-              '/api/siscom-gateway/sincronizar-rejeicao',{
-                method:'POST',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({
-                  numero_ss:numero,
-                  job_id:job.id
-                })
-              }
-            );
+            linha(i+k).textContent='SISCOM confirmado';
+            linha(i+k).style.color='#15803d';
 
-            if(!u.ok)throw Error(erroOficial(u));
+            try{
+              const u=await pedidoJson(
+                '/api/siscom-gateway/sincronizar-rejeicao',{
+                  method:'POST',
+                  headers:{'Content-Type':'application/json'},
+                  body:JSON.stringify({
+                    numero_ss:numero,
+                    job_id:job.id
+                  })
+                }
+              );
 
-            sincronizadas++;
+              if(!u.ok)throw Error(erroOficial(u));
 
-            linha(i).textContent=
-              'SISCOM confirmado | uMov aceitou sincronização';
+              sincronizadas++;
 
-          }catch(e){
-            linha(i).textContent+=
-              ' | Interrompido: '+e.message+
-              ' | Confira antes de reenviar.';
+              linha(i+k).textContent=
+                'SISCOM confirmado | uMov sincronizado';
 
-            linha(i).style.color='#b42323';
-            break;
+            }catch(e){
+              linha(i+k).textContent+=
+                ' | Erro uMov: '+e.message;
+
+              incompleto=true;
+            }
           }
+
+          if(incompleto)
+            throw Error('Lote incompleto. Confira antes de continuar.');
         }
       }catch(e){
-        status(e.message);
+        falha=e.message;
       }finally{
         bloquear(false);
 
         status(
           'SISCOM: '+confirmadas+'/'+itens.length+
           ' | uMov: '+sincronizadas+'/'+itens.length+
-          ' | Confira as pendências antes de reenviar.'
+          (falha?' | INTERROMPIDO: '+falha:' | CONCLUÍDO')
         );
+
+        $('cgmNaoStatus').style.color=
+          falha?'#b42323':'#15803d';
       }
     };
 

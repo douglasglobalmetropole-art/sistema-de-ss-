@@ -381,6 +381,7 @@ if(materiaisDivisao && rota!=='/api/materiais'){
     (
  rota==='/api/siscom-gateway/rejeicao-validar' ||
  rota==='/api/siscom-gateway/rejeicao-confirmar' ||
+ rota==='/api/siscom-gateway/rejeicao-coletiva' ||
  rota==='/api/siscom-gateway/sincronizar-rejeicao'
 )) ||
    (req.method==='GET' &&
@@ -402,6 +403,19 @@ if(materiaisDivisao && rota!=='/api/materiais'){
    }
 
    const numeros=[numero];
+
+   if(rota==='/api/siscom-gateway/rejeicao-coletiva'){
+    const lote=req.body?.numeros_ss;
+
+    if(!Array.isArray(lote)||lote.length<1||lote.length>7||
+       lote[0]!==numero||
+       new Set(lote).size!==lote.length||
+       lote.some(n=>typeof n!=='string'||
+        !/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(n)))
+      return res.status(400).json({error:'Lote invalido'});
+
+    numeros.splice(0,numeros.length,...lote);
+   }
 
    if(req.method==='POST' &&
       req.body?.ss_anterior!==undefined){
@@ -1450,6 +1464,77 @@ app.post('/api/siscom-gateway/rejeicao-validar',async(req,res)=>{
     },user.sid)));}
  catch(e){console.error('ValidaÃ§Ã£o rejeiÃ§Ã£o:',e.message);res.status(502).json({error:'NÃ£o foi possÃ­vel iniciar a validaÃ§Ã£o no SISCOM'});}
 });
+
+// CGM_REJEICAO_COLETIVA_V1
+app.post('/api/siscom-gateway/rejeicao-coletiva',async(req,res)=>{
+ const user=siscomIndividual(req);
+
+ if(!user)
+  return res.status(401).json({error:'Login individual obrigatorio'});
+
+ if(!siscomSameOrigin(req)||!rejectionEnabled(req))
+  return res.status(403).json({error:'Operacao nao autorizada'});
+
+ if(process.env.SISCOM_REJEICAO_COLETIVA_ENABLED!=='true')
+  return res.status(403).json({error:'Rejeicao coletiva ainda desabilitada'});
+
+ const p=req.body||{};
+ const numeros=p.numeros_ss;
+
+ if(!Array.isArray(numeros)||numeros.length<1||numeros.length>7||
+    new Set(numeros).size!==numeros.length||
+    numeros.some(n=>typeof n!=='string'||!SS_REJEICAO_FORMATO.test(n))||
+    p.numero_ss!==numeros[0])
+  return res.status(400).json({error:'Lista de SS invalida'});
+
+ if(p.confirmacao!=='REJEITAR '+numeros.join(','))
+  return res.status(400).json({error:'Confirmacao invalida'});
+
+ const motivoId=Number(p.motivo_nao_execucao_id);
+ const equipe=p.equipe==null?null:Number(p.equipe);
+ const inicio=p.inicio??null;
+ const fim=p.fim??null;
+ const observacao=String(p.observacao||'').trim();
+
+ const dataValida=v=>typeof v==='string'&&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v)&&
+  Number.isFinite(Date.parse(v));
+
+ if(!Number.isSafeInteger(motivoId)||motivoId<1||
+    !observacao||observacao.length>1000)
+  return res.status(400).json({error:'Motivo ou justificativa invalida'});
+
+ if(equipe!==null&&
+    (!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999))
+  return res.status(400).json({error:'Equipe invalida'});
+
+ if((inicio!==null&&!dataValida(inicio))||
+    (fim!==null&&!dataValida(fim))||
+    (inicio&&fim&&Date.parse(fim)<Date.parse(inicio)))
+  return res.status(400).json({error:'Datas invalidas'});
+
+ const payload={
+  numeros_ss:numeros,
+  motivo:'NAO_EXECUCAO',
+  modalidade:'LOTE_NAO_EXECUCAO',
+  motivo_nao_execucao_id:motivoId,
+  equipe,inicio,fim,observacao
+ };
+
+ try{
+  const job=await siscomCreateJob(
+   'rejeitar_ss_lote',
+   signedTask('rejeitar_ss_lote',payload,user.sid)
+  );
+  return res.status(202).json(job);
+ }catch(e){
+  console.error('Rejeicao coletiva:',e.message);
+  return res.status(409).json({
+   error:'Lote nao criado. Confira reservas e tentativas anteriores.'
+  });
+ }
+});
+
 app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
  const user=siscomIndividual(req);
  if(!user)return res.status(401).json({error:'Login SISCOM individual obrigatÃ³rio'});
@@ -1675,7 +1760,25 @@ app.post('/api/siscom-gateway/sincronizar-rejeicao',async(req,res)=>{
  try{
   const jobs=await gatewayRest('siscom_gateway_jobs?select=id,operation,status,result,payload&id=eq.'+encodeURIComponent(jobId)+'&limit=1');
   const j=jobs[0];
-  if(!j||j.operation!=='rejeitar_ss_real'||j.status!=='concluido'||j.payload?.numero_ss!==numero||j.payload?.__siscom_identity?.sid!==user.sid||j.result?.status_rejeicao!=='CONFIRMADA')return res.status(409).json({ok:false,error:'RejeiÃ§Ã£o ainda nÃ£o confirmada oficialmente neste job'});
+  const individualConfirmada=
+   j?.operation==='rejeitar_ss_real'&&
+   j.payload?.numero_ss===numero&&
+   j.result?.status_rejeicao==='CONFIRMADA';
+
+  const coletivaConfirmada=
+   j?.operation==='rejeitar_ss_lote'&&
+   Array.isArray(j.payload?.numeros_ss)&&
+   j.payload.numeros_ss.includes(numero)&&
+   Array.isArray(j.result?.resultados)&&
+   j.result.resultados.some(x=>
+    x.numero_ss===numero&&x.status_rejeicao==='CONFIRMADA');
+
+  if(!j||j.status!=='concluido'||
+     j.payload?.__siscom_identity?.sid!==user.sid||
+     (!individualConfirmada&&!coletivaConfirmada))
+   return res.status(409).json({
+    ok:false,error:'Rejeicao ainda nao confirmada oficialmente'
+   });
   const q=await pool.query({text:`SELECT t.tsk_id FROM u45468.task t JOIN u45468.local l ON l.loc_id=t.loc_id WHERE l.loc_integrationid=$1 ORDER BY t.tsk_id DESC LIMIT 25`,values:[numero],query_timeout:7000});
   if(!q.rows.length)return res.status(404).json({ok:false,error:'RejeiÃ§Ã£o SISCOM confirmada, mas SS nÃ£o encontrada no uMov'});
   const valor=xmlEscape(identificadorSituacao('Rejeitada')),resultados=[];
@@ -2264,6 +2367,11 @@ app.get('/api/siscom-gateway/jobs/:id', async (req,res) => {
   const jobs=await gatewayRest('siscom_gateway_jobs?select=id,operation,status,result,error_message,created_at,finished_at,payload&id=eq.'+req.params.id+'&limit=1');
   if (!jobs.length) return res.status(404).json({error:'Tarefa nÃ£o encontrada'});
   const individual=siscomIndividual(req);
+  if(jobs[0].operation==='rejeitar_ss_lote'&&
+     (!individual||
+      jobs[0].payload?.__siscom_identity?.sid!==individual.sid))
+   return res.status(403).json({error:'Job pertence a outra sessao'});
+
   if(individual&&jobs[0].payload?.__siscom_identity?.sid!==individual.sid)return res.status(403).json({error:'Tarefa pertence a outra sessÃ£o'});
   if(individual&&jobs[0].operation==='siscom_login_individual')return res.status(403).json({error:'Use o endpoint de autenticaÃ§Ã£o'});
      // CGM_TRAM_V2_SESSION_GUARD
