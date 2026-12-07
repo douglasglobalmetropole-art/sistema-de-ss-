@@ -1481,7 +1481,7 @@ app.post('/api/siscom-gateway/rejeicao-coletiva',async(req,res)=>{
  const p=req.body||{};
  const numeros=p.numeros_ss;
 
- if(!Array.isArray(numeros)||numeros.length<1||numeros.length>7||
+ if(!Array.isArray(numeros)||numeros.length<1||numeros.length>25||
     new Set(numeros).size!==numeros.length||
     numeros.some(n=>typeof n!=='string'||!SS_REJEICAO_FORMATO.test(n))||
     p.numero_ss!==numeros[0])

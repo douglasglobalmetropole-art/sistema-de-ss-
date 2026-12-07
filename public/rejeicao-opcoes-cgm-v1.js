@@ -132,9 +132,9 @@
     if (!resposta.ok) throw Error(erroOficial(dados) + ' [HTTP ' + resposta.status + ']');
     return dados;
   }
-  async function acompanhar(id) {
+  async function acompanhar(id,maxConsultas=65) {
     if (!id) throw Error('SISCOM nao retornou identificacao da consulta.');
-    for (let i=0; i<65; i++) {
+    for (let i=0; i<maxConsultas; i++) {
       await delay(1100);
       const dados = await pedidoJson('/api/siscom-gateway/jobs/'+encodeURIComponent(id));
       if (['erro','falha'].includes(dados.status)) throw Error(erroOficial(dados));
@@ -1432,12 +1432,12 @@
       let pendentes=0;
 
       try{
-        for(let i=0;i<itens.length;i+=7){
+        for(let i=0;i<itens.length;i+=25){
 
           if(currentScreen!==tela)
             throw Error('A aba foi alterada.');
 
-          const grupo=itens.slice(i,i+7);
+          const grupo=itens.slice(i,i+25);
           const numeros=grupo.map(x=>x.ss);
 
           status(
@@ -1464,7 +1464,7 @@
             }
           );
 
-          const r=await acompanhar(job.id);
+          const r=await acompanhar(job.id,300);
 
           if(!Array.isArray(r.resultados))
             throw Error('Resultado coletivo indisponível');
@@ -1521,6 +1521,8 @@
 
               sincronizadas++;
 
+              window.CGM_RemoverRejeitadaConfirmada?.(numero);
+
               atualizarLote();
 
               linha(i+k).textContent=
@@ -1541,6 +1543,12 @@
         falha=e.message;
       }finally{
         bloquear(false);
+
+        if(sincronizadas>0){
+          Promise.resolve(
+            window.CGM_AtualizarRecepcaoRejeitadas?.()
+          ).catch(console.warn);
+        }
 
         status(
           'SISCOM: '+confirmadas+'/'+itens.length+
