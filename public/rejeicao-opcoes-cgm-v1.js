@@ -448,6 +448,23 @@
 
   // CGM_CENTRAL_SELECAO_MULTIPLA_V1
   const listaLote=new Map();
+  const rejeitadasNestaSessao=new Set();
+
+  function removerRejeitadaDaSelecao(numero){
+    rejeitadasNestaSessao.add(numero);
+    listaLote.delete(numero);
+
+    if(typeof selected!=='undefined' && selected){
+      for(const chave of Object.keys(selected)){
+        const item=selected[chave];
+        if(item && normalizarLote(item.ss)===numero){
+          delete selected[chave];
+        }
+      }
+    }
+
+    atualizarLote();
+  }
   let abaLote='digitar';
   let painelAberto=false;
 
@@ -649,7 +666,7 @@
       for(const item of itens){
         const ss=normalizarLote(item.ss);
 
-        if(!ss)continue;
+        if(!ss||rejeitadasNestaSessao.has(ss))continue;
 
         if(!listaLote.has(ss))novas++;
 
@@ -938,7 +955,7 @@
 
         for(const item of itens){
           const ss=normalizarLote(item.ss);
-          if(!ss)continue;
+          if(!ss||rejeitadasNestaSessao.has(ss))continue;
 
           const tarefa=Number(item.tarefa);
 
@@ -1469,7 +1486,7 @@
             }
 
             confirmadas++;
-            listaLote.delete(numero);
+            removerRejeitadaDaSelecao(numero);
 
             linha(i+k).textContent='SISCOM confirmado';
             linha(i+k).style.color='#15803d';
@@ -1489,6 +1506,8 @@
               if(!u.ok)throw Error(erroOficial(u));
 
               sincronizadas++;
+
+              atualizarLote();
 
               linha(i+k).textContent=
                 'SISCOM confirmado | uMov sincronizado';
