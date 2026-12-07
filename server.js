@@ -1509,6 +1509,83 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
  if(!Number.isSafeInteger(motivoId)||motivoId<1)
   return res.status(400).json({error:'Motivo oficial obrigatorio'});
 
+ // CGM_NAO_EXECUCAO_LOTE_V1
+ const loteSemAnexo=p.modalidade==='LOTE_NAO_EXECUCAO';
+
+ if(loteSemAnexo &&
+    process.env.SISCOM_REJEICAO_LOTE_SEM_ANEXO_ENABLED!=='true')
+  return res.status(403).json({
+   error:'Rejeicao em lote sem anexo ainda nao habilitada.'
+  });
+
+ if(loteSemAnexo){
+  const lote=p.validacoes_lote;
+
+  if(!Array.isArray(lote)||lote.length<2)
+   return res.status(400).json({
+    error:'Selecione pelo menos duas SS para rejeicao em lote.'
+   });
+
+  const ids=lote.map(x=>String(x?.id||''));
+  const numeros=lote.map(x=>String(x?.ss||''));
+
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if(ids.some(x=>!uuid.test(x))||
+     numeros.some(x=>!SS_REJEICAO_FORMATO.test(x))||
+     new Set(ids).size!==ids.length||
+     new Set(numeros).size!==numeros.length||
+     !numeros.includes(numero))
+   return res.status(400).json({
+    error:'Validacoes do lote invalidas.'
+   });
+
+  try{
+   const registros=new Map();
+
+   for(let i=0;i<ids.length;i+=100){
+    const grupo=ids.slice(i,i+100);
+
+    const qs=new URLSearchParams({
+     select:'id,operation,status,payload,result,finished_at',
+     id:'in.('+grupo.join(',')+')',
+     limit:String(grupo.length)
+    });
+
+    const jobs=await gatewayRest('siscom_gateway_jobs?'+qs);
+
+    if(!Array.isArray(jobs))
+     throw Error('Resposta invalida da fila');
+
+    for(const j of jobs)
+     registros.set(String(j.id),j);
+   }
+
+   for(const item of lote){
+    const j=registros.get(String(item.id));
+    const idade=Date.now()-Date.parse(j?.finished_at);
+
+    if(!j||
+       j.operation!=='validar_ss_rejeicao'||
+       j.status!=='concluido'||
+       j.payload?.__siscom_identity?.sid!==user.sid||
+       j.payload?.numero_ss!==item.ss||
+       j.result?.numero_ss!==item.ss||
+       j.result?.validada!==true||
+       !Number.isFinite(idade)||
+       idade<0||idade>7200000)
+     return res.status(409).json({
+      error:'Validacao ausente ou expirada: '+item.ss
+     });
+   }
+  }catch(e){
+   return res.status(502).json({
+    error:'Nao foi possivel conferir as validacoes do lote.'
+   });
+  }
+ }
+
+ if(!loteSemAnexo){
  // CGM_REJEICAO_ANEXOS_V3
  const anexoId=String(p.anexo_job_id||'').trim();
 
@@ -1550,6 +1627,7 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
   return res.status(502).json({
    error:'Não foi possível validar o anexo. Rejeição bloqueada.'
   });
+ }
  }
  const payload={numero_ss:numero,motivo:'NAO_EXECUCAO',motivo_nao_execucao_id:motivoId,equipe,inicio,fim,observacao};
  try{res.status(202).json(await siscomCreateJob('rejeitar_ss_real',signedTask('rejeitar_ss_real',payload,user.sid)));}

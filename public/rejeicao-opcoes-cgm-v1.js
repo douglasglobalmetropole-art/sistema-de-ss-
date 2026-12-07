@@ -151,7 +151,7 @@
     });
     const j = await acompanhar(req.id);
     if (!j.validada || j.numero_ss !== numero) throw Error(erroOficial(j));
-    return j;
+    return {...j,validacao_job_id:req.id};
   }
 
   let trabalhando = false;
@@ -777,6 +777,10 @@
 
     $('cgmCentralV6Rejeitar').disabled=bloqueado;
     $('cgmCentralV6Tag').disabled=bloqueado;
+    $('cgmCentralV6NaoExecucao').disabled=bloqueado;
+    $('cgmCentralV6NaoExecucao').textContent=
+      'Rejeitar por nao execucao ('+n+')';
+
 
     ['cgmCentralV6Adicionar','cgmCentralV6Importar',
      'cgmCentralV6Limpar','cgmCentralV6Texto'].forEach(id=>{
@@ -865,6 +869,12 @@
           <button class="cgmAzul" id="cgmCentralV6Tag" type="button" disabled>Aplicar TAG (0)</button>
           <button class="cgmVermelho"
             id="cgmCentralV6Rejeitar" type="button" disabled>Rejeitar como duplicata (0)</button>
+          <button class="cgmVermelho"
+            id="cgmCentralV6NaoExecucao"
+            type="button" disabled>
+            Rejeitar por nao execucao (0)
+          </button>
+
         </footer>
       `;
 
@@ -919,7 +929,44 @@
       };
 
       $('cgmCentralV6Importar').onclick=async()=>{
-        await incluirLote(lerItens());
+        if(consultandoLote||trabalhando||!telaValida())return;
+
+        const tela=currentScreen;
+        const itens=lerItens();
+        const pendentes=[];
+        let adicionadas=0;
+
+        for(const item of itens){
+          const ss=normalizarLote(item.ss);
+          if(!ss)continue;
+
+          const tarefa=Number(item.tarefa);
+
+          if(!Number.isSafeInteger(tarefa)||tarefa<1){
+            pendentes.push({ss});
+            continue;
+          }
+
+          if(!listaLote.has(ss))adicionadas++;
+
+          listaLote.set(ss,{
+            ...item,
+            ss,
+            tarefa,
+            consulta:'ok',
+            telaConsulta:tela,
+            mensagem:'Localizada no uMov'
+          });
+        }
+
+        atualizarLote();
+
+        mensagemLote(
+          adicionadas+' SS adicionadas diretamente da tabela.'
+        );
+
+        if(pendentes.length)
+          await incluirLote(pendentes);
       };
 
       $('cgmCentralV6Reconsultar').onclick=async()=>{
@@ -958,6 +1005,56 @@
           abrirLote([...listaLote.values()]);
       };
 
+
+      $('cgmCentralV6NaoExecucao').onclick=async()=>{
+        if(trabalhando||consultandoLote||!telaValida())return;
+        const itens=[...listaLote.values()];
+
+        if(itens.length<2){
+          mensagemLote('Selecione pelo menos duas SS.');
+          return;
+        }
+
+        const tela=currentScreen;
+        if(itens.some(x=>x.consulta!=='ok'||
+                         x.telaConsulta!==tela))return;
+
+        trabalhando=true;
+        atualizarLote();
+
+        try{
+          mensagemLote('Consultando motivos oficiais...');
+
+          const r=await fetch(
+            '/api/siscom-gateway/motivos-nao-execucao',
+            {cache:'no-store'}
+          );
+
+          const j=await r.json();
+
+          if(!r.ok||!j.id)
+            throw Error(j.error||'Motivos indisponiveis');
+
+          const dados=await acompanhar(j.id);
+
+          if(!Array.isArray(dados.motivos)||
+             !dados.motivos.length)
+            throw Error('Lista oficial indisponivel');
+
+          mensagemLote(
+            dados.motivos.length+
+            ' motivos oficiais carregados.'
+          );
+
+          abrirNaoExecucaoLote(itens,dados.motivos,tela);
+
+        }catch(e){
+          mensagemLote(e.message);
+        }finally{
+          trabalhando=false;
+          atualizarLote();
+        }
+      };
 
       $('cgmCentralV6Tag').onclick=async()=>{
         if(!telaValida()||!listaLote.size||trabalhando)return;
@@ -1126,6 +1223,339 @@
     $('cgmCentralLote').hidden=false;
     mostrarAbaLote(abaLote);
     atualizarTemaLote();
+  }
+
+
+  function abrirNaoExecucaoLote(itens,motivos,tela){
+    if($('cgmNaoExecucaoModal'))return;
+
+    const modal=document.createElement('dialog');
+    modal.id='cgmNaoExecucaoModal';
+
+    modal.style.cssText=
+      'width:min(1100px,94vw);max-height:90vh;'+
+      'padding:20px;border:1px solid #b9ccdf;'+
+      'border-radius:9px;overflow:auto;'+
+      'font:13px Arial;background:white;color:#173c61';
+
+    modal.innerHTML=`
+      <h2>Rejeição por Não Execução - ${itens.length} SS</h2>
+      <p>Os dados abaixo serão aplicados a todas as SS.
+      Nenhum arquivo será anexado.</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label>Motivo oficial SISCOM
+          <select id="cgmNaoMotivo" style="width:100%;padding:8px">
+            <option value="">Selecione...</option>
+            ${motivos.map(m=>`
+              <option value="${esc(m.id)}">
+                ${esc(m.descricao)}
+              </option>`).join('')}
+          </select>
+        </label>
+
+        <label>Código da equipe
+          <input id="cgmNaoEquipe" type="number"
+            min="1" max="99999999" step="1"
+            placeholder="Informe o código da equipe"
+            style="width:100%;padding:8px">
+        </label>
+
+        <label>Início da execução
+          <input id="cgmNaoInicio" type="datetime-local"
+            style="width:100%;padding:8px">
+        </label>
+
+        <label>Fim da execução
+          <input id="cgmNaoFim" type="datetime-local"
+            style="width:100%;padding:8px">
+        </label>
+      </div>
+
+      <p>Justificativa obrigatória</p>
+
+      <textarea id="cgmNaoObs" maxlength="1000"
+        rows="3" style="width:100%;box-sizing:border-box"
+        placeholder="Informe o motivo detalhado"></textarea>
+
+      <table style="width:100%;border-collapse:collapse;margin-top:14px">
+        <thead>
+          <tr>
+            <th>SS</th>
+            <th>Endereço / Bairro</th>
+            <th>Macro</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itens.map((x,i)=>`
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #ddd">
+                ${esc(x.ss)}
+              </td>
+              <td>${esc(x.logradouro||x.rua||'')}
+                ${esc(x.bairro||'')} ${esc(x.cidade||'')}</td>
+              <td>${esc(x.servico||'')}</td>
+              <td data-nao-status="${i}">Aguardando validação</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+
+      <div style="position:sticky;bottom:0;background:white;padding:12px 0">
+        <p id="cgmNaoStatus" aria-live="polite"></p>
+        <button id="cgmNaoFechar">Fechar</button>
+        <button id="cgmNaoValidar">Validar todas</button>
+        <button id="cgmNaoEnviar" disabled
+          style="background:#b42323;color:white;padding:9px">
+          Confirmar rejeição (${itens.length})
+        </button>
+        <button id="cgmNaoCopiar">Copiar resultado</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    modal.showModal();
+
+    const status=t=>$('cgmNaoStatus').textContent=t;
+    const linha=i=>modal.querySelector(`[data-nao-status="${i}"]`);
+    const enviar=$('cgmNaoEnviar');
+    const validar=$('cgmNaoValidar');
+
+    let aprovadas=false;
+    let validacoesLote=[];
+    let iniciado=false;
+    let ocupado=false;
+
+    function bloquear(v){
+      ocupado=v;
+      trabalhando=v;
+
+      modal.querySelectorAll('input,select,textarea').forEach(
+        el=>el.disabled=v||iniciado
+      );
+
+      validar.disabled=v||iniciado;
+      $('cgmNaoFechar').disabled=v;
+      enviar.disabled=v||iniciado||!aprovadas;
+      atualizarLote();
+    }
+
+    function dadosFormulario(){
+      const motivo=Number($('cgmNaoMotivo').value);
+      const equipe=Number($('cgmNaoEquipe').value);
+      const ini=$('cgmNaoInicio').value;
+      const fim=$('cgmNaoFim').value;
+      const observacao=$('cgmNaoObs').value.trim();
+
+      if(!motivos.some(m=>Number(m.id)===motivo))
+        throw Error('Selecione um motivo oficial.');
+
+      if(!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999)
+        throw Error('Informe o código da equipe.');
+
+      if(!ini||!fim||!Number.isFinite(Date.parse(ini))||
+         !Number.isFinite(Date.parse(fim))||
+         Date.parse(fim)<Date.parse(ini))
+        throw Error('Informe datas e horários válidos.');
+
+      if(!observacao||observacao.length>1000)
+        throw Error('Informe a justificativa.');
+
+      return {
+        motivo:'NAO_EXECUCAO',
+        modalidade:'LOTE_NAO_EXECUCAO',
+        motivo_nao_execucao_id:motivo,
+        equipe,
+        inicio:new Date(ini).toISOString(),
+        fim:new Date(fim).toISOString(),
+        observacao
+      };
+    }
+
+    modal.addEventListener('cancel',e=>e.preventDefault());
+
+    modal.addEventListener('input',()=>{
+      aprovadas=false;
+      enviar.disabled=true;
+      status('Dados alterados. Valide novamente.');
+    });
+
+    $('cgmNaoFechar').onclick=()=>{
+      if(!ocupado){
+        modal.close();
+        modal.remove();
+      }
+    };
+
+    validar.onclick=async()=>{
+      if(ocupado||trabalhando||iniciado)return;
+
+      aprovadas=false;
+      validacoesLote=[];
+
+      try{
+        dadosFormulario();
+      }catch(e){
+        status(e.message);
+        enviar.disabled=true;
+        return;
+      }
+
+      bloquear(true);
+
+      let ok=0;
+
+      try{
+        for(let i=0;i<itens.length;i++){
+          if(currentScreen!==tela)
+            throw Error('A aba foi alterada.');
+
+          status(`Validando ${i+1}/${itens.length}`);
+
+          try{
+            const v=await validarNumero(itens[i].ss);
+
+            if(!v.validacao_job_id)
+              throw Error('Validacao sem identificador.');
+
+            validacoesLote.push({
+              ss:itens[i].ss,
+              id:v.validacao_job_id
+            });
+            linha(i).textContent='SS validada no SISCOM';
+            linha(i).style.color='#15803d';
+            ok++;
+          }catch(e){
+            linha(i).textContent=e.message;
+            linha(i).style.color='#b42323';
+          }
+        }
+
+        aprovadas=ok===itens.length;
+
+        status(
+          ok+' de '+itens.length+' SS validadas.'
+        );
+
+      }catch(e){
+        status(e.message);
+      }finally{
+        bloquear(false);
+      }
+    };
+
+    enviar.onclick=async()=>{
+      if(ocupado||trabalhando||iniciado||!aprovadas)return;
+
+      let dados;
+
+      try{
+        dados=dadosFormulario();
+      }catch(e){
+        status(e.message);
+        return;
+      }
+
+      const frase='REJEITAR '+itens.length+' SS';
+
+      if(prompt(
+        'Confirme a rejeição oficial por Não Execução.\n'+
+        'Motivo: '+$('cgmNaoMotivo').selectedOptions[0].textContent.trim()+
+        '\nEquipe: '+dados.equipe+
+        '\nJustificativa: '+dados.observacao+
+        '\nSem anexos.\n\nDigite '+frase
+      )!==frase)return;
+
+      iniciado=true;
+      bloquear(true);
+
+      let confirmadas=0;
+      let sincronizadas=0;
+
+      try{
+        for(let i=0;i<itens.length;i++){
+          const numero=itens[i].ss;
+
+          if(currentScreen!==tela)
+            throw Error('A aba foi alterada.');
+
+          status(`Processando ${i+1}/${itens.length}`);
+
+          try{
+            const job=await pedidoJson(
+              '/api/siscom-gateway/rejeicao-confirmar',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                  ...dados,
+                  validacoes_lote:validacoesLote,
+                  numero_ss:numero,
+                  confirmacao:'REJEITAR '+numero
+                })
+              }
+            );
+
+            const r=await acompanhar(job.id);
+
+            if(r.numero_ss!==numero||
+               r.status_rejeicao!=='CONFIRMADA')
+              throw Error(erroOficial(r));
+
+            confirmadas++;
+            linha(i).textContent='SISCOM confirmado';
+
+            listaLote.delete(numero);
+
+            const u=await pedidoJson(
+              '/api/siscom-gateway/sincronizar-rejeicao',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                  numero_ss:numero,
+                  job_id:job.id
+                })
+              }
+            );
+
+            if(!u.ok)throw Error(erroOficial(u));
+
+            sincronizadas++;
+
+            linha(i).textContent=
+              'SISCOM confirmado | uMov aceitou sincronização';
+
+          }catch(e){
+            linha(i).textContent+=
+              ' | Interrompido: '+e.message+
+              ' | Confira antes de reenviar.';
+
+            linha(i).style.color='#b42323';
+            break;
+          }
+        }
+      }catch(e){
+        status(e.message);
+      }finally{
+        bloquear(false);
+
+        status(
+          'SISCOM: '+confirmadas+'/'+itens.length+
+          ' | uMov: '+sincronizadas+'/'+itens.length+
+          ' | Confira as pendências antes de reenviar.'
+        );
+      }
+    };
+
+    $('cgmNaoCopiar').onclick=()=>{
+      const texto=itens.map((x,i)=>
+        x.ss+' | '+linha(i).textContent
+      ).join('\n');
+
+      if(navigator.clipboard?.writeText)
+        navigator.clipboard.writeText(texto)
+          .catch(()=>prompt('Copie:',texto));
+      else prompt('Copie:',texto);
+    };
   }
 
   function ajustarDimensoesCentral(){
