@@ -1252,7 +1252,7 @@
     modal.style.cssText=
       'width:min(1100px,94vw);max-height:90vh;'+
       'padding:20px;border:1px solid #b9ccdf;'+
-      'border-radius:9px;overflow:auto;'+
+      'border-radius:9px;overflow:hidden;box-sizing:border-box;'+
       'font:13px Arial;background:white;color:#173c61';
 
     modal.innerHTML=`
@@ -1295,13 +1295,14 @@
         rows="3" style="width:100%;box-sizing:border-box"
         placeholder="Informe o motivo detalhado"></textarea>
 
-      <table style="width:100%;border-collapse:collapse;margin-top:14px">
-        <thead>
+      <div style="max-height:35vh;overflow:auto;margin-top:12px">
+      <table style="width:100%;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere">
+        <thead style="position:sticky;top:0;background:#eaf1f8;z-index:1">
           <tr>
-            <th>SS</th>
+            <th style="width:18%">SS</th>
             <th>Endereço / Bairro</th>
             <th>Macro</th>
-            <th>Situação</th>
+            <th style="width:30%">Situação</th>
           </tr>
         </thead>
         <tbody>
@@ -1317,6 +1318,7 @@
             </tr>`).join('')}
         </tbody>
       </table>
+      </div>
 
       <div style="position:sticky;bottom:0;background:white;padding:12px 0">
         <p id="cgmNaoStatus" aria-live="polite"></p>
@@ -1427,6 +1429,7 @@
       let confirmadas=0;
       let sincronizadas=0;
       let falha='';
+      let pendentes=0;
 
       try{
         for(let i=0;i<itens.length;i+=7){
@@ -1466,7 +1469,7 @@
           if(!Array.isArray(r.resultados))
             throw Error('Resultado coletivo indisponível');
 
-          let incompleto=false;
+          let incerto=false;
 
           for(let k=0;k<grupo.length;k++){
             const numero=grupo[k].ss;
@@ -1481,7 +1484,18 @@
                 r.mensagem||'Conferir SISCOM');
 
               linha(i+k).style.color='#b42323';
-              incompleto=true;
+              pendentes++;
+
+              if(item?.status_rejeicao==='JA_REJEITADA'){
+                linha(i+k).textContent=
+                  'Rejeicao anterior | Conferir uMov';
+              }else if(item?.status_rejeicao==='NAO_ENVIADA'){
+                linha(i+k).textContent=
+                  'Nao enviada | '+(item.mensagem||'Conferir');
+              }else{
+                incerto=true;
+              }
+
               continue;
             }
 
@@ -1516,12 +1530,12 @@
               linha(i+k).textContent+=
                 ' | Erro uMov: '+e.message;
 
-              incompleto=true;
+              pendentes++;
             }
           }
 
-          if(incompleto)
-            throw Error('Lote incompleto. Confira antes de continuar.');
+          if(incerto)
+            throw Error('Resultado incerto. Conferir antes de reenviar.');
         }
       }catch(e){
         falha=e.message;
@@ -1531,11 +1545,13 @@
         status(
           'SISCOM: '+confirmadas+'/'+itens.length+
           ' | uMov: '+sincronizadas+'/'+itens.length+
-          (falha?' | INTERROMPIDO: '+falha:' | CONCLUÍDO')
+          (falha?' | INTERROMPIDO: '+falha:
+            pendentes?' | CONCLUIDO COM '+pendentes+' PENDENCIAS':
+            ' | CONCLUIDO')
         );
 
         $('cgmNaoStatus').style.color=
-          falha?'#b42323':'#15803d';
+          (falha||pendentes)?'#b42323':'#15803d';
       }
     };
 
