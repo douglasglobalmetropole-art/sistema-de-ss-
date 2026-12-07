@@ -1254,19 +1254,19 @@
           </select>
         </label>
 
-        <label>Código da equipe
+        <label>Código da equipe (opcional)
           <input id="cgmNaoEquipe" type="number"
             min="1" max="99999999" step="1"
             placeholder="Informe o código da equipe"
             style="width:100%;padding:8px">
         </label>
 
-        <label>Início da execução
+        <label>Início da execução (opcional)
           <input id="cgmNaoInicio" type="datetime-local"
             style="width:100%;padding:8px">
         </label>
 
-        <label>Fim da execução
+        <label>Fim da execução (opcional)
           <input id="cgmNaoFim" type="datetime-local"
             style="width:100%;padding:8px">
         </label>
@@ -1342,7 +1342,8 @@
 
     function dadosFormulario(){
       const motivo=Number($('cgmNaoMotivo').value);
-      const equipe=Number($('cgmNaoEquipe').value);
+      const equipeTexto=$('cgmNaoEquipe').value.trim();
+      const equipe=equipeTexto?Number(equipeTexto):null;
       const ini=$('cgmNaoInicio').value;
       const fim=$('cgmNaoFim').value;
       const observacao=$('cgmNaoObs').value.trim();
@@ -1350,13 +1351,14 @@
       if(!motivos.some(m=>Number(m.id)===motivo))
         throw Error('Selecione um motivo oficial.');
 
-      if(!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999)
-        throw Error('Informe o código da equipe.');
+      if(equipe!==null&&
+         (!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999))
+        throw Error('Código da equipe inválido.');
 
-      if(!ini||!fim||!Number.isFinite(Date.parse(ini))||
-         !Number.isFinite(Date.parse(fim))||
-         Date.parse(fim)<Date.parse(ini))
-        throw Error('Informe datas e horários válidos.');
+      if((ini&&!Number.isFinite(Date.parse(ini)))||
+         (fim&&!Number.isFinite(Date.parse(fim)))||
+         (ini&&fim&&Date.parse(fim)<Date.parse(ini)))
+        throw Error('Datas ou horários inválidos.');
 
       if(!observacao||observacao.length>1000)
         throw Error('Informe a justificativa.');
@@ -1366,8 +1368,8 @@
         modalidade:'LOTE_NAO_EXECUCAO',
         motivo_nao_execucao_id:motivo,
         equipe,
-        inicio:new Date(ini).toISOString(),
-        fim:new Date(fim).toISOString(),
+        inicio:ini?new Date(ini).toISOString():null,
+        fim:fim?new Date(fim).toISOString():null,
         observacao
       };
     }

@@ -1501,16 +1501,34 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
   }
  }
  if(p.motivo!=='NAO_EXECUCAO')return res.status(400).json({error:'Somente NÃ£o ExecuÃ§Ã£o estÃ¡ validado para envio. Duplicidade ainda nÃ£o habilitada.'});
- const equipe=Number(p.equipe),inicio=String(p.inicio||''),fim=String(p.fim||''),observacao=String(p.observacao||'').trim();
- if(!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999)return res.status(400).json({error:'Equipe invÃ¡lida'});
- if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(inicio)||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(fim)||!Number.isFinite(Date.parse(inicio))||!Number.isFinite(Date.parse(fim))||Date.parse(fim)<Date.parse(inicio))return res.status(400).json({error:'Datas de inÃ­cio e fim invÃ¡lidas'});
+ const loteSemAnexo=p.modalidade==='LOTE_NAO_EXECUCAO';
+
+ const equipe=loteSemAnexo&&
+  (p.equipe==null||p.equipe==='')?null:Number(p.equipe);
+
+ const inicio=loteSemAnexo&&!p.inicio?null:String(p.inicio||'');
+ const fim=loteSemAnexo&&!p.fim?null:String(p.fim||'');
+ const observacao=String(p.observacao||'').trim();
+
+ const dataValida=v=>
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v)&&
+  Number.isFinite(Date.parse(v));
+
+ if((!loteSemAnexo||equipe!==null)&&
+    (!Number.isSafeInteger(equipe)||equipe<1||equipe>99999999))
+  return res.status(400).json({error:'Equipe invalida'});
+
+ if(((!loteSemAnexo||inicio!==null)&&!dataValida(inicio))||
+    ((!loteSemAnexo||fim!==null)&&!dataValida(fim))||
+    (inicio&&fim&&Date.parse(fim)<Date.parse(inicio)))
+  return res.status(400).json({error:'Datas invalidas'});
+
  if(!observacao||observacao.length>1000)return res.status(400).json({error:'ObservaÃ§Ã£o obrigatÃ³ria (atÃ© 1000 caracteres)'});
  const motivoId=Number(p.motivo_nao_execucao_id);
  if(!Number.isSafeInteger(motivoId)||motivoId<1)
   return res.status(400).json({error:'Motivo oficial obrigatorio'});
 
  // CGM_NAO_EXECUCAO_LOTE_V1
- const loteSemAnexo=p.modalidade==='LOTE_NAO_EXECUCAO';
 
  if(loteSemAnexo &&
     process.env.SISCOM_REJEICAO_LOTE_SEM_ANEXO_ENABLED!=='true')
@@ -1629,7 +1647,8 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
   });
  }
  }
- const payload={numero_ss:numero,motivo:'NAO_EXECUCAO',motivo_nao_execucao_id:motivoId,equipe,inicio,fim,observacao};
+ const payload={numero_ss:numero,motivo:'NAO_EXECUCAO',motivo_nao_execucao_id:motivoId,equipe,inicio,fim,observacao,
+ ...(loteSemAnexo?{modalidade:'LOTE_NAO_EXECUCAO'}:{})};
  try{res.status(202).json(await siscomCreateJob('rejeitar_ss_real',signedTask('rejeitar_ss_real',payload,user.sid)));}
  catch(e){console.error('Fila de rejeiÃ§Ã£o:',e.message);res.status(409).json({error:'RejeiÃ§Ã£o nÃ£o iniciada ou jÃ¡ registrada para esta SS. Verifique o histÃ³rico; nÃ£o reenvie sem conferir.'});}
 });
