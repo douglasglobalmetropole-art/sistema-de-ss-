@@ -2555,7 +2555,7 @@ load();
   }
  }
  function renderEquipes(){
-  const q=$('sbEquipeBusca').value.trim(),chosen=$('sbEquipes').value;
+  const q=$('sbEquipeBusca').value.trim();
   options('sbEquipes',equipes.filter(e=>
     (String(e.cdEquipe)+" "+String(e.nomeEquipe||""))
       .normalize("NFD")
@@ -2565,8 +2565,21 @@ load();
         .replace(/[\u0300-\u036f]/g,"")
         .toLowerCase())
   ),'Selecione a equipe',e=>e.cdEquipe,e=>String(e.cdEquipe)+(e.nomeEquipe?" — "+e.nomeEquipe:""));
-  if(equipes.some(e=>String(e.cdEquipe)===q))$('sbEquipes').value=q;
-  else if([...$('sbEquipes').options].some(o=>o.value===chosen))$('sbEquipes').value=chosen;
+  // CGM_EQUIPE_VALIDACAO_V2
+  const equipeExata=equipes.find(
+    e=>String(e.cdEquipe)===q
+  );
+
+  $('sbEquipes').value=equipeExata?q:'';
+
+  if(equipeExata){
+    sbResumoSet('sbResumoEquipe',
+      equipeExata.cdEquipe+
+      (equipeExata.nomeEquipe?' — '+equipeExata.nomeEquipe:'')
+    );
+  }else{
+    sbResumoSet('sbResumoEquipe','Equipe não selecionada');
+  }
  }
  async function loadEquipes(executor,g){
   const rows=await catalogoRapido('equipes',executor,async()=>
@@ -3126,6 +3139,9 @@ load();
   if(baixaBloqueada)return status('Baixa bloqueada: histórico oficial não validado ou SS encerrada.');
   const code=$('sbEquipes').value,micro=$('sbMicro').value,desc=$('sbDescricao').value.trim();
   if(!code||!equipes.some(x=>String(x.cdEquipe)===code))return status('Selecione uma equipe validada pelo GET.');
+
+  if($('sbEquipeBusca').value.trim()!==code)
+    return status('Equipe digitada diferente da selecionada. Confira antes de enviar.');
   if(!micro||!micros.some(x=>String(x.cdServico)===micro))return status('Selecione um serviço executado validado pelo GET.');
   if(!desc)return status('Preencha a descrição da execução.');
   const m=micros.find(x=>String(x.cdServico)===micro);
@@ -3135,7 +3151,7 @@ load();
   status('Prévia validada: SS '+numero+' | Equipe '+code+' | Macro '+$('sbMacro').value+
    ' | Serviço '+micro+' | Causa '+($('sbCausa').value||'não exigida')+
    ' | Início '+$('sbInicio').value+' | Fim '+$('sbFim').value+' | Última SS '+$('sbUltima').value+'.');
-  if(!window.confirm('ATENÇÃO: confirmar a baixa definitiva da SS '+numero+' no SISCOM? A janela permanecerá aberta após a operação. Não é permitido repetir a baixa.'))return;
+  if(!window.confirm('ATENÇÃO: confirmar a baixa definitiva da SS '+numero+' no SISCOM com a equipe '+code+'? A janela permanecerá aberta após a operação. Não é permitido repetir a baixa.'))return;
   baixaEmAndamento=true;atualizarBotoesFluxo();
   alterarEtapa('Baixando no SISCOM','Enviando baixa oficial da SS '+numero+'. Não feche ou reenvie.','running');
   status('Enviando baixa real. Não feche nem reenvie...');
