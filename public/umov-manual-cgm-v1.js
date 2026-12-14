@@ -99,6 +99,7 @@
       informar('uMov recebeu '+enviados.length+' solicitacao(oes). Atualizando lista e conferindo sincronizacao...','info');
     }
     let confirmados=ja.map(x=>({ss:x.ss,tarefa:x.tarefa,status_integracao:status}));
+    window.cgmStatusConfirmado?.(confirmados,status);
     let erroConsulta='';
     if(enviados.length){
       let faltantes=enviados.slice();
@@ -109,6 +110,7 @@
             status,itens:faltantes.map(x=>({ss:x.ss,tarefa:x.tarefa}))
           });
           const lidos=(retorno.resultados||[]).filter(x=>x.confirmado);
+          window.cgmStatusConfirmado?.(lidos,status);
           const mapa=new Map(confirmados.map(x=>[String(x.tarefa),x]));
           lidos.forEach(x=>mapa.set(String(x.tarefa),x));
           confirmados=[...mapa.values()];
@@ -119,16 +121,12 @@
     }
     const porId=new Map(confirmados.map(x=>[String(x.tarefa),x]));
     const pendentes=enviados.filter(x=>!porId.has(String(x.tarefa)));
+    // A interface ja foi atualizada progressivamente.
+    // Reconciliacao complementar sem bloquear o operador.
     if(confirmados.length){
-      try{
-        if(typeof raw!=='undefined'&&Array.isArray(raw)){
-          raw.forEach(x=>{const item=porId.get(String(x.tarefa));if(item)x.status_integracao=item.status_integracao||status;});
-        }
-        if(typeof apply==='function')apply();
-      }catch(e){console.warn('[CGM UMOV] Atualizar tabela:',e.message);}
+      Promise.resolve().then(()=>atualizarLista())
+        .catch(e=>console.warn('[CGM STATUS]',e.message));
     }
-    // Segunda leitura: registros que sincronizaram saem da aba Notas para Baixar.
-    await atualizarLista();
     const resumo='uMov '+status+': '+confirmados.length+' confirmada(s), '+pendentes.length+
       ' aguardando sincronizacao, '+falhas.length+' falha(s).'+
       (falhas.length?' Falhas: '+falhas.slice(0,3).map(x=>x.ss+': '+(x.error||'erro')).join(' | '):'')+

@@ -624,7 +624,19 @@
     }
   }
 
-  function atualizar() {
+  let quadroPendente=false;
+
+  function atualizar(){
+    if(quadroPendente)return;
+    quadroPendente=true;
+
+    requestAnimationFrame(()=>{
+      quadroPendente=false;
+      atualizarAgora();
+    });
+  }
+
+  function atualizarAgora() {
     const ativo = typeof currentScreen !== 'undefined' && currentScreen === 'recepcao';
 
     let header = document.getElementById('dupIndicatorHeader');
@@ -648,6 +660,14 @@
     const registros = typeof view !== 'undefined' && Array.isArray(view)
       ? view.slice(0, Number(page) || 25) : [];
 
+    if(!header || !header.parentElement)return;
+
+    const cabecalhos=Array.from(header.parentElement.cells)
+      .filter(c=>!c.hidden && getComputedStyle(c).display!=='none');
+
+    const posicao=cabecalhos.indexOf(header);
+    if(posicao<0)return;
+
     linhas.forEach((tr,i) => {
       const x = registros[i];
       if (!x) return;
@@ -659,13 +679,6 @@
       }
 
       // CGM_INDICADOR_POSICAO_DINAMICA_V4
-      const cabecalhos=Array.from(header.parentElement.cells)
-        .filter(c=>!c.hidden && getComputedStyle(c).display!=='none');
-
-      const posicao=cabecalhos.indexOf(header);
-
-      if(posicao<0)return;
-
       const outras=Array.from(tr.cells).filter(c=>c!==td);
       const referencia=outras[posicao]||null;
 
@@ -714,6 +727,17 @@
         }
       }
 
+      const anterior=td.__cgmIndicador;
+
+      if(anterior &&
+         anterior.ss===ss &&
+         anterior.dado===dado &&
+         td.firstElementChild){
+        if(!dado)consultar(ss);
+        return;
+      }
+
+      td.__cgmIndicador={ss,dado};
       td.innerHTML = '';
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -790,7 +814,7 @@
 
   const tbody = document.getElementById('rows');
   if (tbody) {
-    new MutationObserver(() => setTimeout(atualizar,100))
+    new MutationObserver(atualizar)
       .observe(tbody,{childList:true});
   }
 

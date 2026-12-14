@@ -10,9 +10,13 @@ function readPage(name){if(!pageTemplates.has(name))pageTemplates.set(name,fs.re
 const {AsyncLocalStorage}=require('node:async_hooks');
 const loteContext=new AsyncLocalStorage();
 const emLote1=()=>loteContext.getStore()?.lote1===true;
-const LOTE1_CIDADES=['VITORIA','SERRA','FUNDAO','ARACRUZ'];
+const LOTE1_CIDADES=['VITORIA','SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'];
 const normalizarCidade=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 const app=express(),PORT=Number(process.env.PORT||3000);
+// CGM_AUDITORIA_SITE_V1
+const cgmUmovAudit=require('./umov-auditoria-site-v1');
+app.use(cgmUmovAudit.middleware);
+
 app.use(require('compression')({threshold:1024,level:4}));
 // Em ambientes serverless (Vercel), a mesma instÃ¢ncia pode atender vÃ¡rias
 // requisiÃ§Ãµes. Um pool curto evita abrir conexÃµes demais no PostgreSQL.
@@ -57,10 +61,49 @@ const DIVISOES_SS = {
  ODCV: { cidades: ['CARIACICA','VIANA'], lote1:false },
  ODLS: { cidades: ['ANCHIETA','PIUMA','GUARAPARI'], lote1:false },
  ODVT: { cidades: ['VITORIA'], lote1:true },
- ODLN: { cidades: ['SERRA','FUNDAO','ARACRUZ'], lote1:true }
+ ODLN: { cidades: ['SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'], lote1:true }
 };
 
 app.use(express.json({limit:'100kb'}));
+
+// CGM_LOGIN_OBRIGATORIO_V1
+app.use((req,res,next)=>{
+    const rota=req.path.replace(
+        /^\/(odvv|odcv|odls|odvt|odln)(?=\/)/i,''
+    );
+
+    if(!/^\/api(?:\/|$)/i.test(rota))
+        return next();
+
+    const publicas=new Set([
+        'GET /api/siscom-individual/me',
+        'POST /api/siscom-individual/login',
+        'GET /api/siscom-individual/login-status',
+        'POST /api/siscom-individual/logout',
+        'GET /api/auth/me',
+        'GET /api/auth/login',
+        'GET /api/auth/callback',
+        'POST /api/auth/logout'
+    ]);
+
+    if(publicas.has(req.method+' '+rota))
+        return next();
+
+    if(!siscomIndividual(req)){
+        res.set('Cache-Control','no-store');
+        return res.status(401).json({
+            ok:false,
+            code:'SISCOM_LOGIN_REQUIRED',
+            error:'Entre com seu usuario SISCOM.'
+        });
+    }
+
+    return next();
+});
+
+require('./asfalto-rotas.cjs').install(app,{rest:gatewayRest,authorized:gatewayAuthorized,individual:siscomIndividual,publicDir:path.join(__dirname,'public')});
+
+
 app.use((req,res,next)=>{
  const pathname=req.url.split('?')[0];
  const match=pathname.match(/^\/(ODVV|ODCV|ODLS|ODVT|ODLN)(\/api(?:\/.*)?)?\/?$/i);
@@ -96,6 +139,8 @@ req.divisaoSS={
      'const CIDADES_CONFIGURADAS='+JSON.stringify(config.cidades)+';'
     );
 
+     const marker='<div class="tramFilters">';
+     if(html.includes(marker)) html=html.replace(marker,'<a class="btn" href="/'+codigo.toLowerCase()+'/asfalto" style="text-decoration:none">ASFALTO</a>'+marker);
     html=html.replaceAll('/api/','/'+codigo+'/api/');
     // CGM: relatorios globais, sem prefixo de divisao.
     html=html.replaceAll(
@@ -133,6 +178,7 @@ req.divisaoSS={
 
   // Somente consultas que podem ser isoladas com seguranca.
   const consultas=new Set([
+   '/api/localizar-ss-rapida',
     '/api/siscom-worker/status',
    '/api/gis/localizar-ss',
    '/api/recepcao',
@@ -855,7 +901,7 @@ function ready(){return OIDC_ENABLED&&OIDC_CLIENT&&OIDC_BASE.startsWith('https:/
 async function metadata(){const r=await fetch(OIDC_ISSUER+'/.well-known/openid-configuration',{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('NÃ£o foi possÃ­vel consultar configuraÃ§Ã£o OIDC');const m=await r.json();if(m.issuer!==OIDC_ISSUER)throw Error('Emissor OIDC inesperado');return m}
 app.get('/api/auth/config',(req,res)=>res.json({enabled:OIDC_ENABLED,ready:!!ready(),provider:'uMov (Keycloak)',message:OIDC_ENABLED&&!ready()?'ConfiguraÃ§Ã£o OIDC incompleta':''}));
 app.get('/api/auth/login',async(req,res)=>{if(!ready())return res.status(503).send('SSO nÃ£o configurado: verifique as variÃ¡veis de ambiente.');try{const m=await metadata();const state=b64(crypto.randomBytes(24)),nonce=b64(crypto.randomBytes(24)),verifier=b64(crypto.randomBytes(32)),challenge=b64(crypto.createHash('sha256').update(verifier).digest());cookie(res,OIDC_FLOW,signed({state,nonce,verifier,exp:Date.now()+300000}),300);const u=new URL(m.authorization_endpoint);for(const [k,v] of Object.entries({client_id:OIDC_CLIENT,response_type:'code',redirect_uri:OIDC_BASE+'/api/auth/callback',scope:'openid profile email',state,nonce,code_challenge:challenge,code_challenge_method:'S256'}))u.searchParams.set(k,v);res.redirect(u.toString())}catch(e){res.status(502).send('Falha ao iniciar autenticaÃ§Ã£o: '+e.message)}});
-app.get('/api/auth/callback',async(req,res)=>{cookie(res,OIDC_FLOW,'',0);if(!ready())return res.status(503).send('SSO indisponÃ­vel');const flow=verified(cookies(req)[OIDC_FLOW]);if(!flow||!req.query.code||req.query.state!==flow.state)return res.status(400).send('SessÃ£o de login invÃ¡lida ou expirada.');try{const m=await metadata();const body=new URLSearchParams({grant_type:'authorization_code',client_id:OIDC_CLIENT,code:String(req.query.code),redirect_uri:OIDC_BASE+'/api/auth/callback',code_verifier:flow.verifier});if(process.env.UMOV_OIDC_CLIENT_SECRET)body.set('client_secret',process.env.UMOV_OIDC_CLIENT_SECRET);const tr=await fetch(m.token_endpoint,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body,signal:AbortSignal.timeout(8000)});if(!tr.ok)throw Error('Troca do cÃ³digo rejeitada ('+tr.status+'). Verifique cliente e URL de retorno.');const tokens=await tr.json();if(!tokens.id_token)throw Error('ID token nÃ£o recebido');const parts=tokens.id_token.split('.');if(parts.length!==3)throw Error('ID token invÃ¡lido');const hdr=JSON.parse(Buffer.from(parts[0],'base64url')),claims=JSON.parse(Buffer.from(parts[1],'base64url'));const jwks=await fetch(m.jwks_uri,{signal:AbortSignal.timeout(6000)}).then(r=>r.json());const jwk=jwks.keys.find(k=>k.kid===hdr.kid&&k.kty==='RSA');if(hdr.alg!=='RS256'||!jwk)throw Error('Algoritmo ou chave de assinatura nÃ£o aceitos');const key=crypto.createPublicKey({key:jwk,format:'jwk'});if(!crypto.verify('RSA-SHA256',Buffer.from(parts[0]+'.'+parts[1]),key,Buffer.from(parts[2],'base64url')))throw Error('Assinatura invÃ¡lida');const now=Math.floor(Date.now()/1000);if(claims.iss!==OIDC_ISSUER||!(claims.aud===OIDC_CLIENT||(Array.isArray(claims.aud)&&claims.aud.includes(OIDC_CLIENT)))||claims.exp<=now||claims.iat>now+60||claims.nonce!==flow.nonce)throw Error('Claims OIDC invÃ¡lidas');cookie(res,OIDC_COOKIE,signed({sub:claims.sub,name:claims.preferred_username||claims.name||claims.sub,exp:Date.now()+Math.min(3600000,(claims.exp-now)*1000)}),3600);res.redirect('/')}catch(e){res.status(401).send('NÃ£o foi possÃ­vel concluir o login: '+e.message)}});
+app.get('/api/auth/callback',async(req,res)=>{cookie(res,OIDC_FLOW,'',0);if(!ready())return res.status(503).send('SSO indisponÃ­vel');const flow=verified(cookies(req)[OIDC_FLOW]);if(!flow||!req.query.code||req.query.state!==flow.state)return res.status(400).send('SessÃ£o de login invÃ¡lida ou expirada.');try{const m=await metadata();const body=new URLSearchParams({grant_type:'authorization_code',client_id:OIDC_CLIENT,code:String(req.query.code),redirect_uri:OIDC_BASE+'/api/auth/callback',code_verifier:flow.verifier});if(process.env.UMOV_OIDC_CLIENT_SECRET)body.set('client_secret',process.env.UMOV_OIDC_CLIENT_SECRET);const tr=await fetch(m.token_endpoint,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body,signal:AbortSignal.timeout(8000)});if(!tr.ok)throw Error('Troca do cÃ³digo rejeitada ('+tr.status+'). Verifique cliente e URL de retorno.');const tokens=await tr.json();if(!tokens.id_token)throw Error('ID token nÃ£o recebido');const parts=tokens.id_token.split('.');if(parts.length!==3)throw Error('ID token invÃ¡lido');const hdr=JSON.parse(Buffer.from(parts[0],'base64url')),claims=JSON.parse(Buffer.from(parts[1],'base64url'));const jwks=await fetch(m.jwks_uri,{signal:AbortSignal.timeout(6000)}).then(r=>r.json());const jwk=jwks.keys.find(k=>k.kid===hdr.kid&&k.kty==='RSA');if(hdr.alg!=='RS256'||!jwk)throw Error('Algoritmo ou chave de assinatura nÃ£o aceitos');const key=crypto.createPublicKey({key:jwk,format:'jwk'});if(!crypto.verify('RSA-SHA256',Buffer.from(parts[0]+'.'+parts[1]),key,Buffer.from(parts[2],'base64url')))throw Error('Assinatura invÃ¡lida');const now=Math.floor(Date.now()/1000);if(claims.iss!==OIDC_ISSUER||!(claims.aud===OIDC_CLIENT||(Array.isArray(claims.aud)&&claims.aud.includes(OIDC_CLIENT)))||claims.exp<=now||claims.iat>now+60||claims.nonce!==flow.nonce)throw Error('Claims OIDC invÃ¡lidas');cookie(res,OIDC_COOKIE,signed({sub:claims.sub,name:claims.preferred_username||claims.name||claims.sub,login:claims.preferred_username||null,exp:Date.now()+Math.min(3600000,(claims.exp-now)*1000)}),3600);res.redirect('/')}catch(e){res.status(401).send('NÃ£o foi possÃ­vel concluir o login: '+e.message)}});
 app.get('/api/auth/me',(req,res)=>{const x=OIDC_ENABLED?verified(cookies(req)[OIDC_COOKIE]):null;res.json({enabled:OIDC_ENABLED,authenticated:!!x,user:x?{id:x.sub,name:x.name}:null,permissionsVerified:false})});
 app.post('/api/auth/logout',(req,res)=>{cookie(res,OIDC_COOKIE,'',0);res.json({ok:true})});
 
@@ -1690,13 +1736,14 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
   }
  }
 
- if(!loteSemAnexo){
+ if(!loteSemAnexo && p.anexo_job_id!=null && p.anexo_job_id!==''){
  // CGM_REJEICAO_ANEXOS_V3
+ // CGM_REJEICAO_ANEXO_OPCIONAL_V1
  const anexoId=String(p.anexo_job_id||'').trim();
 
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(anexoId))
   return res.status(409).json({
-   error:'Anexe e confirme o relatório antes de rejeitar.'
+   error:'Identificador do relatório informado é inválido.'
   });
 
  try{
@@ -1711,6 +1758,7 @@ app.post('/api/siscom-gateway/rejeicao-confirmar',async(req,res)=>{
 
   if(!a ||
      a.operation!=='anexar_relatorio_ss' ||
+     a.payload?.tipo_relatorio==='GLOBAL' ||
      a.status!=='concluido' ||
      a.payload?.numero_ss!==numero ||
      a.payload?.__siscom_identity?.sid!==user.sid ||
@@ -1784,7 +1832,14 @@ app.post('/api/siscom-gateway/sincronizar-rejeicao',async(req,res)=>{
   const q=await pool.query({text:`SELECT t.tsk_id FROM u45468.task t JOIN u45468.local l ON l.loc_id=t.loc_id WHERE l.loc_integrationid=$1 ORDER BY t.tsk_id DESC LIMIT 25`,values:[numero],query_timeout:7000});
   if(!q.rows.length)return res.status(404).json({ok:false,error:'RejeiÃ§Ã£o SISCOM confirmada, mas SS nÃ£o encontrada no uMov'});
   const valor=xmlEscape(identificadorSituacao('Rejeitada')),resultados=[];
-  for(const row of q.rows){try{await postUmovXml('schedule',row.tsk_id,`<schedule><customFields><situacao><alternativeIdentifier>${valor}</alternativeIdentifier></situacao></customFields></schedule>`);resultados.push({tarefa:row.tsk_id,ok:true})}catch(e){resultados.push({tarefa:row.tsk_id,ok:false,error:String(e.message).slice(0,180)})}}
+  for(const row of q.rows){try{await postUmovXml('schedule',row.tsk_id,`<schedule><customFields><situacao><alternativeIdentifier>${valor}</alternativeIdentifier></situacao></customFields></schedule>`);resultados.push({
+ tarefa:row.tsk_id,
+ ok:true,
+ ...await cgmSolicitarCancelamentoV4(
+  req,{tarefa:row.tsk_id,ss:numero},
+  'REJEICAO_SISCOM'
+ )
+})}catch(e){resultados.push({tarefa:row.tsk_id,ok:false,error:String(e.message).slice(0,180)})}}
   if(resultados.some(x=>x.ok))for(const k of [...cache.keys()])if(k.startsWith('ss:'))cache.delete(k);
   const falhas=resultados.filter(x=>!x.ok);
   res.status(falhas.length?502:200).json({ok:!falhas.length,numero_ss:numero,resultados,error:falhas.length?'SISCOM confirmou; sincronizaÃ§Ã£o uMov incompleta':null});
@@ -2993,6 +3048,95 @@ app.get('/api/recepcao-total-baixar',async(req,res)=>{
   return res.status(503).json({ok:false,total:null,error:'Contagem exata temporariamente indisponivel.'});}
 });
 
+
+// CGM_HOME_PAGINA_PROTEGIDA
+app.get('/home-stitch-original',(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+
+    if(!siscomIndividual(req))
+        return res.status(401).send('Login SISCOM obrigatorio');
+
+    return res.sendFile(
+        path.join(__dirname,'public','home-stitch-original.html')
+    );
+});
+
+
+// CGM_HOME_CACHE_ODVV
+app.get('/api/home-cache-odvv',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+
+    if(!siscomIndividual(req))
+        return res.status(401).json({
+            error:'Login SISCOM obrigatorio'
+        });
+
+    const divisoes={
+        odvv:'O-DVV',
+        odcv:'O-DCV',
+        odls:'O-DLS', odln:'O-DLN', odvt:'O-DVT'
+    };
+
+    const slug=String(req.query.divisao||'')
+        .toLowerCase().replace(/-/g,'');
+
+    if(!Object.hasOwn(divisoes,slug))
+        return res.status(403).json({
+            error:'Divisao nao autorizada'
+        });
+
+    if(req.divisaoSS &&
+       String(req.divisaoSS.codigo||'')
+       .toLowerCase().replace(/-/g,'')!==slug)
+        return res.status(403).json({
+            error:'Divisao divergente'
+        });
+
+    try{
+        const url=String(
+            process.env.CGM_GATEWAY_URL||''
+        ).replace(/\/$/,'');
+
+        const secret=String(
+            process.env.CGM_GATEWAY_SECRET||''
+        );
+
+        if(!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)$/i.test(url) ||
+           !/^[a-f0-9]{64}$/.test(secret))
+            throw Error('Gateway nao configurado');
+
+        const resposta=await fetch(
+            url+'/v1/home-cache/'+slug,
+            {
+                headers:{
+                    Authorization:'Bearer '+secret,
+                    'ngrok-skip-browser-warning':'true'
+                },
+                redirect:'error',
+                signal:AbortSignal.timeout(5000)
+            }
+        );
+
+        if(!resposta.ok)
+            return res.status(502).json({
+                error:'Gateway HTTP '+resposta.status
+            });
+
+        const data=await resposta.json();
+
+        if(data.divisao!==divisoes[slug])
+            throw Error('Cache divergente');
+
+        return res.json(data);
+
+    }catch(e){
+        return res.status(503).json({
+            error:'Cache Linux indisponivel'
+        });
+    }
+});
+
+
 app.get('/api/recepcao',async(req,res)=>{try{
  const inicio=String(req.query.tela||'')==='baixar'?(req.query.inicio||''):(req.query.inicio||'2026-10-01'),fim=String(req.query.tela||'')==='baixar'?(req.query.fim||''):(req.query.fim||'2026-10-05'),limit=Math.min(Math.max(+req.query.limit||25,1),100),offset=Math.max(+req.query.offset||0,0),equipeBusca=String(req.query.equipe||'').trim(),macroBusca=String(req.query.macro||'').split('\u001f').map(x=>x.trim()).filter(Boolean),cidadeBusca=String(req.query.municipios||req.query.cidade||'').split('\u001f').map(x=>x.trim().toUpperCase()).filter(Boolean),consultaLimit=limit+1,telas=new Set(['campo','baixar','encerradas','tramitacao']),tela=telas.has(String(req.query.tela||''))?String(req.query.tela):'recepcao',key=`ss:${emLote1()?'lote1':'lote2'}:${req.divisaoSS?.codigo||'geral'}:${tela}:${inicio}:${fim}:${limit}:${offset}:${equipeBusca.toLowerCase()}:${macroBusca.join('|')}:${cidadeBusca.join('|')}`,hit=req.query._refresh?null:getCache(key,180000);if(hit){res.set('X-Cache','HIT');return res.json(hit)}const started=Date.now();
  const condicoes={campo:"LOWER(TRIM(COALESCE(d.tsk_situation,'')))='em campo'",baixar:"LOWER(TRIM(COALESCE(d.tsk_situation,'')))='retornada de campo' AND NULLIF(TRIM(COALESCE(d.e_situacao,'')),'') IS NULL AND d.tsk_lastexecutiondatehour IS NOT NULL",encerradas:"NULLIF(TRIM(COALESCE(d.e_situacao,'')),'') IS NOT NULL",tramitacao:"LOWER(TRIM(COALESCE(d.e_situacao,''))) LIKE 'baixad%'"};
@@ -3148,6 +3292,34 @@ app.post('/api/enviar-equipe',async(req,res)=>{
   // Sem consulta SQL bloqueante: a API uMov valida o agente na gravaÃ§Ã£o.
   // Envia ate 5 SS simultaneamente. Nao faz consulta SQL por SS apos o POST:
   // a confirmacao de situacao ocorre na sincronizacao normal do uMov.
+  // CGM_PROTECAO_DESPACHO_RETROCESSO_V5
+
+  let protecao;
+
+  try{
+
+   protecao=await cgmGatewayRetrocessoV5(req,{
+    acao:'validar_despacho',
+    tarefas:tarefas.map(String)
+   });
+
+  }catch(e){
+
+   return res.status(503).json({
+    ok:false,
+    error:'Nao foi possivel validar a liberacao para campo. Nenhuma SS foi enviada.'
+   });
+  }
+
+  if(protecao.permitido!==true){
+
+   return res.status(409).json({
+    ok:false,
+    error:'Existem SS recuperadas aguardando regularizacao no SISCOM.',
+    bloqueadas:protecao.bloqueadas||[]
+   });
+  }
+
   const resultados=[];
   const situacaoXml=situacaoId?`<situation><id>${xmlEscape(situacaoId)}</id></situation>`:'';
   for(let i=0;i<tarefas.length;i+=5){
@@ -3172,13 +3344,141 @@ const xmlEscape=value=>String(value).replace(/[<>&'\"]/g,char=>({'<':'&lt;','>':
 // campo de lista "situacao". O rÃ³tulo mostrado no painel pode ser diferente.
 const hostRelatorioUmov=()=>emLote1()?String(process.env.UMOV_REPORT_HOST_LOTE1||'').trim().toLowerCase():'consglobalmetropole.umov.me';
 const identificadorSituacao=status=>String(process.env[`UMOV_STATUS_${status.toUpperCase()}`]||(status==='Baixada'?'Baixada no Siscom':status)).trim();
+
+
+// CGM_CANCELAMENTO_SITE_V4
+async function cgmEnfileirarCancelamentoV4(req,item,origem){
+ const identidade=cgmAuditIdentidade(req);
+
+ const divisao=String(
+  req.divisaoSS?.codigo||
+  loteContext.getStore()?.divisao||''
+ ).toUpperCase();
+
+ const ambiente=emLote1()?'LOTE1':'GLOBAL';
+
+ const url=String(process.env.CGM_GATEWAY_URL||'');
+ const secret=String(process.env.CGM_GATEWAY_SECRET||'');
+
+ if(!identidade.login)
+  throw Error('Identidade individual obrigatoria');
+
+ if(!['ODVV','ODCV','ODLS','ODVT','ODLN'].includes(divisao))
+  throw Error('Divisao obrigatoria para cancelamento');
+
+ if(!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url)||
+    !/^[a-f0-9]{64}$/.test(secret))
+  throw Error('Gateway de cancelamento indisponivel');
+
+ const resposta=await fetch(
+  url.replace(/\/$/,'')+'/v1/umov-cancelamento-v4',
+  {
+   method:'POST',
+   headers:{
+    Authorization:'Bearer '+secret,
+    'Content-Type':'application/json',
+    'ngrok-skip-browser-warning':'true'
+   },
+   redirect:'error',
+   signal:AbortSignal.timeout(6000),
+   body:JSON.stringify({
+    ambiente,
+    divisao,
+    tarefa:String(item.tarefa),
+    ss:String(item.ss),
+    login:identidade.login,
+    nome:identidade.nome||'',
+    origem
+   })
+  }
+ );
+
+ if(!resposta.ok)
+  throw Error('Fila cancelamento HTTP '+resposta.status);
+
+ const r=await resposta.json();
+
+ if(!r.ok)
+  throw Error('Cancelamento nao registrado');
+
+ return r;
+}
+
+async function cgmSolicitarCancelamentoV4(req,item,origem){
+ try{
+  const r=await cgmEnfileirarCancelamentoV4(
+   req,item,origem
+  );
+
+  return {
+   cancelamento_registrado:true,
+   cancelamento_status:r.status
+  };
+
+ }catch(e){
+  console.error(
+   '[CGM_CANCELAMENTO_V4]',
+   String(item.tarefa),
+   e.message
+  );
+
+  return {
+   cancelamento_registrado:false,
+   cancelamento_status:'FALHA_FILA'
+  };
+ }
+}
+
+function cgmAuditIdentidade(req){
+ if(!req)return {};
+ const s=siscomIndividual(req);
+ if(s?.login)return {login:String(s.login),nome:String(s.name||'')};
+ // OIDC only if the signed cookie really supplies an individual login/email.
+ const o=ready()?verified(cookies(req)[OIDC_COOKIE]):null;
+ return o&&(o.login||o.preferred_username||o.email)?{login:String(o.login||o.preferred_username||o.email),nome:String(o.name||'')}:{};
+}
+
+async function cgmAuditSnapshot(tarefa){
+ const r=await pool.query({
+    text:`SELECT
+        l.loc_integrationid AS ss,
+        t.age_id::text AS equipe,
+        t.tsk_situation AS situacao_campo,
+        CASE WHEN d.tsk_id IS NULL THEN NULL
+             ELSE COALESCE(
+                 TRIM(d.e_situacao::text),''
+             )
+        END AS situacao
+        FROM u45468.task t
+        JOIN u45468.local l
+            ON l.loc_id=t.loc_id
+        LEFT JOIN u45468.dbout_task d
+            ON d.tsk_id=t.tsk_id
+        WHERE t.tsk_id=$1
+        LIMIT 1`,
+    values:[tarefa],
+    query_timeout:3000
+ });
+
+ const x=r.rows[0];
+
+ return x?{
+    ss:x.ss,
+    anterior:{
+        equipe:x.equipe,
+        situacao_campo:x.situacao_campo,
+        situacao:x.situacao
+    }
+ }:null;
+}
+
 async function postUmovXml(resource,id,xml){
  const token=String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
  const base=String(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api').replace(/\/$/,'');
  if(!token)throw new Error('IntegraÃ§Ã£o uMov nÃ£o configurada. Cadastre '+(emLote1()?'UMOV_API_TOKEN_LOTE1':'UMOV_API_TOKEN')+' na Vercel.');
- const response=await fetch(`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{
+ const response=await cgmUmovAudit.chamada(fetch,`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{
   method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(xml),signal:AbortSignal.timeout(12000)
- });
+ },{resource,id,xml:xml,lote:emLote1()?'LOTE1':'PRINCIPAL',identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot});
  if(!response.ok){
   const texto=(await response.text()).replace(/\s+/g,' ').trim();
   const detalhe=texto?`: ${texto.slice(0,240)}`:'';
@@ -3191,7 +3491,7 @@ async function getUmovXml(resource,id){
  const token=String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
  const base=String(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api').replace(/\/$/,'');
  if(!token)throw new Error('IntegraÃ§Ã£o uMov nÃ£o configurada. Cadastre '+(emLote1()?'UMOV_API_TOKEN_LOTE1':'UMOV_API_TOKEN')+' na Vercel.');
- const response=await fetch(`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{signal:AbortSignal.timeout(12000)});
+ const response=await cgmUmovAudit.chamada(fetch,`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{signal:AbortSignal.timeout(12000)},{resource,id,xml:null,lote:emLote1()?'LOTE1':'PRINCIPAL',identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot});
  const xml=await response.text();
  if(!response.ok)throw new Error(`uMov respondeu ${response.status}: ${xml.replace(/\s+/g,' ').trim().slice(0,240)}`);
  return xml;
@@ -3909,7 +4209,19 @@ app.post('/api/status-umov-rejeitar',async(req,res)=>{
       try{
         await postUmovXml('schedule',tarefa,
           `<schedule><customFields><situacao><alternativeIdentifier>${valor}</alternativeIdentifier></situacao></customFields></schedule>`);
-        resultados.push({tarefa,ss:porId.get(String(tarefa)).ss,ok:true,estado:'Solicitado ao uMov'});
+        resultados.push({
+ tarefa,
+ ss:porId.get(String(tarefa)).ss,
+ ok:true,
+ estado:'Solicitado ao uMov',
+ ...await cgmSolicitarCancelamentoV4(
+  req,{
+   tarefa,
+   ss:porId.get(String(tarefa)).ss
+  },
+  'REJEICAO_DIRETA'
+ )
+});
       }catch(e){resultados.push({tarefa,ss:porId.get(String(tarefa)).ss,ok:false,error:String(e.message||e).slice(0,500)});}
     }
     const sucesso=resultados.filter(x=>x.ok).length;
@@ -4017,6 +4329,194 @@ app.post('/api/remover-equipe',async(req,res)=>{
   res.status(sucesso?200:502).json({ok:sucesso>0,sucesso,falhas:resultados.length-sucesso,resultados,error:resultados.find(x=>!x.ok)?.error});
  }catch(e){res.status(500).json({ok:false,error:e.message})}
 });
+
+// CGM_API_RETROCESSO_V5
+
+async function cgmGatewayRetrocessoV5(req,dados){
+
+ const identidade=cgmAuditIdentidade(req);
+
+ const divisao=String(
+  req.divisaoSS?.codigo||
+  loteContext.getStore()?.divisao||''
+ ).toUpperCase();
+
+ if(!identidade.login||!DIVISOES_SS[divisao])
+  throw Error('IDENTIDADE_OU_DIVISAO_INVALIDA');
+
+ const url=String(process.env.CGM_GATEWAY_URL||'');
+ const secret=String(process.env.CGM_GATEWAY_SECRET||'');
+
+ if(!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url)||
+    !/^[a-f0-9]{64}$/.test(secret))
+  throw Error('GATEWAY_INDISPONIVEL');
+
+ const r=await fetch(
+  url.replace(/\/$/,'')+'/v1/umov-retrocesso-v5',
+  {
+   method:'POST',
+   headers:{
+    Authorization:'Bearer '+secret,
+    'Content-Type':'application/json',
+    'ngrok-skip-browser-warning':'true'
+   },
+   redirect:'error',
+   signal:AbortSignal.timeout(6000),
+   body:JSON.stringify({
+    ...dados,
+    ambiente:emLote1()?'LOTE1':'GLOBAL',
+    divisao,
+    login_usuario:identidade.login
+   })
+  }
+ );
+
+ const j=await r.json();
+
+ if(!r.ok||!j.ok)
+  throw Error(j.error||'RETROCESSO_INDISPONIVEL');
+
+ return j;
+}
+
+app.post('/api/retrocesso-recepcao-v5',async(req,res)=>{
+
+ try{
+
+  const itens=req.body?.itens;
+  const motivo=String(req.body?.motivo||'').trim();
+
+  if(!Array.isArray(itens)||
+     !itens.length||
+     itens.length>25||
+     !motivo||
+     motivo.length>500)
+   return res.status(400).json({
+    ok:false,error:'SOLICITACAO_INVALIDA'
+   });
+
+  if(!req.divisaoSS)
+   return res.status(403).json({
+    ok:false,error:'DIVISAO_OBRIGATORIA'
+   });
+
+  const ids=itens.map(x=>Number(x.tarefa));
+
+  if(ids.some(x=>!Number.isSafeInteger(x)||x<=0)||
+     new Set(ids).size!==ids.length)
+   return res.status(400).json({
+    ok:false,error:'TAREFAS_INVALIDAS'
+   });
+
+  const q=await pool.query({
+   text:`SELECT t.tsk_id,
+                l.loc_integrationid AS ss,
+                l.loc_city AS cidade
+         FROM u45468.task t
+         JOIN u45468.local l
+          ON l.loc_id=t.loc_id
+         WHERE t.tsk_id=ANY($1::bigint[])`,
+   values:[ids],
+   query_timeout:7000
+  });
+
+  const permitidas=new Set(
+   req.divisaoSS.cidades.map(normalizarCidade)
+  );
+
+  const encontrados=new Map(
+   q.rows.map(x=>[String(x.tsk_id),x])
+  );
+
+  if(q.rows.length!==ids.length||
+     itens.some(x=>{
+      const r=encontrados.get(String(x.tarefa));
+      return !r||
+       String(r.ss).trim()!==String(x.ss).trim()||
+       !permitidas.has(normalizarCidade(r.cidade));
+     }))
+   return res.status(403).json({
+    ok:false,
+    error:'SS ou tarefa fora da divisao autorizada'
+   });
+
+  const resultados=[];
+
+  for(const item of itens){
+
+   try{
+
+    const r=await cgmGatewayRetrocessoV5(req,{
+     tarefa_umov:String(item.tarefa||''),
+     ss:String(item.ss||''),
+     motivo
+    });
+
+    resultados.push({
+     ...r,
+     tarefa:String(item.tarefa),
+     ss:item.ss
+    });
+
+   }catch(e){
+
+    resultados.push({
+     ok:false,
+     tarefa:String(item.tarefa),
+     ss:item.ss,
+     error:e.message
+    });
+   }
+  }
+
+  return res.json({ok:true,resultados});
+
+ }catch(e){
+
+  return res.status(503).json({
+   ok:false,error:'RETROCESSO_INDISPONIVEL'
+  });
+ }
+});
+
+app.post('/api/retrocesso-recepcao-v5/status',async(req,res)=>{
+
+ try{
+
+  const ids=req.body?.ids;
+
+  if(!Array.isArray(ids)||!ids.length||ids.length>25)
+   return res.status(400).json({ok:false});
+
+  const resultados=await Promise.all(
+   ids.map(async id=>{
+
+    try{
+
+     return await cgmGatewayRetrocessoV5(req,{
+      acao:'consultar',
+      id:String(id)
+     });
+
+    }catch(e){
+
+     return {
+      id,
+      ok:false,
+      error:e.message
+     };
+    }
+   })
+  );
+
+  return res.json({ok:true,resultados});
+
+ }catch(e){
+
+  return res.status(503).json({ok:false});
+ }
+});
+
 app.post('/api/retornar-recepcao',async(req,res)=>{
  try{
   const tarefas=[...new Set((Array.isArray(req.body?.tarefas)?req.body.tarefas:[]).map(Number).filter(x=>Number.isSafeInteger(x)&&x>0))].slice(0,25);
@@ -4096,6 +4596,7 @@ app.post('/api/tags',async(req,res)=>{
 require('./umov-manual-cgm').registrar(app,{
   pool,autorizado:gatewayAuthorized,podeEscrever:gatewayCanWrite,
   origemOk:siscomSameOrigin,postUmovXml,identificadorSituacao,xmlEscape,
+  solicitarCancelamento:cgmSolicitarCancelamentoV4,
   cidadesPermitidas:req=>req.divisaoSS?.cidades||(emLote1()?LOTE1_CIDADES:null),
   normalizarCidade
 });
@@ -4115,7 +4616,7 @@ require('./busca-ss-fisica').registrar(app,{pool,hostRelatorioUmov});
 require('./gis-ss').registrar(app,{gatewayRest,gatewayAuthorized,individualJobPayload});
 // No computador local, mantenha o comportamento original: `npm start`.
 // Na Vercel, o adaptador Node importa este Express app e nÃ£o abre uma porta.
-require('./cgm-relatorio-global-v73').registrarCGMGlobal(app,{express,pool,normalizarCidade,siscomIndividual,siscomSameOrigin,gatewayCanWrite,siscomCreateJob,individualJobPayload,gatewayRest,retornoHistorico,getUmovXml,textoXml,normalizaCampo});
+require('./cgm-relatorio-global-v73').registrarCGMGlobal(app,{express,pool,normalizarCidade,siscomIndividual,siscomSameOrigin,gatewayCanWrite,siscomCreateJob,individualJobPayload,gatewayRest,retornoHistorico,getUmovXml,textoXml,normalizaCampo,individualWriteAllowed,anexoStorageUpload,anexoStorageRemove,signedTask,ANEXO_MAX_BYTES});
 if (require.main === module) {
  app.listen(PORT,async()=>{
   console.log(`RecepÃ§Ã£o: http://localhost:${PORT}`);

@@ -88,14 +88,14 @@ function statement(params, ids, countOnly=false){
  const status=valueExpr('b','tsk_id',statusParam),tags=valueExpr('b','tsk_id',tagsParam),setor=localOficial?'b.setor_oficial':valueExpr('b','loc_id',setorParam);
  if(tela==='encerradas'){
   const taskStatus=`EXISTS (SELECT 1 FROM u45468.customfieldvalue v WHERE v.cfv_registerid=t.tsk_id AND v.cfd_id=ANY(${statusParam}::bpchar[]) AND NULLIF(TRIM(v.cfv_internalvalue::text),'') IS NOT NULL)`;
-  const taskBaixada=`EXISTS (SELECT 1 FROM u45468.customfieldvalue v JOIN u45468.customentityvalue ce ON ce.cev_id::text=v.cfv_internalvalue::text JOIN u45468.customfield cf ON cf.cfd_id=v.cfd_id AND ce.cet_id=cf.cfd_sourceid WHERE v.cfv_registerid=t.tsk_id AND v.cfd_id=ANY(${statusParam}::bpchar[]) AND ce.cev_description='Baixada no Siscom')`;
-  base.push(`(${taskBaixada} OR (NOT ${taskStatus} AND COALESCE(NULLIF(TRIM(ls.e_situacao),''),NULLIF(TRIM(l.e_situacao),''))='Baixada no Siscom'))`);
+  const taskBaixada=`EXISTS (SELECT 1 FROM u45468.customfieldvalue v JOIN u45468.customentityvalue ce ON ce.cev_id::text=v.cfv_internalvalue::text JOIN u45468.customfield cf ON cf.cfd_id=v.cfd_id AND ce.cet_id=cf.cfd_sourceid WHERE v.cfv_registerid=t.tsk_id AND v.cfd_id=ANY(${statusParam}::bpchar[]) AND (LOWER(TRIM(ce.cev_description)) LIKE 'baixad%' OR LOWER(TRIM(ce.cev_description)) LIKE 'rejeitad%' OR LOWER(TRIM(ce.cev_description)) LIKE 'duplicad%'))`;
+  base.push(`(${taskBaixada} OR (NOT ${taskStatus} AND LOWER(COALESCE(NULLIF(TRIM(ls.e_situacao),''),NULLIF(TRIM(l.e_situacao),''),'')) ~ '^(baixad|rejeitad|duplicad)'))`);
  }
  const final=[];
   // Recepcao: excluir SS cujo status de integracao no uMov ja e Rejeitada.
  // A classificacao acontece no SQL, antes de LIMIT/OFFSET.
- if(tela==='recepcao')final.push(
-  "LOWER(TRIM(COALESCE(p.status_integracao,''))) NOT LIKE 'rejeitad%'"
+ if(tela==='recepcao'||tela==='campo')final.push(
+  "LOWER(TRIM(COALESCE(p.status_integracao,''))) !~ '^(baixad|rejeitad|duplicad)'"
  );
  if(tela==='baixar'){ /* Status oficial filtrado na origem. */ }
  else if(tela==='encerradas'){ /* Classificacao na origem V18. */ }
@@ -111,7 +111,7 @@ function statement(params, ids, countOnly=false){
      t.tsk_situation,
      l.loc_integrationid AS ss,${localOficial?'l.e_localidade':'l.loc_city'} AS cidade,${localOficial?'l.e_bairro':'l.loc_neighborhood'} AS bairro,
      ${localOficial?'lf.loc_street':'l.loc_street'} AS logradouro,${localOficial?'lf.loc_streetnumber':'l.loc_streetnumber'} AS numero
-     ${localOficial?",l.e_setor AS setor_oficial,COALESCE(ls.e_tag,NULLIF(TRIM(l.e_tag),'')) AS tags_oficial":''}
+     ${localOficial?",l.e_setor AS setor_oficial,COALESCE(ls.e_tag,NULLIF(TRIM(l.e_tag),'')) AS tags_oficial,COALESCE(NULLIF(TRIM(ls.e_situacao),''),NULLIF(TRIM(l.e_situacao),''),'') AS status_oficial":''}
     FROM u45468.task t
     JOIN ${localOficial?'u45468.mv_local':'u45468.local'} l ON l.loc_id=t.loc_id
     ${localOficial?'LEFT JOIN u45468.local_status ls ON ls.loc_id=l.loc_id LEFT JOIN u45468.local lf ON lf.loc_id=t.loc_id':''}
@@ -138,14 +138,14 @@ function statement(params, ids, countOnly=false){
    });
    return {text,values:used};
   }
-  const expressions={status_integracao:tela==='baixar'?"''::text":tela==='encerradas'?"'Baixada no Siscom'::text":status,tags,setor};
+  const expressions={status_integracao:tela==='baixar'?"''::text":tela==='encerradas'?`COALESCE(NULLIF(${status},''),b.status_oficial,'')`:status,tags,setor};
   // Com filtros personalizados combinados, uma classificacao intermediaria
   // evita que o otimizador repita subconsultas correlacionadas em nested loops.
   const classify=!!(filters.tags||filters.setor||filters.status_integracao);
   const needed=new Set();
   if(classify)for(const condition of final)for(const match of condition.matchAll(/p\.(status_integracao|tags|setor)/g))needed.add(match[1]);
   const filtered=final.map(condition=>condition.replace(/p\.(status_integracao|tags|setor)/g,(_,field)=>classify?'b.'+field:expressions[field]).replace(/\bp\./g,'b.'));
-  const onPage=expression=>expression.replaceAll('b.tsk_id','p.tsk_id').replaceAll('b.loc_id','p.loc_id').replaceAll('b.tags_oficial','p.tags_oficial').replaceAll('b.setor_oficial','p.setor_oficial');
+  const onPage=expression=>expression.replaceAll('b.tsk_id','p.tsk_id').replaceAll('b.loc_id','p.loc_id').replaceAll('b.tags_oficial','p.tags_oficial').replaceAll('b.setor_oficial','p.setor_oficial').replaceAll('b.status_oficial','p.status_oficial');
   const classified=classify?`, classificadas AS MATERIALIZED (
     SELECT b.*,${[...needed].map(field=>expressions[field]+' AS '+field).join(',')} FROM b
    )`:'';

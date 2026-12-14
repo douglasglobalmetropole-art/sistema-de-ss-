@@ -19,3 +19,5 @@ tatus
 
 # Chave privada do worker local
 *.pem
+.vercel
+.env*

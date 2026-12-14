@@ -6,7 +6,11 @@
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
-          "views/relatorios.html"
+          "views/relatorios.html",
+          "public/home-stitch-original.html",
+          "public/asfalto-cgm.html",
+          "asfalto-rotas.cjs",
+          "private-home-cache/*.json"
         ]
       }
     },
@@ -85,9 +89,37 @@
     {
       "src": "public/vendor/pdf-lib.min.js",
       "use": "@vercel/static"
+    },
+    {
+      "src": "public/home-cache-stitch.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/asfalto-ui.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/CGM_Cronograma_Asfalto.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cgm-asfalto-dashboard-real.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "/CGM_Cronograma_Asfalto\\.js$",
+      "dest": "/public/CGM_Cronograma_Asfalto.js"
+    },
+    {
+      "src": "/asfalto\\-ui\\.js$",
+      "dest": "/public/asfalto-ui.js"
+    },
+    {
+      "src": "/home-cache-stitch.js",
+      "dest": "/public/home-cache-stitch.js"
+    },
     {
       "src": "/cgm\\-layout\\-responsivo\\-v1\\.js$",
       "dest": "/public/cgm-layout-responsivo-v1.js"
@@ -165,8 +197,17 @@
       "dest": "/public/vendor/pdf-lib.min.js"
     },
     {
+      "src": "/cgm-asfalto-dashboard-real\\.js$",
+      "dest": "/public/cgm-asfalto-dashboard-real.js"
+    },
+    {
       "src": "/(.*)",
       "dest": "/server.js"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  }
 }

@@ -1,0 +1,44 @@
+
+/* CGM_HOME_GRAFITE_V14 */
+
+@media screen {
+
+html[data-cgm-grafite="dark"] {
+    --cgm-grafite-bg: #11151c;
+    --cgm-grafite-panel: #202833;
+    --cgm-grafite-card: #191f28;
+    --cgm-grafite-border: #344252;
+    --cgm-grafite-text: #ffffff;
+}
+
+html[data-cgm-grafite="dark"]
+[data-cgm-grafite-surface="panel"] {
+    background-color: #202833 !important;
+    background-image: none !important;
+    border-color: #344252 !important;
+}
+
+html[data-cgm-grafite="dark"]
+[data-cgm-grafite-surface="sidebar"] {
+    background-color: #191f28 !important;
+    background-image: none !important;
+    border-color: #344252 !important;
+}
+
+html[data-cgm-grafite="dark"]
+[data-cgm-grafite-surface="row"] {
+    background-color: #242f3d !important;
+    background-image: none !important;
+    border-color: #344252 !important;
+}
+
+html[data-cgm-grafite="dark"]
+[data-cgm-grafite-surface="panel"],
+html[data-cgm-grafite="dark"]
+[data-cgm-grafite-surface="sidebar"],
+html[data-cgm-grafite="dark"]
+[data-cgm-grafite-surface="row"] {
+    color: #ffffff !important;
+}
+
+}

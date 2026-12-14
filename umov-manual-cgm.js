@@ -56,7 +56,18 @@ async function cgmUmovParalelo(itens,executar){
  return saida;
 }
 
-function registrar(app,{pool,autorizado,podeEscrever,origemOk,postUmovXml,identificadorSituacao,xmlEscape,cidadesPermitidas,normalizarCidade}){
+function registrar(app,{
+ pool,
+ autorizado,
+ podeEscrever,
+ origemOk,
+ postUmovXml,
+ identificadorSituacao,
+ xmlEscape,
+ cidadesPermitidas,
+ normalizarCidade,
+ solicitarCancelamento
+}){
   const autenticado=(req,res,escrita)=>{
     if(!autorizado(req)) {res.status(401).json({ok:false,error:'Faça login no sistema para atualizar o uMov.'});return false;}
     if(escrita&&!podeEscrever(req)){res.status(403).json({ok:false,error:'Sem permissao para alterar status no uMov.'});return false;}
@@ -82,11 +93,31 @@ function registrar(app,{pool,autorizado,podeEscrever,origemOk,postUmovXml,identi
       const resultados=await cgmUmovParalelo(itens,async item=>{
         const atual=String(porId.get(item.tarefa).status_integracao||'').trim();
         if(estadoIgual(atual,status))
-          return {...item,ok:true,ja_aplicado:true,estado:'Ja consta no uMov'};
+          return {
+ ...item,
+ ok:true,
+ ja_aplicado:true,
+ estado:'Ja consta no uMov',
+ ...(status==='Rejeitada'
+  ?await solicitarCancelamento(
+    req,item,'STATUS_MANUAL'
+   )
+  :{})
+};
         try{
           const valor=xmlEscape(identificadorSituacao(status));
           await postUmovXml('schedule',item.tarefa,`<schedule><customFields><situacao><alternativeIdentifier>${valor}</alternativeIdentifier></situacao></customFields></schedule>`);
-          return {...item,ok:true,confirmado:false,estado:'Enviado ao uMov; aguardando sincronizacao'};
+          return {
+ ...item,
+ ok:true,
+ confirmado:false,
+ estado:'Enviado ao uMov; aguardando sincronizacao',
+ ...(status==='Rejeitada'
+  ?await solicitarCancelamento(
+    req,item,'STATUS_MANUAL'
+   )
+  :{})
+};
         }catch(e){
           return {...item,ok:false,error:String(e.message||e).slice(0,260)};
         }

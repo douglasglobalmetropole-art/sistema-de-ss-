@@ -95,7 +95,16 @@
             });
             const ver=await resp.json().catch(()=>({}));
             if(!resp.ok||!ver.ok)throw Error(erroOficial(ver)+' [HTTP '+resp.status+']');
-            confirmadas=(ver.resultados||[]).filter(x=>x.confirmado);
+            const novas=(ver.resultados||[]).filter(x=>x.confirmado);
+            const anteriores=new Map(
+              confirmadas.map(x=>[String(x.tarefa),x])
+            );
+            const recentes=novas.filter(
+              x=>!anteriores.has(String(x.tarefa))
+            );
+            novas.forEach(x=>anteriores.set(String(x.tarefa),x));
+            confirmadas=[...anteriores.values()];
+            window.cgmStatusConfirmado?.(recentes,'Rejeitada');
             const ids=new Set(confirmadas.map(x=>String(x.tarefa)));
             pendentes=aceitas.filter(id=>!ids.has(String(id)));
             if(!pendentes.length)break;

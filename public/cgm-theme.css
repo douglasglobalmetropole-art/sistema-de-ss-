@@ -1061,3 +1061,188 @@ button:disabled {
 }
 
 }
+
+
+/* CGM_TEMA_BRANCO_V13_INICIO */
+
+@media screen {
+
+/* ACOES DA SS */
+
+html[data-cgm-theme="dark"] body
+#lower#lower#lower#lower .action,
+
+html[data-cgm-theme="dark"] body
+#lower#lower#lower#lower .action *,
+
+html[data-cgm-theme="dark"] body
+#lower#lower#lower#lower .actions button,
+
+html[data-cgm-theme="dark"] body
+#lower#lower#lower#lower .actions button *,
+
+html[data-cgm-theme="dark"] body
+#lower#lower#lower#lower .actions a,
+
+html[data-cgm-theme="dark"] body
+#lower#lower#lower#lower .actions a * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* BOTOES OPERACIONAIS */
+
+html[data-cgm-theme="dark"] body
+:is(.btn,.tab,.pageBtn,.multiBtn)
+:not(.dup-indicator),
+
+html[data-cgm-theme="dark"] body
+:is(.btn,.tab,.pageBtn,.multiBtn)
+:not(.dup-indicator) * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* ABAS E PAINEL LATERAL */
+
+html[data-cgm-theme="dark"] body
+#lower#lower .cgm-panel-tabs button,
+
+html[data-cgm-theme="dark"] body
+#lower#lower .cgm-panel-tabs button *,
+
+html[data-cgm-theme="dark"] body
+#lower .card > h3,
+
+html[data-cgm-theme="dark"] body
+#lower #titleSS {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* BAIXA SISCOM */
+
+html[data-cgm-theme="dark"] body
+#siscomBaixaModal#siscomBaixaModal
+.sbFooter button:not(:disabled),
+
+html[data-cgm-theme="dark"] body
+#siscomBaixaModal#siscomBaixaModal
+.sbFooter button:not(:disabled) *,
+
+html[data-cgm-theme="dark"] body
+#siscomBaixaModal#siscomBaixaModal
+.sbV3Tab {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* TRAMITACAO */
+
+html[data-cgm-theme="dark"] body
+#cgmTramTabsV2 button,
+
+html[data-cgm-theme="dark"] body
+#cgmTramTabsV2 button *,
+
+html[data-cgm-theme="dark"] body
+.tramPagination button:not(:disabled) {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* FILTROS E ROTULOS */
+
+html[data-cgm-theme="dark"] body
+:is(.toolbar,.multiMenu) label {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+}
+
+/* CGM_TEMA_BRANCO_V13_FIM */
+
+
+/* CGM_ACTIONS_FIX_V15_INICIO */
+
+@media screen {
+
+/* QUADRO ACOES DA SS */
+html[data-cgm-theme="dark"] body #lower .actions,
+html[data-cgm-theme="dark"] body .actions {
+    background: transparent !important;
+}
+
+/* BOTOES DAS ACOES */
+html[data-cgm-theme="dark"] body #lower .actions .action,
+html[data-cgm-theme="dark"] body #lower .actions button.action,
+html[data-cgm-theme="dark"] body .actions .action {
+    background: #202833 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border: 1px solid #405166 !important;
+    box-shadow: none !important;
+}
+
+/* TEXTO E ICONE DENTRO DOS BOTOES */
+html[data-cgm-theme="dark"] body #lower .actions .action *,
+html[data-cgm-theme="dark"] body #lower .actions .action b,
+html[data-cgm-theme="dark"] body #lower .actions .action span,
+html[data-cgm-theme="dark"] body #lower .actions .action i,
+html[data-cgm-theme="dark"] body .actions .action * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* HOVER */
+html[data-cgm-theme="dark"] body #lower .actions .action:hover,
+html[data-cgm-theme="dark"] body .actions .action:hover {
+    background: #263241 !important;
+    border-color: #506176 !important;
+    color: #ffffff !important;
+}
+
+/* FOCUS */
+html[data-cgm-theme="dark"] body #lower .actions .action:focus-visible,
+html[data-cgm-theme="dark"] body .actions .action:focus-visible {
+    outline: 2px solid #6ea8d7 !important;
+    outline-offset: 1px !important;
+}
+
+/* BOTOES DESABILITADOS */
+html[data-cgm-theme="dark"] body #lower .actions .action:disabled,
+html[data-cgm-theme="dark"] body .actions .action:disabled {
+    background: #2a3442 !important;
+    color: #b8c4d1 !important;
+    -webkit-text-fill-color: #b8c4d1 !important;
+    border-color: #445161 !important;
+    opacity: 1 !important;
+}
+
+/* ESCONDER ESPACO VAZIO / BOTOES VAZIOS */
+html[data-cgm-theme="dark"] body #lower .actions .action:empty,
+html[data-cgm-theme="dark"] body .actions .action:empty {
+    display: none !important;
+}
+
+/* SE ALGUM ELEMENTO INTERNO ESTIVER BRANCO POR CSS ANTIGO */
+html[data-cgm-theme="dark"] body #lower .actions .action[style*="background:#fff"],
+html[data-cgm-theme="dark"] body #lower .actions .action[style*="background: #fff"],
+html[data-cgm-theme="dark"] body #lower .actions .action[style*="background:white"],
+html[data-cgm-theme="dark"] body #lower .actions .action[style*="background: white"] {
+    background: #202833 !important;
+    color: #ffffff !important;
+}
+
+/* TITULO DO BLOCO */
+html[data-cgm-theme="dark"] body #lower .card > h3 {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+}
+
+/* CGM_ACTIONS_FIX_V15_FIM */
+

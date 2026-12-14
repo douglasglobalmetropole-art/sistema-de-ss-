@@ -2,17 +2,17 @@
 /* Global SS: pesquisa pontual de SS por tabelas fisicas do uMov.
  * Lê um número exato (ou prefixo curto), sem filtro de data e sem escrever no uMov.
  * Complementa somente os registros encontrados; não varre as views globais. */
-const ABAS = new Set(['recepcao', 'campo', 'baixar', 'encerradas', 'tramitacao']);
+const ABAS = new Set(['recepcao', 'campo', 'baixar', 'encerradas', 'tramitacao', 'todas']);
 const EXATA = /^\d{2}\/\d{2}-\d{6}-\d{2}$/;
 const texto = v => String(v ?? '').trim();
 const norm = v => texto(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const fmt=require('./lib/performance').formatDate;
 function pertence(x, tela) {
   const situacao = norm(x.situacao_campo), integracao = norm(x.status_integracao);
-  if (tela === 'recepcao') return situacao === 'pendente de envio para campo';
-  if (tela === 'campo') return situacao === 'em campo';
+  if (tela === 'recepcao') return situacao === 'pendente de envio para campo' && !/^(baixad|rejeitad|duplicad)/.test(integracao);
+  if (tela === 'campo') return situacao === 'em campo' && !/^(baixad|rejeitad|duplicad)/.test(integracao);
   if (tela === 'baixar') return situacao === 'retornada de campo' && !integracao && !!x.ultima_atividade;
-  if (tela === 'encerradas') return !!integracao;
+  if (tela === 'encerradas') return /^(baixad|rejeitad|duplicad)/.test(integracao);
   if (tela === 'tramitacao') return integracao.startsWith('baixad');
   return false;
 }
@@ -72,7 +72,7 @@ async function consultar(pool, ss, limite, tela, hostRelatorioUmov) {
     };
   }
   const extrasTask = new Map();
-  const statusObrigatorio = tela === 'baixar' || tela === 'encerradas' || tela === 'tramitacao';
+  const statusObrigatorio = tela === 'todas' || tela === 'baixar' || tela === 'encerradas' || tela === 'tramitacao';
   if (statusObrigatorio) try {
     // Essa view é consultada somente por IDs conhecidos, sem JOIN/varredura de SS.
     const d = await pool.query({
@@ -129,11 +129,80 @@ function registrar(app, { pool, hostRelatorioUmov }) {
     if (!ABAS.has(tela)) return res.status(400).json({ ok: false, error: 'Aba inválida.' });
     if (ss.length < 4 || !/^\d{2}\/\d{1,2}(?:-\d{0,6}(?:-\d{0,2})?)?$/.test(ss))
       return res.status(400).json({ ok: false, error: 'Digite pelo menos quatro caracteres válidos da SS.' });
+    // CGM_SEGURANCA_BUSCA_V7
+    // CGM_PESQUISA_DIVISOES_V73
+    if(req.divisaoSS && tela !== 'todas')
+      return res.status(403).json({
+        ok:false,error:'Use a pesquisa global da divisao.'
+      });
+
+    if(tela === 'todas' && (
+      !req.divisaoSS ||
+      !['ODVV','ODCV','ODLS','ODVT','ODLN'].includes(req.divisaoSS.codigo) ||
+      !Array.isArray(req.divisaoSS.cidades) ||
+      !req.divisaoSS.cidades.length ||
+      !EXATA.test(ss)
+    ))
+      return res.status(403).json({
+        ok:false,error:'Consulta nao autorizada.'
+      });
+
     const limite = Math.min(30, Math.max(1, Number(req.query.limit) || 25));
     const inicio = Date.now();
     try {
       const todos = await consultar(pool, ss, limite, tela, hostRelatorioUmov);
-      const rows = todos.filter(x => pertence(x, tela));
+      // CGM_BUSCA_INTELIGENTE_V7
+      let rows;
+
+      if (tela === 'todas') {
+        if (!EXATA.test(ss))
+          return res.status(400).json({
+            ok:false,
+            error:'Informe o numero completo da SS.'
+          });
+
+        if (!req.divisaoSS ||
+            !Array.isArray(req.divisaoSS.cidades))
+          return res.status(403).json({
+            ok:false,
+            error:'Divisao nao autorizada.'
+          });
+
+        const permitidas = new Set(
+          req.divisaoSS.cidades.map(norm)
+        );
+
+        rows = todos
+          .filter(x => permitidas.has(norm(x.cidade)))
+          .map(x => ({
+            ...x,
+            aba_destino:
+              ['encerradas','baixar','campo','recepcao']
+                .find(aba => pertence(x,aba)) || null
+          }));
+
+        const destinos = [...new Set(
+          rows.map(x => x.aba_destino).filter(Boolean)
+        )];
+
+        return res.json({
+          ok:true,
+          rows,
+          total:rows.length,
+          count:rows.length,
+          hasMore:false,
+          aba_destino:
+            destinos.length===1 &&
+            rows.every(x=>x.aba_destino===destinos[0])
+              ? destinos[0] : null,
+          destinos,
+          ms:Date.now()-inicio,
+          fonte:'tabelas_fisicas',
+          datas_ignoradas:true
+        });
+      }
+
+      rows = todos.filter(x => pertence(x, tela));
       res.json({ ok: true, rows, count: rows.length, total: rows.length, hasMore: false,
         encontrados_fora_da_aba: todos.length - rows.length, ms: Date.now() - inicio,
         fonte: 'tabelas_fisicas', datas_ignoradas: true,

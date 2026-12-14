@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
     'use strict';
 
     const KEY = 'cgm-global-ss-theme';
@@ -15,6 +15,8 @@
 
     function apply(theme,save){
         root.dataset.cgmTheme=theme;
+        root.dataset.theme=theme;
+        root.classList.toggle('dark',theme==='dark');
 
         if(save){
             try {

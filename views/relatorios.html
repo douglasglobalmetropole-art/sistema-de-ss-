@@ -1753,5 +1753,1131 @@ new MutationObserver(cgmAtualizarCidadesV19)
 
 </script>
 
+
+
+
+
+<style id="cgmTemaRelatoriosV17">
+
+@media screen {
+
+body.dark {
+    color-scheme: dark;
+
+    --bg: #11151c;
+    --panel: #202833;
+    --text: #ffffff;
+    --line: #344252;
+    --blue: #202833;
+    --muted: #b4c5d8;
+    --alternate: #202833;
+    --hover: #293646;
+
+    background: #11151c !important;
+    color: #ffffff !important;
+}
+
+/* CABECALHO */
+
+body.dark header {
+    background: #202833 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #344252 !important;
+}
+
+/* PAINEIS E FILTROS */
+
+body.dark main,
+body.dark nav,
+body.dark .filters,
+body.dark .heading,
+body.dark footer,
+body.dark .scroll,
+body.dark dialog,
+body.dark .cgmProgPainel {
+    background: #191f28 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border-color: #344252 !important;
+}
+
+/* BOTOES */
+
+body.dark button,
+body.dark summary,
+body.dark input:not([type="checkbox"]):not([type="radio"]),
+body.dark select,
+body.dark textarea {
+    background: #242f3d !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border-color: #405166 !important;
+}
+
+body.dark button * {
+    color: inherit !important;
+}
+
+/* ABAS SELECIONADAS */
+
+body.dark button.active {
+    background: #1769b0 !important;
+    color: #ffffff !important;
+    border-color: #438bc8 !important;
+}
+
+body.dark button:not(.active):not(:disabled):hover {
+    background: #35465a !important;
+}
+
+body.dark button:disabled {
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
+}
+
+/* TEXTOS E ROTULOS */
+
+body.dark label,
+body.dark .heading,
+body.dark #resumo,
+body.dark #contagem,
+body.dark #pagina {
+    color: #ffffff !important;
+}
+
+body.dark .notice,
+body.dark #fonte,
+body.dark #aviso {
+    color: #b4c5d8 !important;
+}
+
+/* TABELAS */
+
+body.dark table {
+    background: #191f28 !important;
+    color: #ffffff !important;
+}
+
+body.dark table thead th {
+    background: #263241 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border-color: #405166 !important;
+}
+
+body.dark table tbody tr {
+    background: #191f28 !important;
+}
+
+body.dark table tbody tr:nth-child(even) {
+    background: #202833 !important;
+}
+
+body.dark table tbody tr:hover {
+    background: #293646 !important;
+}
+
+body.dark table tbody td {
+    background: transparent !important;
+    color: #ffffff !important;
+    border-color: #344252 !important;
+}
+
+/* NUMEROS DAS SS E LINKS */
+
+body.dark a,
+body.dark td a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+body.dark a:hover {
+    color: #b8dcff !important;
+}
+
+/* STATUS */
+
+body.dark table td.good,
+body.dark .good {
+    color: #81dcb1 !important;
+    -webkit-text-fill-color: #81dcb1 !important;
+}
+
+body.dark table td.bad,
+body.dark .bad {
+    color: #ffa3a3 !important;
+    -webkit-text-fill-color: #ffa3a3 !important;
+}
+
+/* CAMPOS E LISTAS */
+
+body.dark select option {
+    background: #242f3d !important;
+    color: #ffffff !important;
+}
+
+body.dark input::placeholder {
+    color: #a8b8ca !important;
+    -webkit-text-fill-color: #a8b8ca !important;
+}
+
+body.dark input[type="checkbox"] {
+    accent-color: #1769b0;
+}
+
+body.dark dialog p {
+    border-color: #344252 !important;
+}
+
+body.dark {
+    scrollbar-color: #48586b #191f28;
+}
+
+}
+
+</style>
+
+
+<script id="cgmTemaRelatoriosV17JS">
+(function(){
+
+    'use strict';
+
+    const KEY = 'cgm-global-ss-theme';
+
+    function aplicarTema(){
+
+        let tema = null;
+
+        try {
+            tema = localStorage.getItem(KEY);
+
+            if (tema !== 'dark' && tema !== 'light') {
+                tema = localStorage.getItem(
+                    'cgmRelatoriosTema'
+                );
+            }
+        } catch(e) {}
+
+        const dark = tema === 'dark';
+
+        document.body.classList.toggle(
+            'dark', dark
+        );
+
+        const botao = document.getElementById('tema');
+
+        if(botao){
+            botao.textContent = dark
+                ? 'Tema claro'
+                : 'Tema escuro';
+
+            botao.setAttribute(
+                'aria-pressed',
+                String(dark)
+            );
+        }
+
+        document.documentElement.dataset.cgmTheme =
+            dark ? 'dark' : 'light';
+    }
+
+    function iniciar(){
+
+        aplicarTema();
+
+        const botao = document.getElementById('tema');
+
+        if(botao && !botao.dataset.cgmTemaV17){
+
+            botao.dataset.cgmTemaV17 = '1';
+
+            // O botao original continua controlando o tema.
+            // Sincronizar a preferencia apos a alternancia.
+
+            botao.addEventListener('click', function(){
+
+                setTimeout(function(){
+
+                    const dark =
+                        document.body.classList.contains(
+                            'dark'
+                        );
+
+                    const tema = dark
+                        ? 'dark'
+                        : 'light';
+
+                    try {
+
+                        localStorage.setItem(
+                            'cgmRelatoriosTema',
+                            tema
+                        );
+
+                        localStorage.setItem(
+                            KEY,
+                            tema
+                        );
+
+                    } catch(e) {}
+
+                    aplicarTema();
+
+                }, 0);
+
+            });
+        }
+    }
+
+    window.addEventListener('storage', function(e){
+
+        if(e.key === KEY){
+            aplicarTema();
+        }
+
+    });
+
+    window.addEventListener('pageshow', aplicarTema);
+
+    if(document.readyState === 'loading'){
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            iniciar
+        );
+
+    } else {
+
+        iniciar();
+
+    }
+
+})();
+</script>
+
+
+
+<!-- CGM_RELATORIOS_V18_INICIO -->
+
+<style id="cgmCentralRelatoriosV18">
+
+@media screen {
+
+body {
+    --rel-side: #0e3557;
+    --rel-side-text: #ffffff;
+    --rel-card: #ffffff;
+    --rel-line: #d5e1ed;
+    --rel-text: #123d68;
+    --rel-muted: #64748b;
+    --rel-bg: #edf3f8;
+    --rel-active: #1769b0;
+    --rel-field: #f4f7fb;
+    --rel-width: 224px;
+}
+
+body.dark {
+    --rel-side: #191f28;
+    --rel-side-text: #ffffff;
+    --rel-card: #202833;
+    --rel-line: #344252;
+    --rel-text: #ffffff;
+    --rel-muted: #b4c5d8;
+    --rel-bg: #11151c;
+    --rel-active: #1769b0;
+    --rel-field: #242f3d;
+}
+
+body.cgmRelV18 {
+    margin: 0 !important;
+    background: var(--rel-bg) !important;
+    color: var(--rel-text) !important;
+}
+
+body.cgmRelV18.cgmRelCompact {
+    --rel-width: 58px;
+}
+
+/* MENU LATERAL */
+
+#cgmRelSidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--rel-width);
+    background: var(--rel-side);
+    color: var(--rel-side-text);
+    border-right: 1px solid var(--rel-line);
+    display: flex;
+    flex-direction: column;
+    z-index: 200;
+    overflow: auto;
+    padding: 10px 8px;
+    box-sizing: border-box;
+}
+
+#cgmRelSidebar .relBrand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px 15px;
+    border-bottom: 1px solid var(--rel-line);
+}
+
+#cgmRelSidebar .relBrandIcon {
+    font-size: 23px;
+}
+
+#cgmRelSidebar .relBrandText {
+    flex: 1;
+    min-width: 0;
+}
+
+#cgmRelSidebar .relBrandText strong {
+    display: block;
+    font-size: 14px;
+    color: #ffffff;
+}
+
+#cgmRelSidebar small {
+    color: #b4c5d8;
+}
+
+#cgmRelSidebar .relGroup {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #b4c5d8;
+    padding: 20px 8px 7px;
+}
+
+#cgmRelSidebar .relNav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#cgmRelSidebar .relNav button,
+#cgmRelSidebar .relNav a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 39px;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent !important;
+    color: #ffffff !important;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    font: 600 12px Arial,sans-serif;
+    box-sizing: border-box;
+}
+
+#cgmRelSidebar .relNav button:hover,
+#cgmRelSidebar .relNav a:hover {
+    background: #ffffff15 !important;
+}
+
+#cgmRelSidebar .relNav .relSelected {
+    background: var(--rel-active) !important;
+    border-color: #438bc8;
+}
+
+#cgmRelSidebar .relIcon {
+    width: 20px;
+    flex: 0 0 20px;
+    text-align: center;
+    font-size: 17px;
+    color: #ffffff;
+}
+
+#cgmRelCollapse {
+    background: #ffffff12 !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    min-width: 24px;
+    padding: 4px;
+}
+
+#cgmRelSidebar .relBottom {
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+#cgmRelIdentity {
+    padding: 12px 5px;
+    font-size: 11px;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+body.cgmRelCompact #cgmRelSidebar .relText,
+body.cgmRelCompact #cgmRelSidebar .relGroup,
+body.cgmRelCompact #cgmRelSidebar .relBrandText,
+body.cgmRelCompact #cgmRelIdentity,
+body.cgmRelCompact #cgmRelSidebar .relBrandIcon {
+    display: none;
+}
+
+body.cgmRelCompact #cgmRelSidebar .relNav button,
+body.cgmRelCompact #cgmRelSidebar .relNav a {
+    justify-content: center;
+    padding: 8px 3px;
+}
+
+/* CONTEUDO PRINCIPAL */
+
+body.cgmRelV18 > header {
+    margin-left: var(--rel-width);
+    background: var(--rel-card) !important;
+    color: var(--rel-text) !important;
+    border-bottom: 1px solid var(--rel-line);
+}
+
+body.cgmRelV18 > main {
+    margin-left: calc(var(--rel-width) + 10px);
+    margin-right: 10px;
+}
+
+#cgmRelHome {
+    margin-left: var(--rel-width);
+    padding: 16px;
+    color: var(--rel-text);
+}
+
+#cgmRelHomeTitle {
+    background: var(--rel-card);
+    border: 1px solid var(--rel-line);
+    border-radius: 7px;
+    padding: 17px;
+    margin-bottom: 15px;
+}
+
+#cgmRelHomeTitle h1 {
+    font-size: 21px;
+    margin: 0 0 8px;
+    color: var(--rel-text);
+}
+
+#cgmRelHomeTitle p {
+    color: var(--rel-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+#cgmRelModules {
+    display: grid;
+    grid-template-columns:
+        repeat(3,minmax(220px,1fr));
+    gap: 14px;
+}
+
+/* CARDS DO HOME DE RELATORIOS */
+
+#cgmRelModules .relModule {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    min-height: 190px;
+    background: var(--rel-card) !important;
+    color: var(--rel-text) !important;
+    border: 1px solid var(--rel-line) !important;
+    border-radius: 8px;
+    padding: 18px;
+    cursor: pointer;
+    font: inherit;
+    transition: border-color .15s;
+}
+
+#cgmRelModules .relModule:hover {
+    border-color: #438bc8 !important;
+    background: var(--rel-field) !important;
+}
+
+#cgmRelModules .relModuleIcon {
+    background: var(--rel-field);
+    border: 1px solid var(--rel-line);
+    border-radius: 6px;
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    margin-bottom: 15px;
+    color: var(--rel-text);
+}
+
+#cgmRelModules .relModule strong {
+    color: var(--rel-text) !important;
+    font-size: 14px;
+}
+
+#cgmRelModules .relModule p {
+    color: var(--rel-muted) !important;
+    line-height: 1.5;
+    flex: 1;
+    font-size: 12px;
+    margin: 10px 0 20px;
+}
+
+#cgmRelModules .relOpen {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--rel-line);
+    padding-top: 12px;
+    color: var(--rel-text) !important;
+    font-weight: 700;
+}
+
+#cgmRelBackCentral {
+    background: var(--rel-field) !important;
+    color: var(--rel-text) !important;
+    border-color: var(--rel-line) !important;
+}
+
+/* PROTEGER ELEMENTOS OCULTOS */
+
+#cgmRelSidebar [hidden],
+#cgmRelHome[hidden],
+body.cgmRelV18 > main[hidden] {
+    display: none !important;
+}
+
+/* RESPONSIVIDADE */
+
+@media(max-width:1100px) {
+    #cgmRelModules {
+        grid-template-columns:
+            repeat(2,minmax(180px,1fr));
+    }
+}
+
+@media(max-width:700px) {
+
+    body.cgmRelV18 {
+        --rel-width: 58px;
+    }
+
+    #cgmRelSidebar .relText,
+    #cgmRelSidebar .relGroup,
+    #cgmRelSidebar .relBrandText,
+    #cgmRelIdentity {
+        display: none;
+    }
+
+    #cgmRelModules {
+        grid-template-columns: 1fr;
+    }
+
+    #cgmRelHome {
+        padding: 10px;
+    }
+}
+
+}
+
+@media print {
+    #cgmRelSidebar,
+    #cgmRelHome,
+    #cgmRelBackCentral {
+        display: none !important;
+    }
+
+    body.cgmRelV18 > main,
+    body.cgmRelV18 > header {
+        margin-left: 0 !important;
+    }
+}
+
+</style>
+
+<script id="cgmCentralRelatoriosV18JS">
+
+(function(){
+
+    'use strict';
+
+    const divisaoRegex =
+        /^\/(odvv|odcv|odls|odhd|odln|odvt|odtn|apls|lote1)\/?$/i;
+
+    const modulos = [
+        {
+            id:'baixas',
+            icon:'✓',
+            titulo:'CONTROLE DE BAIXAS',
+            desc:'Baixadas, rejeitadas e pendentes SISCOM/uMov'
+        },
+        {
+            id:'divergencias',
+            icon:'⚠',
+            titulo:'DIVERGÊNCIAS',
+            desc:'Pendências uMov e retornadas sem baixa SISCOM'
+        },
+        {
+            id:'tramitacoes',
+            icon:'⇄',
+            titulo:'TRAMITAÇÕES',
+            desc:'Para tramitar, tramitadas CGM e avaliações CESAN'
+        },
+        {
+            id:'produtividade',
+            icon:'↗',
+            titulo:'PRODUTIVIDADE',
+            desc:'Por dia, mês e faixa horária de programadores'
+        },
+        {
+            id:'equipes',
+            icon:'♟',
+            titulo:'PRODUTIVIDADE EQUIPES',
+            desc:'Consolidado, por município, diário e detalhamento das SS'
+        }
+    ];
+
+    function ler(chave){
+        try {
+            return localStorage.getItem(chave);
+        }catch(e){
+            return null;
+        }
+    }
+
+    function salvar(chave,valor){
+        try {
+            localStorage.setItem(chave,valor);
+        }catch(e){}
+    }
+
+    function destinoPrincipal(){
+
+        try {
+            const ref = new URL(document.referrer);
+
+            if(
+                ref.origin===location.origin &&
+                divisaoRegex.test(ref.pathname)
+            ){
+                sessionStorage.setItem(
+                    'cgmRelOrigem',
+                    ref.pathname
+                );
+
+                return ref.pathname;
+            }
+        }catch(e){}
+
+        try {
+            const anterior = sessionStorage.getItem(
+                'cgmRelOrigem'
+            );
+
+            if(anterior && divisaoRegex.test(anterior))
+                return anterior;
+        }catch(e){}
+
+        return '/';
+    }
+
+    async function iniciar(){
+
+        if(document.getElementById('cgmRelSidebar'))
+            return;
+
+        const main = document.querySelector('body > main');
+        const header = document.querySelector('body > header');
+
+        const tema = document.getElementById('tema');
+        const voltar = document.getElementById('voltar');
+
+        if(!main || !header || !tema || !voltar)
+            return;
+
+        // Nao modificar o controle de acesso existente.
+        // Confirmar as permissoes antes de criar o menu.
+
+        let acesso;
+
+        try {
+
+            const resp = await fetch(
+                '/api/relatorios/permissao',
+                {
+                    credentials:'same-origin',
+                    cache:'no-store'
+                }
+            );
+
+            if(!resp.ok) return;
+
+            acesso = await resp.json();
+
+            if(acesso.permitido!==true)
+                return;
+
+        }catch(e){
+
+            console.error(
+                'Permissao da Central indisponivel',
+                e
+            );
+
+            return;
+        }
+
+        let origem = destinoPrincipal();
+
+        if(
+            origem==='/' &&
+            acesso.divisao &&
+            acesso.divisao!=='TODAS'
+        ){
+            const slug = acesso.divisao
+                .toLowerCase()
+                .replace(/-/g,'');
+
+            if(divisaoRegex.test('/'+slug))
+                origem = '/'+slug;
+        }
+
+        document.body.classList.add('cgmRelV18');
+
+        if(ler('cgmRelMenuCompacto')==='1')
+            document.body.classList.add(
+                'cgmRelCompact'
+            );
+
+        const sidebar = document.createElement('aside');
+
+        sidebar.id = 'cgmRelSidebar';
+
+        sidebar.innerHTML = `
+            <div class="relBrand">
+                <span class="relBrandIcon">▣</span>
+                <div class="relBrandText">
+                    <strong>GLOBAL SS</strong>
+                    <small>Central de Relatórios</small>
+                </div>
+                <button type="button"
+                    id="cgmRelCollapse"
+                    title="Recolher ou expandir menu">
+                    ‹
+                </button>
+            </div>
+
+            <div class="relGroup">Visão geral</div>
+
+            <div class="relNav">
+                <a id="cgmRelInicio"
+                    title="Início do sistema">
+                    <span class="relIcon">⌂</span>
+                    <span class="relText">Início</span>
+                </a>
+            </div>
+
+            <div class="relGroup">Fluxo de SS</div>
+
+            <div class="relNav">
+                <a id="cgmRelOperacional"
+                    title="Acessar sistema operacional">
+                    <span class="relIcon">▤</span>
+                    <span class="relText">
+                        Fluxo de SS
+                    </span>
+                </a>
+
+                <a id="cgmRelAsfalto"
+                    title="Asfalto" hidden>
+                    <span class="relIcon">▥</span>
+                    <span class="relText">Asfalto</span>
+                </a>
+            </div>
+
+            <div class="relGroup">Gestão</div>
+
+            <div class="relNav">
+
+                <button type="button"
+                    id="cgmRelCentral"
+                    class="relSelected"
+                    title="Central de Relatórios">
+                    <span class="relIcon">▧</span>
+                    <span class="relText">Relatórios</span>
+                </button>
+
+            </div>
+
+            <div class="relBottom">
+
+                <div class="relGroup">Sessão</div>
+
+                <div class="relNav">
+                    <button type="button"
+                        id="cgmRelTemaMenu"
+                        title="Alternar tema">
+                        <span class="relIcon">◐</span>
+                        <span class="relText">
+                            Tema claro / escuro
+                        </span>
+                    </button>
+
+                    <button type="button"
+                        id="cgmRelRetornar"
+                        title="Voltar ao sistema">
+                        <span class="relIcon">↩</span>
+                        <span class="relText">
+                            Voltar ao sistema
+                        </span>
+                    </button>
+                </div>
+
+                <div id="cgmRelIdentity"></div>
+
+            </div>
+        `;
+
+        const home = document.createElement('section');
+
+        home.id = 'cgmRelHome';
+
+        home.innerHTML = `
+            <div id="cgmRelHomeTitle">
+
+                <h1>
+                    Central de Relatórios —
+                    Controle de Supervisão
+                </h1>
+
+                <p id="cgmRelHomeSubtitle"></p>
+
+            </div>
+
+            <div id="cgmRelModules"></div>
+        `;
+
+        document.body.prepend(sidebar);
+
+        header.insertAdjacentElement(
+            'afterend',
+            home
+        );
+
+        document.getElementById(
+            'cgmRelIdentity'
+        ).textContent =
+            acesso.nome || acesso.login || '';
+
+        document.getElementById(
+            'cgmRelHomeSubtitle'
+        ).textContent =
+            'Divisão: ' +
+            (acesso.divisao==='TODAS'
+                ? 'Todas as divisões autorizadas'
+                : acesso.divisao) +
+            ' · PostgreSQL local · 5 módulos de supervisão';
+
+        document.getElementById(
+            'cgmRelInicio'
+        ).href = origem;
+
+        document.getElementById(
+            'cgmRelOperacional'
+        ).href = origem;
+
+        const asfalto = document.getElementById(
+            'cgmRelAsfalto'
+        );
+
+        if(divisaoRegex.test(origem)){
+
+            asfalto.href =
+                origem.replace(/\/$/,'')+'/asfalto';
+
+            asfalto.hidden = false;
+        }
+
+        const back = document.createElement('button');
+
+        back.type = 'button';
+        back.id = 'cgmRelBackCentral';
+        back.textContent = '← Central de Relatórios';
+
+        header.insertBefore(back,tema);
+
+        function mostrarHome(){
+
+            main.hidden = true;
+            home.hidden = false;
+            back.hidden = true;
+
+            document.getElementById(
+                'cgmRelCentral'
+            ).classList.add('relSelected');
+        }
+
+        function abrirModulo(id){
+
+            const tab = document.querySelector(
+                '#modulos [data-module="'+id+'"]'
+            );
+
+            if(!tab) return;
+
+            home.hidden = true;
+            main.hidden = false;
+            back.hidden = false;
+
+            // Reutilizar o evento original.
+            // Filtros e consultas existentes.
+
+            tab.click();
+        }
+
+        const grid = document.getElementById(
+            'cgmRelModules'
+        );
+
+        for(const modulo of modulos){
+
+            const card = document.createElement(
+                'button'
+            );
+
+            card.type = 'button';
+            card.className = 'relModule';
+
+            card.innerHTML = `
+                <span class="relModuleIcon">
+                    ${modulo.icon}
+                </span>
+
+                <strong>${modulo.titulo}</strong>
+
+                <p>${modulo.desc}</p>
+
+                <span class="relOpen">
+                    Abrir relatório
+                    <span>→</span>
+                </span>
+            `;
+
+            card.addEventListener(
+                'click',
+                ()=>abrirModulo(modulo.id)
+            );
+
+            grid.append(card);
+        }
+
+        document.getElementById(
+            'cgmRelCentral'
+        ).onclick = mostrarHome;
+
+        back.onclick = mostrarHome;
+
+        document.getElementById(
+            'cgmRelRetornar'
+        ).onclick = ()=>{
+            location.href = origem;
+        };
+
+        voltar.onclick = ()=>{
+            location.href = origem;
+        };
+
+        const collapse = document.getElementById(
+            'cgmRelCollapse'
+        );
+
+        function atualizarSeta(){
+
+            const compacto =
+                document.body.classList.contains(
+                    'cgmRelCompact'
+                );
+
+            collapse.textContent =
+                compacto ? '›' : '‹';
+
+            collapse.setAttribute(
+                'aria-expanded',
+                String(!compacto)
+            );
+        }
+
+        collapse.onclick = ()=>{
+
+            const compacto =
+                document.body.classList.toggle(
+                    'cgmRelCompact'
+                );
+
+            salvar(
+                'cgmRelMenuCompacto',
+                compacto?'1':'0'
+            );
+
+            atualizarSeta();
+        };
+
+        atualizarSeta();
+
+        document.getElementById(
+            'cgmRelTemaMenu'
+        ).onclick = ()=>tema.click();
+
+        // Usar a preferencia de tema existente.
+
+        const globalTheme = ler(
+            'cgm-global-ss-theme'
+        );
+
+        if(
+            globalTheme==='dark' ||
+            globalTheme==='light'
+        ){
+
+            document.body.classList.toggle(
+                'dark',
+                globalTheme==='dark'
+            );
+
+            tema.textContent =
+                globalTheme==='dark'
+                    ? 'Tema claro'
+                    : 'Tema escuro';
+        }
+
+        mostrarHome();
+
+        console.info(
+            'CGM Central de Relatorios V18 ativa'
+        );
+    }
+
+    if(document.readyState==='loading'){
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            iniciar
+        );
+
+    }else{
+
+        iniciar();
+    }
+
+})();
+
+</script>
+
+<!-- CGM_RELATORIOS_V18_FIM -->
+
 </body>
 </html>
