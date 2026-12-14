@@ -10,7 +10,26 @@
           "public/home-stitch-original.html",
           "public/asfalto-cgm.html",
           "asfalto-rotas.cjs",
-          "private-home-cache/*.json"
+          "private-home-cache/*.json",
+          "views/spc/acompanhamento-medicao.html",
+          "views/spc/configuracoes.html",
+          "views/spc/controle-materiais.html",
+          "views/spc/controle-rdo.html",
+          "views/spc/gestao-desvios.html",
+          "views/spc/home.html",
+          "views/spc/index.html",
+          "views/spc/planejado-realizado.html",
+          "views/spc/planejamento-contratual.html",
+          "views/spc/planejamento-diario.html",
+          "views/spc/produtividade.html",
+          "views/spc/projecao-fechamento.html",
+          "views/spc/relatorios.html",
+          "views/spc/baixas-ss.html",
+          "views/spc/central-operacoes.html",
+          "views/spc/controle-asfalto.html",
+          "views/spc/previsto-medido-contratual.html",
+          "views/spc/previsto-medido-servicos.html",
+          "views/spc/tramitacao.html"
         ]
       }
     },

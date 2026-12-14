@@ -954,6 +954,32 @@ function sealedCredentials(login,senha){
   return {key:crypto.publicEncrypt({key:publicKey,oaepHash:'sha256',padding:crypto.constants.RSA_PKCS1_OAEP_PADDING},key).toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:encrypted.toString('base64')};
  }finally{plain.fill(0);key.fill(0)}
 }
+// CGM_SPC_PRIVADO_V1
+function cgmSpcPermitido(req){
+ const u=siscomIndividual(req);
+ return !!(u && String(u.uid||'').trim() && String(u.login||'').trim().toLowerCase()==='dg99.cgm');
+}
+function cgmSpcGuard(req,res,next){
+ res.set('Cache-Control','private, no-store, max-age=0');
+ res.set('Vary','Cookie');
+ if(!siscomIndividual(req))return res.status(401).send('Login SISCOM necessario.');
+ if(!cgmSpcPermitido(req))return res.status(403).send('Acesso restrito ao SPC.');
+ next();
+}
+app.get('/api/spc/permissao',(req,res)=>{
+ res.set('Cache-Control','private, no-store, max-age=0');res.set('Vary','Cookie');
+ res.json({permitido:cgmSpcPermitido(req)});
+});
+// Qualquer nova API do SPC deve ser registrada depois deste guard.
+app.use('/api/spc',cgmSpcGuard);
+app.get('/spc',cgmSpcGuard,(req,res)=>res.sendFile(require('path').join(__dirname,'views','spc','index.html')));
+app.get('/spc/:pagina',cgmSpcGuard,(req,res)=>{
+ const permitidas=new Set(["acompanhamento-medicao", "baixas-ss", "central-operacoes", "configuracoes", "controle-asfalto", "controle-materiais", "controle-rdo", "gestao-desvios", "home", "planejado-realizado", "planejamento-contratual", "planejamento-diario", "previsto-medido-contratual", "previsto-medido-servicos", "produtividade", "projecao-fechamento", "relatorios", "tramitacao"]);
+ if(!permitidas.has(req.params.pagina))return res.status(404).send('Pagina nao encontrada');
+ res.sendFile(require('path').join(__dirname,'views','spc',req.params.pagina+'.html'));
+});
+// FIM CGM_SPC_PRIVADO_V1
+
 app.get('/api/siscom-individual/me',(req,res)=>{
  res.set('Cache-Control','no-store');
  const user=siscomIndividual(req);
