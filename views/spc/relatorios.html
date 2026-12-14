@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-
-<html lang="pt-BR"><head>
+<html data-cgm-spc-menu="V3" lang="pt-BR"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>SPC — Relatórios Gerenciais | Consórcio Global Metrópole</title>
@@ -156,8 +155,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 }
 </style>
 </head>
-<body class="bg-surface dark:bg-dark-bg text-on-surface dark:text-on-sidebar font-body antialiased transition-colors duration-state-change" data-cgm-spc-menu="V2">
-<div class="min-h-screen flex bg-surface dark:bg-dark-bg" id="spc-root">
+<body class="bg-surface dark:bg-dark-bg text-on-surface dark:text-on-sidebar font-body antialiased transition-colors duration-state-change">
+<div class="min-h-[1024px] flex bg-surface dark:bg-dark-bg" data-stitch-vh="min-h-[1024px]===min-h-screen" id="spc-root">
 <aside class="w-[210px] shrink-0 sticky top-0 overflow-y-auto bg-sidebar-bg border-r border-sidebar-border flex flex-col justify-between text-on-sidebar transition-all duration-surface-enter h-screen" id="app-sidebar">
 <div>
 <!-- Logotipo Global Metrópole -->
@@ -174,60 +173,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </button>
 </div>
 <!-- Menu Lateral Estruturado -->
-<div aria-label="Alternar sistema" class="grid grid-cols-2 gap-1 p-1 mx-sm my-xs rounded-sm border border-sidebar-border"><a class="text-center rounded-sm px-xs py-1 text-on-sidebar-muted hover:bg-sidebar-surface font-label text-label-md" data-cgm-ss="" href="/divisao">SS</a><a class="text-center rounded-sm px-xs py-1 bg-ss-accent text-white font-label text-label-md" href="/spc">SPC</a></div><nav aria-label="Navegação SPC" class="px-sm py-sm flex flex-col gap-sm">
-<!-- Principal -->
-<div>
-<div class="px-sm pb-0.5 font-label text-[11px] uppercase text-on-sidebar-muted sidebar-label">Principal</div>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc" title="Índice do projeto">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">apps</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Índice do projeto</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/home" title="Visão geral">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">dashboard</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Visão geral</span>
-</a>
-</div>
-<!-- Operacional -->
-<div>
-<div class="px-sm pb-0.5 font-label text-[11px] uppercase text-on-sidebar-muted sidebar-label">Operacional</div>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/central-operacoes" title="Central de Operações">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">hub</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Central de Operações</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/baixas-ss" title="Baixas de SS">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">task_alt</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Baixas de SS</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/produtividade" title="Produtividade de equipes">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">groups</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Produtividade de equipes</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/tramitacao" title="Tramitação">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">swap_horiz</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Tramitação</span>
-</a>
-</div>
-<!-- Planejamento e Controle -->
-<div>
-<div class="px-sm pb-0.5 font-label text-[11px] uppercase text-on-sidebar-muted sidebar-label">Planejamento e Controle</div>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/previsto-medido-servicos" title="Previsto × Medido — Serviços">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">balance</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Previsto × Medido — Serviços</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/previsto-medido-contratual" title="Previsto × Medido — Contratual">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">query_stats</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Previsto × Medido — Contratual</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/controle-materiais" title="Controle de materiais">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">inventory_2</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Controle de materiais</span>
-</a>
-<a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/controle-asfalto" title="Controle de asfalto">
-<span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">road</span>
-<span class="font-label text-label-md min-w-0 truncate sidebar-label" data-design-text-token="label-md">Controle de asfalto</span>
-</a>
-</div>
-</nav>
+<div aria-label="Alternar sistema" class="grid grid-cols-2 gap-1 p-1 mx-sm my-xs rounded-sm border border-sidebar-border"><a class="text-center rounded-sm px-xs py-1 text-on-sidebar-muted hover:bg-sidebar-surface font-label text-label-md" data-cgm-ss="" href="/divisao">SS</a><a class="text-center rounded-sm px-xs py-1 bg-ss-accent text-white font-label text-label-md" href="/spc">SPC</a></div><nav aria-label="Navegação SPC" class="px-sm py-sm flex flex-col gap-sm" data-cgm-spc-nav="V3"><div><div class="px-sm pb-0.5 font-label text-[11px] uppercase text-on-sidebar-muted sidebar-label">Principal</div><a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc" title="Visão geral"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">dashboard</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Visão geral</span></a></div><div><div class="px-sm pb-0.5 font-label text-[11px] uppercase text-on-sidebar-muted sidebar-label">Planejamento e controle</div><a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/planejado-realizado" title="Planejado × Realizado"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">stacked_line_chart</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Planejado × Realizado</span></a><a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/controle-materiais" title="Controle de materiais"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">inventory_2</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Controle de materiais</span></a><a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/acompanhamento-medicao" title="Acompanhamento de medição"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">straighten</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Acompanhamento de medição</span></a><a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/projecao-fechamento" title="Projeção de fechamento"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">trending_up</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Projeção de fechamento</span></a><a class="flex items-center gap-sm px-sm py-1.5 rounded-sm text-on-sidebar-muted hover:bg-sidebar-surface hover:text-on-sidebar" href="/spc/gestao-desvios" title="Gestão de desvios"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">warning</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Gestão de desvios</span></a><a aria-current="page" class="flex items-center gap-sm px-sm py-1.5 rounded-sm bg-sidebar-surface text-on-sidebar" href="/spc/relatorios" title="Relatórios"><span aria-hidden="true" class="material-symbols-outlined text-[16px] shrink-0">assessment</span><span class="font-label text-label-md min-w-0 truncate sidebar-label">Relatórios</span></a></div></nav>
 </div>
 <!-- Rodapé do Menu Lateral -->
 <div class="p-sm border-t border-sidebar-border flex flex-col gap-xs">
@@ -365,5 +311,5 @@ function selectRep(title, btn){
 }
 
   </script>
-<div style="position:fixed;bottom:12px;right:12px;z-index:9999;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;padding:7px 12px;border-radius:5px;font:600 12px Inter,Arial,sans-serif;pointer-events:none">PRÉVIA DE LAYOUT — dados ilustrativos</div><script>/* CGM_SPC_NAV_V1 */
+<script>/* CGM_SPC_NAV_V1 */
 (function(){function volta(){let p;try{p=sessionStorage.getItem('cgm-spc-return')}catch(e){}return /^\/(?!\/)[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(p||'')&&!p.startsWith('/spc')?p:'/divisao';}document.querySelectorAll('[data-cgm-ss]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();location.assign(volta())}));document.querySelectorAll('[data-cgm-sair]').forEach(b=>b.addEventListener('click',async()=>{try{const r=await fetch('/api/siscom-individual/logout',{method:'POST',credentials:'same-origin'});if(!r.ok)throw Error();location.assign(volta())}catch(e){alert('Não foi possível sair. Tente novamente.')}}));})();</script></body></html>
