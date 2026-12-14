@@ -1392,6 +1392,36 @@ body.tram-mode .toolbar > .tramFilters #tramLimpar{height:33px;flex:0 0 auto}
 @media(min-width:761px){#editorModal .em-body:not([hidden]){grid-template-columns:minmax(290px,32fr) minmax(0,68fr)!important;}#editorModal .em-gallery{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;}#editorModal .em-img{height:220px!important;}}
 
 </style>
+
+<style id="cgm-acoes-v74">
+/* CGM_ACOES_ORGANIZADAS_V74 */
+#lower.open .card > .actions.cgm-actions-v74 {display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:5px!important;align-items:stretch!important;}
+#lower .actions.cgm-actions-v74 > .cgm-action-heading {grid-column:1/-1;margin:5px 0 0;padding:0 2px;color:inherit;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.15px;display:none;}
+#lower .actions.cgm-actions-v74 > [data-cgm-group="exec"]{order:10;grid-column:span 4;}
+#lower .actions.cgm-actions-v74 > [data-cgm-group="docs"]{order:20;grid-column:span 6;}
+#lower .actions.cgm-actions-v74 > [data-cgm-group="tools"]{order:30;grid-column:span 4;}
+#lower .actions.cgm-actions-v74 > [data-cgm-group="other"]{order:40;grid-column:span 4;}
+#lower .actions.cgm-actions-v74 > [data-cgm-group="reject"]{order:50;grid-column:span 6;}
+#lower .actions.cgm-actions-v74 > #cgmGerarGlobal{background:#0b355b!important;color:#fff!important;order:21;}
+#lower .actions.cgm-actions-v74 > #cgmEditarRelatorioLateral{order:22;}
+#lower .actions.cgm-actions-v74 > #viewSSBtn,#lower .actions.cgm-actions-v74 > #viewReportBtn{order:18;}
+#lower .actions.cgm-actions-v74 > #generatePdfBtn{order:19;}
+#lower .actions.cgm-actions-v74 > #downloadBtn{order:11;}
+#lower .actions.cgm-actions-v74 > #launchItemsBtn{order:12;}
+#lower .actions.cgm-actions-v74 > #cgmRotaAcao{order:29;}
+#lower .actions.cgm-actions-v74 > #tagBtn{order:30;}
+#lower.open .card > .actions.cgm-actions-v74 > button[data-cgm-group]{width:100%!important;min-width:0!important;min-height:34px!important;height:auto!important;max-height:none!important;margin:0!important;padding:6px!important;white-space:normal!important;}
+#lower .actions.cgm-actions-v74 > #groupedBtn,#lower .actions.cgm-actions-v74 > button[hidden]{display:none!important;}
+#lower .actions.cgm-actions-v74 > #cgmHeadingExec{order:1;}
+#lower .actions.cgm-actions-v74 > #cgmHeadingDocs{order:17;}
+#lower .actions.cgm-actions-v74 > #cgmHeadingTools{order:28;}
+#lower .actions.cgm-actions-v74 > #cgmHeadingOther{order:39;}
+#lower .actions.cgm-actions-v74:has(>button[data-cgm-group="exec"]:not([hidden])) > #cgmHeadingExec,
+#lower .actions.cgm-actions-v74:has(>button[data-cgm-group="docs"]:not([hidden])) > #cgmHeadingDocs,
+#lower .actions.cgm-actions-v74:has(>button[data-cgm-group="tools"]:not([hidden])) > #cgmHeadingTools,
+#lower .actions.cgm-actions-v74:has(>button[data-cgm-group="other"]:not([hidden])) > #cgmHeadingOther{display:block;}
+@media(max-width:650px){#lower .actions.cgm-actions-v74 > button[data-cgm-group]{grid-column:span 6!important;}}
+</style>
 </head><body><main>
 <div class="siscomTopAuth" aria-label="Autenticação individual SISCOM">
  <div class="siscomTopBrand">▣ GLOBAL SS <span>Integração SISCOM</span></div>
@@ -7329,5 +7359,17 @@ $('cgmEditarRelatorioBaixa').onclick=()=>window.CGMGlobalModal.open(window.__sis
 $('cgmGerarGlobal').onclick=async()=>{if(directBusy||modal.open)return;let x;try{x=identity(window.__detailSS)}catch(e){notify(e.message,true);return;}const b=$('cgmGerarGlobal'),old=b.innerHTML;directBusy=true;b.disabled=true;const progress=t=>{b.textContent=t;};try{await load(x,progress);progress('Gerando Global…');const r=await request(x,'generate-direct',{});const blob=await readBlob(x,'pdf-chunk',{revision:r.state.revision},n=>progress('PDF '+n+'%'));const url=URL.createObjectURL(blob);download(x,url);setTimeout(()=>URL.revokeObjectURL(url),60000);notify('Relatório Global gerado.');}catch(e){notify(e.message,true)}finally{directBusy=false;b.disabled=false;b.innerHTML=old;}};
 })();
 
+</script>
+
+<script id="cgm-actions-organizer-v74">
+(function(){
+const defs={exec:['cgmUmovLoteBtn','syncUmovBaixaBtn','downloadBtn','launchItemsBtn'],docs:['viewSSBtn','generatePdfBtn','viewReportBtn','viewPhotosBtn','cgmGerarGlobal','cgmEditarRelatorioLateral'],tools:['cgmRotaAcao','tagBtn'],reject:['rejectBtn','rejeitarUmovBtn']};
+const heads=[['Exec','EXECUÇÃO E BAIXA'],['Docs','DOCUMENTOS E RELATÓRIOS'],['Tools','ROTEIRO E UTILITÁRIOS'],['Other','OUTRAS AÇÕES']];
+function setup(){const a=document.querySelector('#lower .card > .actions');if(!a)return; a.classList.add('cgm-actions-v74');
+ for(const [key,label] of heads){if(!a.querySelector('#cgmHeading'+key)){const h=document.createElement('div');h.id='cgmHeading'+key;h.className='cgm-action-heading';h.textContent=label;a.append(h);}}
+ for(const b of a.querySelectorAll(':scope > button')){if(b.id==='groupedBtn')continue;const t=b.textContent.trim().toLowerCase();let g=Object.keys(defs).find(k=>defs[k].includes(b.id));if(!g){if(t.includes('copiar ss')||t.includes('roteirizar'))g='tools';else if(t.includes('baixar umov')||t.includes('baixar no umov'))g='exec';else if(t.includes('rejeitar'))g='reject';else g='other';} if(b.dataset.cgmGroup!==g)b.dataset.cgmGroup=g;}
+}
+setup();document.addEventListener('DOMContentLoaded',setup,{once:true});const a=document.querySelector('#lower .card > .actions');if(a)new MutationObserver(setup).observe(a,{childList:true,subtree:false});
+})();
 </script>
 </body></html>
