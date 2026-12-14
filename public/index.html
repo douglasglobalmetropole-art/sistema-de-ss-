@@ -9878,16 +9878,134 @@ $('cgmGerarGlobal').onclick=async()=>{if(directBusy||modal.open||opening)return;
 
 </script>
 <!-- CGM_SPC_SELETOR_V1 -->
-<style>#cgm-spc-switch{display:inline-flex;align-items:center;gap:2px;border:1px solid #9aaabd;border-radius:6px;padding:2px;flex:none;font:600 12px Inter,Arial,sans-serif}#cgm-spc-switch[hidden]{display:none!important}#cgm-spc-switch span,#cgm-spc-switch a{padding:5px 12px;border-radius:4px;line-height:18px;white-space:nowrap;text-decoration:none}#cgm-spc-switch span{background:#0b355b;color:white}#cgm-spc-switch a{color:inherit}#cgm-spc-switch a:hover{background:#dbeafe;color:#0b355b}</style>
+<style>
+#cgm-spc-switch {
+    display:flex!important;
+    align-items:center;
+    gap:4px;
+    margin:4px 0 10px;
+    padding:4px;
+    border:1px solid #28577e;
+    border-radius:5px;
+    box-sizing:border-box;
+    flex-shrink:0;
+    font:600 12px Inter,Arial,sans-serif;
+}
+#cgm-spc-switch[hidden] {
+    display:none!important;
+}
+#cgm-spc-switch span,
+#cgm-spc-switch a {
+    flex:1;
+    padding:7px 2px;
+    text-align:center;
+    color:#fff;
+    text-decoration:none;
+    border-radius:4px;
+}
+#cgm-spc-switch span {
+    background:#2075d5;
+}
+#cgm-spc-switch a:hover {
+    background:#144878;
+}
+body.cgmCompact #cgm-spc-switch {
+    flex-direction:column;
+}
+</style>
+
 <script>
 (function(){
- const el=document.createElement('span');el.id='cgm-spc-switch';el.hidden=true;el.innerHTML='<span aria-current="page">SS</span><a href="/spc">SPC</a>';
- let allowed=false,busy=false,generation=0;
- function mount(){const top=document.querySelector('.siscomTopButtons');if(top&&!el.isConnected)top.prepend(el);el.hidden=!allowed;}
- async function check(){if(busy)return;busy=true;const g=generation;try{const r=await fetch('/api/spc/permissao',{credentials:'same-origin',cache:'no-store'});const j=r.ok?await r.json():{};if(g===generation)allowed=j.permitido===true;}catch(e){allowed=false;}finally{busy=false;mount();}}
- el.querySelector('a').addEventListener('click',()=>{try{sessionStorage.setItem('cgm-spc-return',location.pathname);}catch(e){}});
- document.addEventListener('click',e=>{if(e.target.closest('#siscomLogoutTop')){generation++;allowed=false;mount();}},true);
- mount();check();setInterval(check,4000);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+    'use strict';
+
+    const el=document.createElement('div');
+    el.id='cgm-spc-switch';
+    el.hidden=true;
+
+    el.innerHTML=
+        '<span aria-current="page">SS</span>'+
+        '<a href="/spc">SPC</a>';
+
+    let permitido=false;
+    let ocupado=false;
+    let geracao=0;
+
+    function montar(){
+        const nav=document.getElementById('cgmFullNav');
+        const marca=nav?.querySelector('.cgmBrand');
+
+        if(marca && el.previousElementSibling!==marca){
+            marca.after(el);
+        }
+
+        el.hidden=!permitido;
+    }
+
+    function consultar(){
+        if(ocupado)return;
+
+        ocupado=true;
+        const atual=geracao;
+
+        const xhr=new XMLHttpRequest();
+
+        const rota=['','api','spc','permissao'].join('/');
+
+        xhr.open('GET',rota,true);
+        xhr.timeout=10000;
+        xhr.setRequestHeader('Cache-Control','no-cache');
+
+        xhr.onload=function(){
+            if(atual!==geracao)return;
+
+            try{
+                permitido=xhr.status===200 &&
+                    JSON.parse(xhr.responseText).permitido===true;
+            }catch(e){
+                permitido=false;
+            }
+
+            montar();
+        };
+
+        xhr.onerror=xhr.ontimeout=function(){
+            permitido=false;
+            montar();
+        };
+
+        xhr.onloadend=function(){
+            ocupado=false;
+        };
+
+        xhr.send();
+    }
+
+    el.querySelector('a').addEventListener('click',()=>{
+        try{
+            sessionStorage.setItem(
+                'cgm-spc-return',location.pathname
+            );
+        }catch(e){}
+    });
+
+    document.addEventListener('click',e=>{
+        if(e.target.closest('#siscomLogoutTop')){
+            geracao++;
+            permitido=false;
+            montar();
+        }
+    },true);
+
+    montar();
+    consultar();
+
+    setInterval(()=>{
+        montar();
+        consultar();
+    },4000);
+
+    window.addEventListener('pageshow',consultar);
+
 })();
 </script>
 <!-- FIM CGM_SPC_SELETOR_V1 -->
