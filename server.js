@@ -128,6 +128,8 @@ req.divisaoSS={
 
   req.url=req.url.replace(new RegExp('^/'+codigo,'i'),'');
   const rota=req.url.split('?')[0];
+  // CGM_RELATORIO_GLOBAL_V73: rota própria, ainda sujeita à autenticação e ao contexto da divisão.
+  if(req.method==='POST' && /^\/api\/relatorio-global\/[^/]+\/[^/]+\/[^/]+$/.test(rota))return next();
 
   // Somente consultas que podem ser isoladas com seguranca.
   const consultas=new Set([
@@ -4113,6 +4115,7 @@ require('./busca-ss-fisica').registrar(app,{pool,hostRelatorioUmov});
 require('./gis-ss').registrar(app,{gatewayRest,gatewayAuthorized,individualJobPayload});
 // No computador local, mantenha o comportamento original: `npm start`.
 // Na Vercel, o adaptador Node importa este Express app e nÃ£o abre uma porta.
+require('./cgm-relatorio-global-v73').registrarCGMGlobal(app,{express,pool,normalizarCidade,siscomIndividual,siscomSameOrigin,gatewayCanWrite,siscomCreateJob,individualJobPayload,gatewayRest,retornoHistorico,getUmovXml,textoXml,normalizaCampo});
 if (require.main === module) {
  app.listen(PORT,async()=>{
   console.log(`RecepÃ§Ã£o: http://localhost:${PORT}`);
