@@ -2687,6 +2687,19 @@ require('./cp-routes')(app,pool,{getScope:cacheScope});
 app.get('/cm', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'cm.html'));
 });
+// SANIFLOW_HOME_GERAL_V1 — portal institucional, sem alterar rotas das divisoes
+app.get(['/','/home-geral'],(req,res,next)=>{
+ const host=String(req.get('host')||'').split(':')[0].toLowerCase();
+ if(req.path==='/'&&!['saniflow.app','www.saniflow.app'].includes(host))return next();
+ const user=siscomIndividual(req);
+ res.set('Cache-Control','private, no-store, max-age=0');
+ res.set('Vary','Cookie');
+ res.set('X-Content-Type-Options','nosniff');
+ res.set('Referrer-Policy','no-referrer');
+ res.set('Content-Security-Policy',user ? "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" : "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+ return res.sendFile(path.join(__dirname,'views','saniflow',user?'home.html':'login.html'));
+});
+// FIM SANIFLOW_HOME_GERAL_V1
 app.use(express.static(path.join(__dirname,'public'),{maxAge:'1h',setHeaders(res,file){if(file.endsWith('.html'))res.setHeader('Cache-Control','no-cache');}}));
 const cache=new performance.BoundedMap(500),cacheKey=k=>(emLote1()?'lote1:':'principal:')+k,getCache=(k,ttl)=>{const x=cache.get(cacheKey(k));return x&&Date.now()-x.ts<ttl?x.data:null},setCache=(k,v)=>(cache.set(cacheKey(k),{ts:Date.now(),data:v}),v);
 const catalogueFlight=performance.singleFlight();

@@ -31,7 +31,9 @@
           "views/spc/previsto-medido-servicos.html",
           "views/spc/tramitacao.html",
           "views/cgm-operacional/materiais.html",
-          "views/cgm-operacional/equipes.html"
+          "views/cgm-operacional/equipes.html",
+          "views/saniflow/home.html",
+          "views/saniflow/login.html"
         ]
       }
     },
