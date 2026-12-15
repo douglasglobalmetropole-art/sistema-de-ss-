@@ -95,7 +95,7 @@ async function consultar(pool,div,mod,query={}){
  if(rows.length>30000)throw Object.assign(Error('Consulta excedeu 30.000 registros. Reduza o período.'),{status:422});
  return {...clean(rows,div,di,df),tempo_ms:Date.now()-inicio,cache:false};
 }
-function install({app,pool,individual,oidcEnabled}){
+function install({app,pool,individual,oidcEnabled,getAgent,canEdit,sameOrigin}){
  const cache=new Map(),jobs=new Map();
  const templates=new Map();
  const noStore=res=>{res.set('Cache-Control','private, no-store');res.set('Vary','Cookie');res.set('X-Content-Type-Options','nosniff');};
@@ -104,6 +104,7 @@ function install({app,pool,individual,oidcEnabled}){
  }
  app.get('/:divisao(odvv|odcv|odls)/:modulo(materiais|equipes)',(req,res)=>{
   const div=req.params.divisao.toLowerCase(),mod=req.params.modulo.toLowerCase();if(!valido(div)||!modValido(mod))return res.sendStatus(404);if(!access(req,res,false))return;
+  if(req.query.cgmEmbed!=='1')return res.redirect(302,'/'+div+'?cgmModulo='+mod);
   if(!templates.has(mod))templates.set(mod,fs.readFileSync(path.join(__dirname,'views','cgm-operacional',mod+'.html'),'utf8'));
   res.set('X-Frame-Options','SAMEORIGIN');res.type('html').send(templates.get(mod).replaceAll('__DIVISAO__','O-'+div.slice(1).toUpperCase()).replaceAll('__SLUG__',div));
  });
@@ -122,6 +123,7 @@ function install({app,pool,individual,oidcEnabled}){
    return res.json(await jobs.get(key));
   }catch(e){console.error('[CGM operacional]',div,mod,e.code||'',e.message);const msg=e.status?e.message:'Consulta indisponível. Tente novamente ou reduza o período.';return res.status(e.status||503).json({error:msg,erro:msg});}
  });
+ require('./cgm-equipes-editar-v3.cjs').install({app,pool,individual,oidcEnabled,consultar,valido,getAgent,canEdit,sameOrigin});
  app.all('/api/cgm-operacional/*',(req,res)=>{noStore(res);res.status(405).json({error:'Somente consulta.'});});
 }
 module.exports={install,consultar,clean,validate,normalize,GRUPOS,MAT_SQL,TEAM_SQL};

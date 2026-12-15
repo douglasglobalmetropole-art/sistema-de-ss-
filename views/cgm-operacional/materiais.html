@@ -180,7 +180,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 #app-sidebar.op-collapsed{width:64px!important;min-width:64px!important}#app-sidebar.op-collapsed .sidebar-label{display:none!important}#app-sidebar.op-collapsed .op-brand{flex-wrap:wrap;justify-content:center;padding:8px 4px}#app-sidebar.op-collapsed .op-brand button{margin:0}#app-sidebar.op-collapsed .op-link{justify-content:center;padding:8px 0}
 @media(max-width:720px){#app-sidebar{width:64px!important;min-width:64px!important}#app-sidebar .sidebar-label{display:none!important}#app-sidebar .op-brand{flex-wrap:wrap;justify-content:center;padding:8px 4px}#app-sidebar .op-brand button{display:none}#app-sidebar .op-link{justify-content:center;padding:8px 0}}
 @media print{#app-sidebar{display:none!important}}
-#app-sidebar [hidden]{display:none!important}body>div[data-stitch-vh]{min-height:100vh!important;min-height:100dvh!important}main{min-width:0}#view-container table{table-layout:fixed;width:100%}#view-container[data-op-view=equipe] th:nth-child(1){width:15%}#view-container[data-op-view=equipe] th:nth-child(2){width:58%}#view-container[data-op-view=equipe] th:nth-child(3){width:10%}#view-container td{overflow-wrap:anywhere;white-space:normal}#view-container th,#view-container td{padding:6px 9px;line-height:1.35}#op-metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#op-metrics>div{min-height:80px;padding:10px}#op-metrics [id^=kpi]{font-size:24px;line-height:1.2}#consulta-status{line-height:1.45;overflow-wrap:anywhere}#view-container [data-op-team-name]{font-size:13px} @media(max-width:1200px){#op-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:720px){#op-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head>
+#app-sidebar [hidden]{display:none!important}body>div[data-stitch-vh]{min-height:100vh!important;min-height:100dvh!important}main{min-width:0}#view-container table{table-layout:fixed;width:100%}#view-container[data-op-view=equipe] th:nth-child(1){width:15%}#view-container[data-op-view=equipe] th:nth-child(2){width:58%}#view-container[data-op-view=equipe] th:nth-child(3){width:10%}#view-container td{overflow-wrap:anywhere;white-space:normal}#view-container th,#view-container td{padding:6px 9px;line-height:1.35}#op-metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#op-metrics>div{min-height:80px;padding:10px}#op-metrics [id^=kpi]{font-size:24px;line-height:1.2}#consulta-status{line-height:1.45;overflow-wrap:anywhere}#view-container [data-op-team-name]{font-size:13px} @media(max-width:1200px){#op-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:720px){#op-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><script id="CGM_EMBED_V3">if(new URLSearchParams(location.search).get('cgmEmbed')==='1'&&window.parent!==window)document.documentElement.classList.add('cgm-embed');</script><style id="CGM_EMBED_STYLE_V3">html.cgm-embed #app-sidebar{display:none!important}html.cgm-embed body{overflow-x:hidden}html.cgm-embed body>main{margin:0!important;width:100%!important;max-width:none!important;padding:12px!important}html.cgm-embed body>div:first-child{min-height:100vh!important}html.cgm-embed body>div:first-child>div.flex-1{width:100%!important;max-width:none!important;min-width:0!important}html.cgm-embed body>div:first-child>div.flex-1>div:first-child{display:none!important}</style></head>
 <body class="bg-surface dark:bg-ss-dark-bg text-on-surface dark:text-on-sidebar font-body antialiased transition-colors duration-state-change">
 <div class="min-h-[1024px] flex bg-surface dark:bg-ss-dark-bg" data-stitch-vh="min-h-[1024px]===min-h-screen">
 <!-- Menu Lateral Azul-Marinho (#0B355B, 210px, recolhível) -->
@@ -226,7 +226,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </button>
 <button class="h-8 px-sm rounded-sm border border-outline-variant dark:border-ss-dark-border bg-surface-container-low dark:bg-ss-navy hover:border-primary inline-flex items-center gap-xs font-label text-label-sm transition-colors duration-state-change" onclick="openPrintModal('all')" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[15px]">print</span>
-<span>Imprimir todas as equipes</span>
+<span>Imprimir equipes com consumo</span>
 </button>
 <button class="h-8 px-sm rounded-sm border border-outline-variant dark:border-ss-dark-border bg-surface-container-low dark:bg-ss-navy hover:border-primary inline-flex items-center gap-xs font-label text-label-sm transition-colors duration-state-change" onclick="openPrintModal('consolidado')" type="button">
 <span aria-hidden="true" class="material-symbols-outlined text-[15px]">inventory</span>
@@ -455,6 +455,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }));
     }
 
+    // CGM_MATERIAIS_TODAS_EQUIPES_V4: cadastro apenas para visualizacao, nunca para somas.
+    function listarEquipesExibidas(teams,cadastro,registros,eq,q){
+      const map=new Map(teams.map(t=>[String(t.eqCod),t]));
+      const usadas=new Set(registros.map(r=>String(r.eqCod)));
+      for(const e of cadastro||[]){
+        const id=String(e.id_umov),nome=String(e.equipe||'');
+        if(e.ativo!==true||!/^\d+$/.test(id)||!nome||map.has(id))continue;
+        if(eq&&id!==eq)continue;
+        if(q&&![nome,e.login,id].some(v=>String(v||'').toLowerCase().includes(q)))continue;
+        map.set(id,{eqCod:id,eqNome:nome,ssCount:0,mats:[],semRegistros:true,temLancamento:usadas.has(id)});
+      }
+      return [...map.values()].sort((a,b)=>a.eqNome.localeCompare(b.eqNome,'pt-BR',{numeric:true}));
+    }
     function renderCurrentView() {
       const resumo=resumoEquipes(CADASTRO_EQ,CONSUMO_SS);document.getElementById('kpi-cadastro').textContent=resumo?resumo.ativas:'—';document.getElementById('kpi-sem').textContent=ready&&resumo?resumo.sem:'—';
       if(!ready){for(const id of ['kpi-eq','kpi-ss','kpi-mat'])document.getElementById(id).textContent='—';document.getElementById('view-container').textContent='Aguardando consulta válida ao uMov.';return;}
@@ -468,23 +481,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const container = document.getElementById('view-container');container.dataset.opView=currentView;
 
       if (currentView === 'equipe') {
-        if (!teams.length) {
+        const exibidas=listarEquipesExibidas(teams,CADASTRO_EQ,CONSUMO_SS,document.getElementById('f-equipe').value,document.getElementById('quick-search').value.trim().toLowerCase());
+        if (!exibidas.length) {
           container.innerHTML = '<div class="p-md text-center text-body-sm text-on-surface-variant">Nenhum material utilizado para os filtros selecionados.</div>';
           return;
         }
-        container.innerHTML = teams.map(t => {
-          const isOpen = !!expandedTeams[t.eqCod];
+        container.innerHTML = `<div class="px-md py-xs text-body-sm text-on-surface-variant dark:text-on-sidebar-muted">${exibidas.length} equipes exibidas · ${teams.length} com materiais nos filtros · ${exibidas.length-teams.length} sem registros nos filtros${CADASTRO_EQ===null?' · Cadastro não confirmado':''}</div>` + exibidas.map(t => {
+          const isOpen = !!expandedTeams[t.eqCod] && !t.semRegistros;
           return `<div class="border border-outline-subtle dark:border-ss-dark-border rounded-md overflow-hidden">
             <div class="bg-surface-container-low dark:bg-ss-dark-bg px-md py-xs flex flex-wrap items-center justify-between gap-sm">
               <button type="button" onclick="toggleTeam('${t.eqCod}')" class="flex items-center gap-sm text-left">
                 <span class="material-symbols-outlined text-[18px] text-primary dark:text-on-sidebar" aria-hidden="true">${isOpen ? 'expand_more' : 'chevron_right'}</span>
                 <span class="font-headline text-title-sm text-primary dark:text-on-sidebar">${esc(t.eqNome)}</span>
-                <span class="font-mono text-mono-sm text-on-surface-variant dark:text-on-sidebar-muted">${t.ssCount} SS · ${t.mats.length} materiais</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant dark:text-on-sidebar-muted">${t.semRegistros?(t.temLancamento?'Sem registros nos filtros':'Sem lançamento no período'):`${t.ssCount} SS · ${t.mats.length} materiais`}</span>
               </button>
-              <button type="button" onclick="openPrintModal('team','${t.eqCod}')" class="h-7 px-sm rounded-sm border border-outline-variant dark:border-ss-dark-border bg-surface-container-lowest dark:bg-ss-dark-panel hover:border-primary inline-flex items-center gap-xs font-label text-label-sm">
+              ${t.semRegistros?'<span class="text-body-sm text-on-surface-variant dark:text-on-sidebar-muted">0 registros</span>':`<button type="button" onclick="openPrintModal('team','${t.eqCod}')" class="h-7 px-sm rounded-sm border border-outline-variant dark:border-ss-dark-border bg-surface-container-lowest dark:bg-ss-dark-panel hover:border-primary inline-flex items-center gap-xs font-label text-label-sm">
                 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
                 <span>Imprimir equipe</span>
-              </button>
+              </button>`}
             </div>
             ${isOpen ? `<div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">

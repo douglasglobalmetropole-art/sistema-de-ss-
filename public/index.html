@@ -10030,4 +10030,24 @@ body.cgmCompact #cgm-spc-switch {
  }catch(e){console.warn('Navegação operacional:',e.message);}
 })();
 /* FIM CGM_OPERACIONAL_RETORNO_V2 */
+</script><style id="CGM_OPERACIONAL_INTERNO_CSS_V3">#cgmOperacionalConteudo{position:fixed;top:0;right:0;bottom:0;width:auto;height:100dvh;z-index:89;border:0;background:var(--cgmbg,#f3f4f6);display:block;width:calc(100% - var(--cgmside,210px));}
+body[data-cgm-op] #cgmFullNav button[aria-current="page"]:not(:hover){background:transparent;border-color:transparent;color:#e2e8f0}
+body[data-cgm-op="materiais"] #cgmFullNav button[title="Materiais"],body[data-cgm-op="equipes"] #cgmFullNav button[title="Equipes"]{background:#144878!important;border-color:#1a5285!important;color:#fff!important}
+@media print{#cgmOperacionalConteudo{display:none!important}}
+</style><script id="CGM_OPERACIONAL_INTERNO_V3">/* CGM_OPERACIONAL_INTERNO_V3 */
+(()=>{
+ const div=location.pathname.replace(/^\/|\/$/g,'').toLowerCase();if(!['odvv','odcv','odls'].includes(div))return;
+ const valid=m=>m==='materiais'||m==='equipes';let frame=null,active='',seq=0,oldInert=false;
+ const nav=()=>document.getElementById('cgmFullNav');const main=()=>document.querySelector('body>main');
+ const button=m=>[...(nav()?.querySelectorAll('button')||[])].find(b=>b.title===(m==='materiais'?'Materiais':'Equipes'));
+ function route(m){const u=new URL(location.href);if(m)u.searchParams.set('cgmModulo',m);else u.searchParams.delete('cgmModulo');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
+ function theme(){return document.documentElement.dataset.cgmTheme==='dark'||document.documentElement.classList.contains('dark')||document.body.classList.contains('dark')||document.body.classList.contains('global-dark')}
+ function fit(){if(!frame||!nav())return;const rect=nav().getBoundingClientRect();frame.style.left=Math.max(0,rect.right)+'px';frame.style.width=Math.max(0,innerWidth-rect.right)+'px';try{const d=frame.contentDocument;if(!d||!d.body)return;d.documentElement.classList.toggle('dark',theme());d.body.classList.toggle('dark',theme())}catch{}}
+ function close(){++seq;if(!frame)return;frame.remove();frame=null;active='';document.body.removeAttribute('data-cgm-op');if(main())main().inert=oldInert;route('')}
+ async function open(m){if(!valid(m)||!nav()||!main())return;const n=++seq;try{const r=await fetch(['','api','siscom-individual','me'].join('/'),{cache:'no-store'});if(n!==seq)return;if(!r.ok||!(await r.json()).authenticated){route('');return;}if(n!==seq)return;if(!frame){oldInert=main().inert;main().inert=true;frame=document.createElement('iframe');frame.id='cgmOperacionalConteudo';frame.setAttribute('title','Módulo operacional');frame.addEventListener('load',fit);document.body.append(frame)}active=m;document.body.dataset.cgmOp=m;frame.title=m==='materiais'?'Materiais da divisão':'Equipes da divisão';frame.src='/'+div+'/'+m+'?cgmEmbed=1';route(m);fit();}catch(e){console.warn('Módulo operacional:',e.message)}}
+ document.addEventListener('click',e=>{const b=e.target.closest('#cgmFullNav button,#cgmFullNav a');if(!b)return;const m=b===button('materiais')?'materiais':b===button('equipes')?'equipes':'';if(m){e.preventDefault();e.stopImmediatePropagation();open(m);return;}if(b.id==='cgmFullCollapse'||/tema/i.test(b.title||b.textContent)){requestAnimationFrame(fit);return;}if(frame)close()},true);
+ addEventListener('resize',fit);addEventListener('beforeprint',()=>{if(frame)frame.style.visibility='hidden'});addEventListener('afterprint',()=>{if(frame)frame.style.visibility='visible'});
+ new MutationObserver(fit).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-cgm-theme']});new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});
+ const wanted=new URL(location.href).searchParams.get('cgmModulo');if(valid(wanted)){const t=setInterval(()=>{if(nav()&&button(wanted)&&main()){clearInterval(t);open(wanted)}},100);setTimeout(()=>clearInterval(t),10000)}
+})();
 </script></body></html>

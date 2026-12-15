@@ -2483,7 +2483,7 @@ app.use('/api',(req,res,next)=>{if(!OIDC_ENABLED)return next();const x=verified(
 
 
 // CGM_OPERACIONAL_DIVISAO_V1
-require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED});
+require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED,getAgent:getUmovXml,canEdit:individualWriteAllowed,sameOrigin:siscomSameOrigin});
 // FIM CGM_OPERACIONAL_DIVISAO_V1
 
 // CGM RELATORIOS - Gateway Linux
