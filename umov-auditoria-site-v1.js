@@ -43,6 +43,12 @@ async function chamada(original,url,options,meta){
  }
 
  const d={operacao_id:randomUUID(),login_usuario:u.login||null,nome_usuario:u.nome||null,origem:process.env.VERCEL?'VERCEL':'GLOBAL_SS_LOCAL',divisao:req?.divisaoSS?.codigo||null,lote:meta.lote,ss,tarefa_umov:tarefa,operacao,metodo_http:metodo,valor_anterior:anterior,valor_novo:escrita?novos(meta.xml):null};
+ // CGM_EQUIPE_EDICAO_V6: add only server-validated audit context for agent writes.
+ if(escrita&&meta.resource==='agent'&&meta.agentEdit){
+  const v=meta.agentEdit;
+  if(!String(u.login||'').trim()||!['O-DVV','O-DCV','O-DLS'].includes(v.divisao)||String(v.id)!==String(meta.id))throw Error('Contexto de auditoria de equipe invalido');
+  d.divisao=v.divisao;d.valor_anterior={id_umov:v.id,...v.anterior};d.valor_novo={id_umov:v.id,...v.novo,mudancas:v.mudancas};
+ }
  const inicio=Date.now();
  try{await gravar({...d,etapa:'TENTATIVA'});}catch{console.error('[AUDITORIA-UMOV] Falha ao registrar tentativa',d.operacao_id);if(escrita)throw Error('Alteracao nao enviada: auditoria indisponivel.');}
  let r;

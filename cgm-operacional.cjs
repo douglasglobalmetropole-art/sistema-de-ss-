@@ -95,7 +95,7 @@ async function consultar(pool,div,mod,query={}){
  if(rows.length>30000)throw Object.assign(Error('Consulta excedeu 30.000 registros. Reduza o período.'),{status:422});
  return {...clean(rows,div,di,df),tempo_ms:Date.now()-inicio,cache:false};
 }
-function install({app,pool,individual,oidcEnabled,getAgent,canEdit,sameOrigin}){
+function install({app,pool,individual,oidcEnabled,getAgent,postAgent,canEdit,sameOrigin}){
  const cache=new Map(),jobs=new Map();
  const templates=new Map();
  const noStore=res=>{res.set('Cache-Control','private, no-store');res.set('Vary','Cookie');res.set('X-Content-Type-Options','nosniff');};
@@ -123,7 +123,7 @@ function install({app,pool,individual,oidcEnabled,getAgent,canEdit,sameOrigin}){
    return res.json(await jobs.get(key));
   }catch(e){console.error('[CGM operacional]',div,mod,e.code||'',e.message);const msg=e.status?e.message:'Consulta indisponível. Tente novamente ou reduza o período.';return res.status(e.status||503).json({error:msg,erro:msg});}
  });
- require('./cgm-equipes-editar-v3.cjs').install({app,pool,individual,oidcEnabled,consultar,valido,getAgent,canEdit,sameOrigin});
+ require('./cgm-equipes-editar-v3.cjs').install({app,pool,individual,oidcEnabled,consultar,valido,getAgent,postAgent,canEdit,sameOrigin,onSaved:div=>{for(const k of cache.keys())if(k.startsWith(JSON.stringify([div]).slice(0,-1)+','))cache.delete(k);}});
  app.all('/api/cgm-operacional/*',(req,res)=>{noStore(res);res.status(405).json({error:'Somente consulta.'});});
 }
 module.exports={install,consultar,clean,validate,normalize,GRUPOS,MAT_SQL,TEAM_SQL};

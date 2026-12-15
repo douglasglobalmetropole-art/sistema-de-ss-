@@ -2483,7 +2483,7 @@ app.use('/api',(req,res,next)=>{if(!OIDC_ENABLED)return next();const x=verified(
 
 
 // CGM_OPERACIONAL_DIVISAO_V1
-require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED,getAgent:getUmovXml,canEdit:individualWriteAllowed,sameOrigin:siscomSameOrigin});
+require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED,getAgent:getUmovXml,postAgent:(id,xml,audit)=>postUmovXml('agent',id,xml,audit),canEdit:individualWriteAllowed,sameOrigin:siscomSameOrigin});
 // FIM CGM_OPERACIONAL_DIVISAO_V1
 
 // CGM RELATORIOS - Gateway Linux
@@ -3502,18 +3502,19 @@ async function cgmAuditSnapshot(tarefa){
  }:null;
 }
 
-async function postUmovXml(resource,id,xml){
+async function postUmovXml(resource,id,xml,agentEdit=null){
  const token=String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
  const base=String(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api').replace(/\/$/,'');
  if(!token)throw new Error('IntegraÃ§Ã£o uMov nÃ£o configurada. Cadastre '+(emLote1()?'UMOV_API_TOKEN_LOTE1':'UMOV_API_TOKEN')+' na Vercel.');
  const response=await cgmUmovAudit.chamada(fetch,`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{
   method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(xml),signal:AbortSignal.timeout(12000)
- },{resource,id,xml:xml,lote:emLote1()?'LOTE1':'PRINCIPAL',identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot});
+ },{resource,id,xml:xml,lote:emLote1()?'LOTE1':'PRINCIPAL',identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot,agentEdit});
  if(!response.ok){
   const texto=(await response.text()).replace(/\s+/g,' ').trim();
   const detalhe=texto?`: ${texto.slice(0,240)}`:'';
   throw new Error(`uMov respondeu ${response.status}${detalhe}`);
  }
+ if(agentEdit)return response.text();
 }
 const normalizaCampo=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const textoXml=v=>String(v||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
