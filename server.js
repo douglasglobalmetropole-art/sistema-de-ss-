@@ -2482,6 +2482,10 @@ if(jobs[0].payload?.__tram_scope!==cgmTramScope(req)){
 app.use('/api',(req,res,next)=>{if(!OIDC_ENABLED)return next();const x=verified(cookies(req)[OIDC_COOKIE]);if(!x)return res.status(401).json({ok:false,error:'FaÃ§a login com uMov.'});return res.status(403).json({ok:false,error:'Login validado. Aguardando integraÃ§Ã£o de permissÃµes do uMov; acesso Ã s SS bloqueado por seguranÃ§a.'})});
 
 
+// CGM_OPERACIONAL_DIVISAO_V1
+require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED});
+// FIM CGM_OPERACIONAL_DIVISAO_V1
+
 // CGM RELATORIOS - Gateway Linux
 if (process.env.CGM_RELATORIOS_ENABLED === 'true') {
 

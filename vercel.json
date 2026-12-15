@@ -29,7 +29,9 @@
           "views/spc/controle-asfalto.html",
           "views/spc/previsto-medido-contratual.html",
           "views/spc/previsto-medido-servicos.html",
-          "views/spc/tramitacao.html"
+          "views/spc/tramitacao.html",
+          "views/cgm-operacional/materiais.html",
+          "views/cgm-operacional/equipes.html"
         ]
       }
     },
