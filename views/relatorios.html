@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GLOBAL SS - Controle de Supervisão</title>
+<title>GLOBAL SS — Central de Relatórios</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -105,7 +105,7 @@ dialog p{padding:8px;border-bottom:1px solid var(--line)}
 
 <header>
  <strong>GLOBAL SS</strong>
- <span>Controle de Supervisão</span>
+ <span>Central de Relatórios</span>
  <span class="spacer"></span>
  <span id="cgmRelatoriosIdentidade">Verificando sessão...</span>
  <button id="tema">Tema escuro</button>
@@ -122,6 +122,13 @@ dialog p{padding:8px;border-bottom:1px solid var(--line)}
  <button data-module="equipes">PRODUTIVIDADE EQUIPES</button>
 </nav>
 
+<section id="cgmV19Titulo" class="cgmV19Title" aria-label="Relatório atual"><h1>Controle de baixas</h1><p>Central de Relatórios · Consultas operacionais</p></section>
+<div id="cgmV19Views" class="cgmV19Views" hidden>
+ <button type="button" data-view-v19="equipes_divisao">Consolidado por divisão</button>
+ <button type="button" data-view-v19="equipes">Por equipe e município</button>
+ <button type="button" data-view-v19="equipes_diario">Por dia e equipe</button>
+ <button type="button" data-view-v19="equipes_ss">Detalhamento das SS</button>
+</div>
 <div class="filters">
  <label>Divisão
   <select id="divisao">
@@ -181,6 +188,11 @@ dialog p{padding:8px;border-bottom:1px solid var(--line)}
 
 <div class="heading notice" id="aviso"></div>
 
+<section id="cgmV19Painel" hidden aria-label="Indicadores e gráficos">
+ <div class="cgmV19PanelHead"><strong>Indicadores da consulta</strong><span id="cgmV19Escopo"></span><button type="button" id="cgmV19Toggle" aria-expanded="true">Recolher gráficos</button></div>
+ <div id="cgmV19Cards" class="cgmV19Cards"></div>
+ <div id="cgmV19Charts" class="cgmV19Charts"></div>
+</section>
 <div class="scroll">
  <table>
   <thead id="cabecalho"></thead>
@@ -454,6 +466,7 @@ function erro(msg){
  $('proximo').disabled=true;
  $('exportar').disabled=true;
  atual=[];
+ cgmV19LimparPainel();
 }
 
 function configurar(){
@@ -639,6 +652,7 @@ function render(rows,total,local){
  $('anterior').disabled=pagina<=1;
  $('proximo').disabled=pagina>=maxPagina;
  $('exportar').disabled=!visiveis.length;
+ cgmV19Render(rows, total, local);
 }
 
 
@@ -696,6 +710,7 @@ async function carregar(){
   +'A visão Todas inclui A-PLS quando existente na base.';
 
  $('fonte').textContent='PostgreSQL local';
+ cgmV19AtualizarTitulo();
  erro('Consultando...');
 
  if(false){
@@ -796,6 +811,9 @@ async function carregar(){
     );
 
     render(grupos,grupos.length,true);
+    if(Number(d.total)>d.rows.length){
+     $('cgmV19Escopo').textContent='Consolidado das linhas retornadas (consulta parcial)';
+    }
 
    }else{
     render(d.rows,d.total,!detalhado);
@@ -1317,6 +1335,10 @@ document.querySelectorAll('[data-module]').forEach(b=>{
 
   pagina=1;
   configurar();
+  const visao=b.dataset.cgmVisaoV19;
+  delete b.dataset.cgmVisaoV19;
+  if(visao && opcoes[modulo].some(([v])=>v===visao)) $('situacao').value=visao;
+  cgmV19AtualizarTitulo();
   carregar();
  };
 });
@@ -1406,6 +1428,71 @@ async function cgmIniciarRelatorios(){
         erro(e.message);
     }
 }
+
+
+// CGM_RELATORIOS_V19: visual summaries from existing render; no extra requests.
+function cgmV19AtualizarTitulo(){
+ const nomes={baixas:'Controle de baixas',divergencias:'Divergências',tramitacoes:'Tramitações',produtividade:'Produtividade dos programadores',equipes:'Produtividade das equipes'};
+ const v=$('situacao').value;
+ $('cgmV19Titulo').querySelector('h1').textContent=nomes[modulo];
+ $('cgmV19Titulo').querySelector('p').textContent=($('situacao').selectedOptions[0]?.textContent||'')+' · Central de Relatórios';
+ $('cgmV19Views').hidden=modulo!=='equipes';
+ document.querySelectorAll('[data-view-v19]').forEach(b=>{b.classList.toggle('active',b.dataset.viewV19===v);b.setAttribute('aria-pressed',String(b.dataset.viewV19===v));});
+ document.querySelectorAll('[data-rel-v19]').forEach(b=>b.classList.toggle('relSelected',b.dataset.relV19===modulo&&(!b.dataset.visaoV19||b.dataset.visaoV19===v)));
+}
+function cgmV19LimparPainel(){
+ $('cgmV19Painel').hidden=true;
+ $('cgmV19Cards').replaceChildren();$('cgmV19Charts').replaceChildren();
+}
+function cgmV19Render(rows,total,local){
+ // Visual failure must not interrupt the original report or export.
+ try{
+ cgmV19AtualizarTitulo();cgmV19LimparPainel();
+ if(!rows.length)return;
+ const n=v=>Number.isFinite(Number(v))?Number(v):0;
+ const sum=k=>rows.reduce((a,r)=>a+n(r[k]),0);
+ const count=(key)=>new Set(rows.map(r=>r[key]).filter(x=>x!==undefined&&x!==null&&x!=='')).size;
+ const percent=(a,b)=>b?(100*a/b).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
+ const scope=local?'Dados retornados pela consulta':'Página '+pagina+' · '+fmt(rows.length)+' de '+fmt(total)+' registros';
+ $('cgmV19Escopo').textContent=scope;
+ const card=(label,value)=>{const el=document.createElement('div');el.className='cgmV19Card';const t=document.createElement('span'),v=document.createElement('strong');t.textContent=label;v.textContent=typeof value==='number'?fmt(value):value;el.append(t,v);$('cgmV19Cards').append(el);};
+ const grouped=(key,values)=>{const map=new Map();for(const r of rows){const k=String(r[key]??'Sem informação');if(!map.has(k))map.set(k,values.map(()=>0));const a=map.get(k);values.forEach((v,i)=>a[i]+=v==='@count'?1:n(r[v]));}return [...map].sort((a,b)=>b[1].reduce((x,y)=>x+y,0)-a[1].reduce((x,y)=>x+y,0));};
+ const chart=(title,desc,groups,opts={})=>{if(!groups.length)return;const box=document.createElement('section');box.className='cgmV19Chart';const h=document.createElement('h3'),p=document.createElement('p');h.textContent=title;p.textContent=desc+(groups.length>8?' · 8 de '+groups.length+' grupos':'');box.append(h,p);const selected=groups.slice(0,8);const max=Math.max(1,...selected.map(g=>g[1].reduce((a,b)=>a+b,0)));for(const [name,vals] of selected){const row=document.createElement('div');row.className='cgmV19Bar';const lab=document.createElement('div');lab.className='cgmV19BarLabel';const nm=document.createElement('span');nm.textContent=name;nm.title=name;const q=document.createElement('b');q.textContent=vals.map(fmt).join(' / ');lab.append(nm,q);const track=document.createElement('div');track.className='cgmV19Track';vals.forEach((v,i)=>{const b=document.createElement('i');b.style.width=Math.max(0,100*v/max)+'%';if(opts.rej&&i===1)b.className='rej';track.append(b);});row.append(lab,track);box.append(row);} $('cgmV19Charts').append(box);};
+ const v=$('situacao').value;
+ if(modulo==='equipes'&&v!=='equipes_ss'){
+   const rec=sum('recebidas'),ret=sum('retornadas');
+   card('SS recebidas',rec);card('SS com retorno',ret);card('SS sem retorno',rec-ret);card('Percentual de retorno',percent(ret,rec));
+   if(v!=='equipes_divisao'){card('Equipes identificadas',count('equipe_id')||count('equipe'));card('Municípios nos dados',count('cidade'));}
+   // Retorno is a subset of recebidas; use received minus returned as the second component.
+   const gr=key=>grouped(key,['recebidas','retornadas']).map(([k,[a,b]])=>[k,[b,Math.max(0,a-b)]]);
+   chart(v==='equipes_divisao'?'Retornos por divisão':'Retornos por equipe','Com retorno / sem retorno',gr(v==='equipes_divisao'?'divisao':'equipe'));
+   if(v!=='equipes_divisao')chart('Recebimentos por município','SS recebidas',grouped('cidade',['recebidas']));
+   chart('Situações da base','Contagens conforme consulta existente', [['Baixadas',[sum('baixadas')]],['Rejeitadas',[sum('rejeitadas')]],['Em campo',[sum('em_campo')]],['Pendentes',[sum('pendentes')]],['Duplicadas',[sum('duplicadas')]]]);
+   if(v==='equipes_diario')chart('Recebimentos por dia','SS recebidas',grouped('dia',['recebidas']).sort((a,b)=>a[0].localeCompare(b[0])));
+ }else if(modulo==='produtividade'){
+   const b=sum('baixadas'),r=sum('rejeitadas'),t=sum('total'),u=count('login');
+   card('Total por grupos',t);card('Programadores com registros',u);card('Média por programador',u?(t/u).toLocaleString('pt-BR',{maximumFractionDigits:1}):'—');card('Baixadas',b);card('Rejeitadas',r);card('Rejeições %',percent(r,t));
+   chart('Operações por programador','Baixadas / rejeitadas',grouped('login',['baixadas','rejeitadas']),{rej:true});chart('Operações por divisão','Baixadas / rejeitadas',grouped('divisao',['baixadas','rejeitadas']),{rej:true});
+   chart(v==='horas'?'Operações por faixa horária':v==='mensal'?'Operações por competência':'Operações por dia','Total por grupos',grouped(v==='horas'?'hora':v==='mensal'?'competencia':'data',['total']).sort((a,b)=>a[0].localeCompare(b[0])));
+ }else{
+   card('Total da consulta',Number(total));card('Registros nos gráficos',rows.length);
+   if(modulo==='baixas'&&!['PENDENTE_SISCOM','PENDENTE_UMOV'].includes(v)){
+     const b=rows.filter(r=>r.situacao==='BAIXADA').length,r=rows.filter(r=>r.situacao==='REJEITADA').length;
+     card('Baixadas nos dados',b);card('Rejeitadas nos dados',r);card('Rejeições nos dados',percent(r,b+r));
+     chart('Distribuição por situação','Registros nos dados exibidos',grouped('situacao',['@count']));chart('Registros por programador','Registros nos dados exibidos',grouped('login',['@count']));
+   }else if(modulo==='tramitacoes'){
+     card('Fases nos dados',count('fase_medicao'));card('Ações nos dados',count('acao_pendente'));
+     chart('Notas por fase','Registros nos dados exibidos',grouped('fase_medicao',['@count']));chart('Ação necessária','Registros nos dados exibidos',grouped('acao_pendente',['@count']));
+   }else if(modulo==='divergencias'||modulo==='baixas'){
+     card('Classificações nos dados',count('classificacao'));chart('Tipos de divergência','Classificação original da consulta',grouped('classificacao',['@count']));
+   }else if(modulo==='equipes')chart('Situação uMov','Registros nos dados exibidos',grouped('situacao',['@count']));
+   chart('Registros por divisão','Registros nos dados exibidos',grouped('divisao',['@count']));
+ }
+ $('cgmV19Painel').hidden=false;
+ }catch(e){cgmV19LimparPainel();console.warn('Indicadores V19 indisponíveis',e);}
+}
+$('cgmV19Toggle').onclick=()=>{const x=$('cgmV19Charts');x.hidden=!x.hidden;$('cgmV19Toggle').textContent=x.hidden?'Expandir gráficos':'Recolher gráficos';$('cgmV19Toggle').setAttribute('aria-expanded',String(!x.hidden));};
+document.querySelectorAll('[data-view-v19]').forEach(b=>b.onclick=()=>{$('situacao').value=b.dataset.viewV19;reset();});
 
 cgmIniciarRelatorios();
 
@@ -2430,14 +2517,17 @@ body.cgmRelV18 > main[hidden] {
         {
             id:'produtividade',
             icon:'↗',
-            titulo:'PRODUTIVIDADE',
+            titulo:'PRODUTIVIDADE DOS PROGRAMADORES',
             desc:'Por dia, mês e faixa horária de programadores'
         },
         {
-            id:'equipes',
-            icon:'♟',
-            titulo:'PRODUTIVIDADE EQUIPES',
-            desc:'Consolidado, por município, diário e detalhamento das SS'
+            id:'equipes', visao:'equipes_divisao',
+            icon:'▥', titulo:'EQUIPES POR DIVISÃO',
+            desc:'Recebimentos, retornos e situações por divisão'
+        }, {
+            id:'equipes', visao:'equipes',
+            icon:'♟', titulo:'EQUIPES POR MUNICÍPIO',
+            desc:'Por equipe e município, diário e detalhamento das SS'
         }
     ];
 
@@ -2680,7 +2770,7 @@ body.cgmRelV18 > main[hidden] {
             (acesso.divisao==='TODAS'
                 ? 'Todas as divisões autorizadas'
                 : acesso.divisao) +
-            ' · PostgreSQL local · 5 módulos de supervisão';
+            ' · 6 visões de supervisão';
 
         document.getElementById(
             'cgmRelInicio'
@@ -2715,13 +2805,14 @@ body.cgmRelV18 > main[hidden] {
             main.hidden = true;
             home.hidden = false;
             back.hidden = true;
+            sidebar.querySelectorAll('[data-rel-v19]').forEach(b=>b.classList.remove('relSelected'));
 
             document.getElementById(
                 'cgmRelCentral'
             ).classList.add('relSelected');
         }
 
-        function abrirModulo(id){
+        function abrirModulo(id,visao){
 
             const tab = document.querySelector(
                 '#modulos [data-module="'+id+'"]'
@@ -2732,10 +2823,12 @@ body.cgmRelV18 > main[hidden] {
             home.hidden = true;
             main.hidden = false;
             back.hidden = false;
+            document.getElementById('cgmRelCentral').classList.remove('relSelected');
 
             // Reutilizar o evento original.
             // Filtros e consultas existentes.
 
+            if(visao) tab.dataset.cgmVisaoV19=visao;
             tab.click();
         }
 
@@ -2769,12 +2862,24 @@ body.cgmRelV18 > main[hidden] {
 
             card.addEventListener(
                 'click',
-                ()=>abrirModulo(modulo.id)
+                ()=>abrirModulo(modulo.id,modulo.visao)
             );
 
             grid.append(card);
         }
 
+        const atalhos=document.createElement('div');
+        atalhos.className='relNav cgmV19Shortcuts';
+        atalhos.setAttribute('aria-label','Relatórios disponíveis');
+        for(const m of modulos){
+            const b=document.createElement('button');
+            b.type='button'; b.title=m.titulo;
+            b.dataset.relV19=m.id; b.dataset.visaoV19=m.visao||'';
+            const i=document.createElement('span'); i.className='relIcon'; i.textContent=m.icon;
+            const t=document.createElement('span'); t.className='relText'; t.textContent=m.titulo;
+            b.append(i,t); b.onclick=()=>abrirModulo(m.id,m.visao); atalhos.append(b);
+        }
+        sidebar.querySelector('.relBottom').before(atalhos);
         document.getElementById(
             'cgmRelCentral'
         ).onclick = mostrarHome;
@@ -2876,6 +2981,36 @@ body.cgmRelV18 > main[hidden] {
 })();
 
 </script>
+
+
+<style id="cgmRelatoriosV19Style">
+/* CGM V19 — layout only, no new remote dependencies */
+@media screen {
+body{font-family:Inter,Arial,sans-serif;font-size:13px;--bg:#f3f4f6;--panel:#fff;--text:#111827;--line:#e2e8f0;--blue:#0b355b;--muted:#475569;--alternate:#f8fafc;--hover:#eff6ff}
+body.cgmRelV18{--rel-width:210px;--rel-side:#0b355b;--rel-bg:#f3f4f6;--rel-line:#e2e8f0;--rel-text:#111827;--rel-muted:#475569;--rel-active:#144878;--rel-field:#eff6ff}
+body.dark.cgmRelV18{--rel-side:#0b355b;--rel-bg:#111827;--rel-card:#1a2433;--rel-line:#2b3b52;--rel-text:#f8fafc;--rel-muted:#cbd5e1;--rel-field:#202e40}
+body.cgmRelCompact{--rel-width:58px}
+body.cgmRelV18 > header{height:auto;min-height:52px;padding:8px 16px;flex-wrap:wrap}
+body.cgmRelV18 > main{margin:12px 16px 16px calc(var(--rel-width) + 16px);height:auto;min-height:calc(100dvh - 84px);border:0;background:transparent}
+#cgmRelSidebar{border-color:#1a5285;padding:10px 8px}
+#cgmRelSidebar .relBrand{border-color:#1a5285}
+#cgmRelSidebar .relNav button,#cgmRelSidebar .relNav a{font-size:12px;text-transform:none}
+.cgmV19Shortcuts{margin-top:5px} .cgmV19Shortcuts .relText{font-size:11px;text-transform:none;line-height:1.35}
+#cgmRelHomeTitle h1{font-size:20px}#cgmRelModules .relModule{min-height:155px;border-radius:6px;padding:16px}
+.cgmV19Title{padding:14px 2px 10px}.cgmV19Title h1{margin:0 0 4px;font-size:20px;font-weight:600}.cgmV19Title p{margin:0;color:var(--muted);font-size:12px}
+#modulos{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px;order:-1;gap:3px}
+#modulos button{border-color:transparent;font-weight:600;font-size:11px;padding:7px 11px}#modulos button.active{background:#0b355b;color:white}
+.cgmV19Views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.cgmV19Views button{font-size:12px}.cgmV19Views button.active{background:#0b355b;color:#fff}
+.filters{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;gap:9px}.filters label{font-weight:500;font-size:12px}.filters input,.filters select{max-width:200px}.filters #atualizar{background:#0b355b;color:white}
+.heading{border:0;padding:10px 2px}.heading.notice{font-size:12px;padding-top:0;line-height:1.5}
+#cgmV19Painel{margin-bottom:12px}.cgmV19PanelHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0 8px}.cgmV19PanelHead span{font-size:11px;color:var(--muted);flex:1}.cgmV19PanelHead button{font-size:11px;min-height:27px;padding:5px 9px}
+.cgmV19Cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}.cgmV19Card,.cgmV19Chart{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}.cgmV19Card span{display:block;color:var(--muted);font-size:11px}.cgmV19Card strong{display:block;font-size:23px;margin-top:8px;line-height:1.15;font-variant-numeric:tabular-nums}
+.cgmV19Charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:8px;margin-top:8px}.cgmV19Chart h3{font-size:13px;margin:0 0 5px}.cgmV19Chart p{margin:0 0 8px;font-size:11px;color:var(--muted)}.cgmV19Bar{margin:7px 0}.cgmV19BarLabel{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.4;margin-bottom:3px}.cgmV19BarLabel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cgmV19Track{height:8px;border-radius:3px;background:var(--line);overflow:hidden;display:flex}.cgmV19Track i{height:100%;background:#1d6fd8;display:block}.cgmV19Track i+ i{background:#15803d}.cgmV19Track i.rej{background:#b91c1c}
+.scroll{border:1px solid var(--line);border-radius:6px;max-height:58vh;min-height:170px;background:var(--panel);flex:1}th{background:#0b355b;font-size:11px;font-weight:600;text-transform:none;white-space:nowrap;padding:9px 10px}td{padding:8px 10px;height:34px;border-width:0 0 1px 0}footer{background:var(--panel);border:1px solid var(--line);margin-top:8px;border-radius:6px;font-size:12px}
+@media(max-width:700px){body.cgmRelV18{--rel-width:58px}body.cgmRelV18 > main{margin-left:66px;margin-right:8px}.cgmV19Charts{grid-template-columns:1fr}.cgmV19Cards{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}.cgmV19Shortcuts .relIcon{margin:auto}#modulos{gap:2px}}
+}
+@media print{#cgmV19Painel,.cgmV19Views,.cgmV19Title{display:none!important}}
+</style>
 
 <!-- CGM_RELATORIOS_V18_FIM -->
 
