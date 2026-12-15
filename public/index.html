@@ -10010,4 +10010,24 @@ body.cgmCompact #cgm-spc-switch {
 </script>
 <!-- FIM CGM_SPC_SELETOR_V1 -->
 
-</body></html>
+<script id="CGM_OPERACIONAL_RETORNO_V2">/* CGM_OPERACIONAL_RETORNO_V2 */
+(async()=>{
+ const div=location.pathname.replace(/^\/|\/$/g,'').toLowerCase();
+ if(!['odvv','odcv','odls'].includes(div))return;
+ const u=new URL(location.href),t=u.searchParams.get('cgmTela');
+ const titulos={recepcao:'Recepção',preparacao:'Preparação',campo:'Notas em campo',baixar:'Notas para baixar',encerradas:'Notas baixadas',tramitacao:'Tramitação',monitoramento:'Monitoramento de equipes',relatorios:'Relatórios'};
+ if(!Object.prototype.hasOwnProperty.call(titulos,t))return;
+ try{
+  const r=await fetch(['','api','siscom-individual','me'].join('/'),{cache:'no-store'});
+  if(!r.ok||!(await r.json()).authenticated)return;
+  for(let i=0;i<40;i++){
+   const b=[...document.querySelectorAll('#cgmFullNav button')].find(x=>x.title===titulos[t]);
+   if(b&&!b.hidden&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden'){
+    u.searchParams.delete('cgmTela');history.replaceState(history.state,'',u.pathname+u.search+u.hash);b.click();return;
+   }
+   await new Promise(r=>setTimeout(r,250));
+  }
+ }catch(e){console.warn('Navegação operacional:',e.message);}
+})();
+/* FIM CGM_OPERACIONAL_RETORNO_V2 */
+</script></body></html>
