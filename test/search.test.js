@@ -8,9 +8,12 @@ const perf=require('../lib/performance');
 let db;
 before(async()=>{db=await database();});
 after(async()=>{await db.close();});
-// A V6 expõe nome_cliente como enriquecimento adicional. A referência antiga
-// não o projetava, portanto a equivalência SQL cobre o conjunto comum.
-const comparable=rows=>rows.map(({nome_cliente,...row})=>row);
+// A V6 expõe enriquecimentos e colunas internas das views oficiais que a
+// referência não projeta. A equivalência cobre somente o contrato comum das
+// linhas retornadas, preservando resultado, filtros e paginação.
+const comparable=rows=>rows.map(({
+ nome_cliente,setor_oficial,tags_oficial,status_oficial,...row
+})=>row);
 for(const tela of ['recepcao','campo','baixar','encerradas','tramitacao']){
  test('SQL preserva resultados, filtros e paginacao: '+tela,async()=>{
   for(const filters of [{},{tags:'Urgente'},{setor:'Setor A'},{ss:'0001'},{servico:'Agua'},{equipe_executou:'01'},{status_integracao:'Baixada'},{criado_em:'01/11'},{data_finalizacao:'02/11'}]){
