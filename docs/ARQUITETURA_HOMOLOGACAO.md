@@ -30,6 +30,8 @@ O processo da unidade de homologação fixa `HOST=127.0.0.1` e `PORT=8180`.
   mecanismo de autenticação.
 - Com `SANIFLOW_READ_ONLY=true`, todos os métodos `POST`, `PUT`, `PATCH` e
   `DELETE` retornam 503 antes de alcançar handlers, gateway ou integrações.
+- A unidade de consulta usa `PGOPTIONS='-c default_transaction_read_only=on'`
+  para que PostgreSQL recuse escrita, mesmo em caso de falha futura de handler.
 - Segredos não entram no bundle Vercel nem em variáveis públicas de build.
 
 ## Estado e incompatibilidades conhecidas
