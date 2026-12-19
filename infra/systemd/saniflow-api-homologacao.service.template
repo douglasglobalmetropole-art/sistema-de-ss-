@@ -1,0 +1,28 @@
+# MODELO NÃO APLICADO — exclusivo de homologação.
+# Substitua NODE_BIN_A_DEFINIR pelo caminho absoluto confirmado com `command -v node`.
+[Unit]
+Description=Saniflow API - homologacao
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cgm
+Group=cgm
+WorkingDirectory=/opt/saniflow/homologacao/app
+EnvironmentFile=/etc/saniflow/homologacao/api.env
+Environment=NODE_ENV=production
+Environment=PORT=8180
+ExecStart=NODE_BIN_A_DEFINIR server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/saniflow/homologacao/logs /opt/saniflow/homologacao/dados
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

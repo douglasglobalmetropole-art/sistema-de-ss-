@@ -5,6 +5,9 @@
 2. **API Linux:** processo Node em loopback, banco/credenciais de homologação,
    health check e logs. Aceite: suíte verde e nenhuma porta/processo oficial
    reutilizado.
+
+   Os modelos em `infra/systemd/` não são aplicados automaticamente e exigem
+   um binário Node confirmado, arquivo de ambiente privado e banco isolado.
 3. **Borda:** hostname Cloudflare de homologação, Nginx, TLS, WAF e allowlist
    CORS. Aceite: origem autorizada funciona; origem não autorizada não passa
    preflight; API não é exposta fora da borda aprovada.

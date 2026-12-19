@@ -1,0 +1,15 @@
+# MODELO SEM SEGREDOS — não copiar valores de produção.
+# Instalar como /etc/saniflow/homologacao/api.env com permissão 0600 somente
+# após confirmar banco, integrações e identidade de homologação.
+DB_HOST=HOST_DE_HOMOLOGACAO
+DB_PORT=5432
+DB_NAME=BANCO_DE_HOMOLOGACAO
+DB_USER=USUARIO_DE_HOMOLOGACAO
+DB_PASSWORD=DEFINIR_FORA_DO_GIT
+DB_SSL=true
+DB_NAME_LOTE1=BANCO_LOTE1_DE_HOMOLOGACAO
+DB_SCHEMA_LOTE1=u46915
+SANIFLOW_CORS_ORIGINS=https://FRONTEND_HOMOLOGACAO_A_DEFINIR
+
+# URLs e credenciais de SISCOM/uMov devem apontar exclusivamente a recursos
+# homologados. Não versionar tokens, cookies, chaves ou senhas.
