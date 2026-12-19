@@ -13,6 +13,9 @@ const emLote1=()=>loteContext.getStore()?.lote1===true;
 const LOTE1_CIDADES=['VITORIA','SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'];
 const normalizarCidade=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 const app=express(),PORT=Number(process.env.PORT||3000);
+// Disponível exclusivamente para a suíte local: nunca habilita autenticação fora
+// de NODE_ENV=test e exige uma segunda flag explícita.
+const TEST_AUTH_BYPASS=process.env.NODE_ENV==='test'&&process.env.SANIFLOW_TEST_BYPASS_AUTH==='true';
 // CGM_AUDITORIA_SITE_V1
 const cgmUmovAudit=require('./umov-auditoria-site-v1');
 app.use(cgmUmovAudit.middleware);
@@ -73,6 +76,9 @@ app.use((req,res,next)=>{
     );
 
     if(!/^\/api(?:\/|$)/i.test(rota))
+        return next();
+
+    if(TEST_AUTH_BYPASS)
         return next();
 
     const publicas=new Set([

@@ -6,6 +6,7 @@ async function fixtureApp(){
  await lote.exec("UPDATE u45468.local SET loc_city='SERRA' WHERE loc_city='VILA VELHA'");
  let calls=0;
  const pg=require('pg'),OriginalPool=pg.Pool;
+ process.env.NODE_ENV='test';process.env.SANIFLOW_TEST_BYPASS_AUTH='true';
  process.env.DB_NAME='fixture-principal';process.env.DB_NAME_LOTE1='fixture-lote1';
  process.env.UMOV_OIDC_ENABLED='false';process.env.CP_PERSISTENT_CACHE_ENABLED='false';
  class FixturePool{
