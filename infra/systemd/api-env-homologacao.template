@@ -11,5 +11,7 @@ DB_NAME_LOTE1=BANCO_LOTE1_DE_HOMOLOGACAO
 DB_SCHEMA_LOTE1=u46915
 SANIFLOW_CORS_ORIGINS=https://FRONTEND_HOMOLOGACAO_A_DEFINIR
 
+# A unidade impõe HOST=127.0.0.1; não alterar para endereço público.
+
 # URLs e credenciais de SISCOM/uMov devem apontar exclusivamente a recursos
 # homologados. Não versionar tokens, cookies, chaves ou senhas.

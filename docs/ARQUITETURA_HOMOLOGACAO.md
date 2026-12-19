@@ -18,6 +18,7 @@ Navegador ── assets ─────────────► Vercel CDN
 
 O navegador não acessa banco, worker, gateway, SISCOM ou uMov diretamente.
 Node deve escutar em loopback; Nginx é o único encaminhador de borda.
+O processo da unidade de homologação fixa `HOST=127.0.0.1` e `PORT=8180`.
 
 ## Contrato de segurança
 

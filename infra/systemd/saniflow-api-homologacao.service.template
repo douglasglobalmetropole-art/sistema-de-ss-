@@ -13,6 +13,7 @@ WorkingDirectory=/opt/saniflow/homologacao/app
 EnvironmentFile=/etc/saniflow/homologacao/api.env
 Environment=NODE_ENV=production
 Environment=PORT=8180
+Environment=HOST=127.0.0.1
 ExecStart=NODE_BIN_A_DEFINIR server.js
 Restart=on-failure
 RestartSec=5

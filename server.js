@@ -13,6 +13,9 @@ const emLote1=()=>loteContext.getStore()?.lote1===true;
 const LOTE1_CIDADES=['VITORIA','SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'];
 const normalizarCidade=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 const app=express(),PORT=Number(process.env.PORT||3000);
+// O backend Linux fica privado por padrão; a exposição externa é feita somente
+// pelo proxy de borda homologado, nunca pelo processo Node diretamente.
+const HOST='127.0.0.1';
 // Disponível exclusivamente para a suíte local: nunca habilita autenticação fora
 // de NODE_ENV=test e exige uma segunda flag explícita.
 const TEST_AUTH_BYPASS=process.env.NODE_ENV==='test'&&process.env.SANIFLOW_TEST_BYPASS_AUTH==='true';
@@ -4671,8 +4674,8 @@ require('./gis-ss').registrar(app,{gatewayRest,gatewayAuthorized,individualJobPa
 // Na Vercel, o adaptador Node importa este Express app e nÃ£o abre uma porta.
 require('./cgm-relatorio-global-v73').registrarCGMGlobal(app,{express,pool,normalizarCidade,siscomIndividual,siscomSameOrigin,gatewayCanWrite,siscomCreateJob,individualJobPayload,gatewayRest,retornoHistorico,getUmovXml,textoXml,normalizaCampo,individualWriteAllowed,anexoStorageUpload,anexoStorageRemove,signedTask,ANEXO_MAX_BYTES});
 if (require.main === module) {
- app.listen(PORT,async()=>{
-  console.log(`RecepÃ§Ã£o: http://localhost:${PORT}`);
+ app.listen(PORT,HOST,async()=>{
+  console.log(`RecepÃ§Ã£o: http://${HOST}:${PORT}`);
   try{await pool.query('SELECT 1');console.log('âœ“ PostgreSQL/uMov conectado')}
   catch(e){console.error('âœ—',e.message)}
  });
