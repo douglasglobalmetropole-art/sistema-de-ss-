@@ -28,6 +28,8 @@ O processo da unidade de homologação fixa `HOST=127.0.0.1` e `PORT=8180`.
 - Preflight de origem não autorizada recebe 403.
 - A API continua responsável por sessão, autorização e auditoria; CORS não é
   mecanismo de autenticação.
+- Com `SANIFLOW_READ_ONLY=true`, todos os métodos `POST`, `PUT`, `PATCH` e
+  `DELETE` retornam 503 antes de alcançar handlers, gateway ou integrações.
 - Segredos não entram no bundle Vercel nem em variáveis públicas de build.
 
 ## Estado e incompatibilidades conhecidas

@@ -22,6 +22,10 @@ const TEST_AUTH_BYPASS=process.env.NODE_ENV==='test'&&process.env.SANIFLOW_TEST_
 // A API Linux só libera CORS quando SANIFLOW_CORS_ORIGINS contém origens
 // explícitas de homologação. Sem a variável, não há abertura cross-origin.
 app.use(require('./lib/api-cors').createCors());
+// Quando a homologação consulta a base principal, nenhuma rota mutável pode
+// alcançar integrações, gateway ou banco. Esta trava antecede autenticação e
+// handlers para falhar fechada.
+app.use(require('./lib/read-only-mode').createReadOnly());
 // CGM_AUDITORIA_SITE_V1
 const cgmUmovAudit=require('./umov-auditoria-site-v1');
 app.use(cgmUmovAudit.middleware);
