@@ -81,6 +81,18 @@ const DIVISOES_SS = {
 
 app.use(express.json({limit:'100kb'}));
 
+// Sonda exclusiva do host Linux. O template Nginx não encaminha este caminho,
+// e a validação adicional impede seu uso por conexões que não sejam loopback.
+const {isLoopback}=require('./lib/internal-health');
+app.get('/internal/health',async(req,res)=>{
+ if(!isLoopback(req.socket?.remoteAddress))return res.status(404).end();
+ res.set('Cache-Control','no-store');
+ try{
+  await pool.query({text:'SELECT 1',query_timeout:3000});
+  return res.json({ok:true,read_only:process.env.SANIFLOW_READ_ONLY==='true'});
+ }catch(_error){return res.status(503).json({ok:false});}
+});
+
 // CGM_LOGIN_OBRIGATORIO_V1
 app.use((req,res,next)=>{
     const rota=req.path.replace(
