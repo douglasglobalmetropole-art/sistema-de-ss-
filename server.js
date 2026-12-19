@@ -16,6 +16,9 @@ const app=express(),PORT=Number(process.env.PORT||3000);
 // Disponível exclusivamente para a suíte local: nunca habilita autenticação fora
 // de NODE_ENV=test e exige uma segunda flag explícita.
 const TEST_AUTH_BYPASS=process.env.NODE_ENV==='test'&&process.env.SANIFLOW_TEST_BYPASS_AUTH==='true';
+// A API Linux só libera CORS quando SANIFLOW_CORS_ORIGINS contém origens
+// explícitas de homologação. Sem a variável, não há abertura cross-origin.
+app.use(require('./lib/api-cors').createCors());
 // CGM_AUDITORIA_SITE_V1
 const cgmUmovAudit=require('./umov-auditoria-site-v1');
 app.use(cgmUmovAudit.middleware);
