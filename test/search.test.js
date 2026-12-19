@@ -8,6 +8,9 @@ const perf=require('../lib/performance');
 let db;
 before(async()=>{db=await database();});
 after(async()=>{await db.close();});
+// A V6 expõe nome_cliente como enriquecimento adicional. A referência antiga
+// não o projetava, portanto a equivalência SQL cobre o conjunto comum.
+const comparable=rows=>rows.map(({nome_cliente,...row})=>row);
 for(const tela of ['recepcao','campo','baixar','encerradas','tramitacao']){
  test('SQL preserva resultados, filtros e paginacao: '+tela,async()=>{
   for(const filters of [{},{tags:'Urgente'},{setor:'Setor A'},{ss:'0001'},{servico:'Agua'},{equipe_executou:'01'},{status_integracao:'Baixada'},{criado_em:'01/11'},{data_finalizacao:'02/11'}]){
@@ -15,7 +18,7 @@ for(const tela of ['recepcao','campo','baixar','encerradas','tramitacao']){
     const params={tela,filters,inicio:'2026-11-01',fim:'2026-11-03',macro:[],municipios:['VILA VELHA'],equipe:'',limit:5,offset};
     const old=original(params,ids),next=v6.statement(params,ids);
     const a=await db.query(old.text,old.values),b=await db.query(next.text,next.values);
-    assert.deepEqual(b.rows,a.rows,JSON.stringify({tela,filters,offset}));
+    assert.deepEqual(comparable(b.rows),comparable(a.rows),JSON.stringify({tela,filters,offset}));
    }
   }
  });

@@ -8,14 +8,14 @@ async function database(count=180){
  CREATE TABLE u45468.local(loc_id bigint PRIMARY KEY,loc_integrationid text,loc_city text,loc_neighborhood text,loc_street text,loc_streetnumber text);
  CREATE TABLE u45468.agent(age_id bigint PRIMARY KEY,age_name text);
  CREATE TABLE u45468.tasktype(tty_id bigint PRIMARY KEY,tty_description text);
- CREATE TABLE u45468.customfield(cfd_id bpchar PRIMARY KEY,cfd_table text,cfd_integrationid text);
+ CREATE TABLE u45468.customfield(cfd_id bpchar PRIMARY KEY,cfd_table text,cfd_integrationid text,cfd_sourceid text);
  CREATE TABLE u45468.customfieldvalue(cfv_registerid bigint,cfd_id bpchar,cfv_internalvalue text,cfv_externalvalue text);
- CREATE TABLE u45468.customentityvalue(cev_id bigint PRIMARY KEY,cev_description text);
+ CREATE TABLE u45468.customentityvalue(cev_id bigint PRIMARY KEY,cev_description text,cet_id text);
  CREATE TABLE u45468.local_status(loc_id bigint PRIMARY KEY,e_tag text,e_situacao text);
  INSERT INTO u45468.agent VALUES(1,'Equipe 01'),(2,'Equipe 02');
  INSERT INTO u45468.tasktype VALUES(1,'Agua'),(2,'Esgoto');
- INSERT INTO u45468.customfield VALUES('status','task','situacao'),('tags','task','tag'),('setor','local','setor');
- INSERT INTO u45468.customentityvalue VALUES(1,'Baixada no Siscom');
+ INSERT INTO u45468.customfield VALUES('status','task','situacao','situacao'),('tags','task','tag','tag'),('setor','local','setor','setor');
+ INSERT INTO u45468.customentityvalue VALUES(1,'Baixada no Siscom','situacao');
  INSERT INTO u45468.local SELECT n,'11/26-'||lpad(n::text,6,'0')||'-01',CASE WHEN n%2=0 THEN 'VILA VELHA' ELSE 'VITÓRIA' END,'Centro','Rua '||n,'10' FROM generate_series(1,${count}) n;
  INSERT INTO u45468.task SELECT n,n,(n%2)+1,(n%2)+1,50,
  CASE WHEN n%3=0 THEN 'Pendente de envio para campo' WHEN n%3=1 THEN 'Em campo' ELSE 'Retornada de campo' END,
