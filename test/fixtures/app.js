@@ -16,8 +16,9 @@ async function fixtureApp(){
    calls++;
    let text=typeof query==='string'?query:query.text;
    text=text.replaceAll('"u46915".','u45468.');
-   // As views dbout de producao nao fazem parte da fixture SQL fisica.
-   if(/u45468\.dbout_/.test(text))return {rows:[]};
+   // A fixture disponibiliza dbout_local para a V6; dbout_task continua
+   // ausente de propósito, pois não participa das rotas cobertas aqui.
+   if(/u45468\.dbout_task/.test(text))return {rows:[]};
    return this.db.query(text,values||(typeof query==='object'?query.values:[])||[]);
   }
  }

@@ -15,12 +15,12 @@ async function database(count=180){
  INSERT INTO u45468.agent VALUES(1,'Equipe 01'),(2,'Equipe 02');
  INSERT INTO u45468.tasktype VALUES(1,'Agua'),(2,'Esgoto');
  INSERT INTO u45468.customfield VALUES('status','task','situacao','situacao'),('tags','task','tag','tag'),('setor','local','setor','setor');
- INSERT INTO u45468.customentityvalue VALUES(1,'Baixada no Siscom','situacao');
+ INSERT INTO u45468.customentityvalue VALUES(1,'Baixada no Siscom','situacao'),(2,'Rejeitada','situacao');
  INSERT INTO u45468.local SELECT n,'11/26-'||lpad(n::text,6,'0')||'-01',CASE WHEN n%2=0 THEN 'VILA VELHA' ELSE 'VITÓRIA' END,'Centro','Rua '||n,'10' FROM generate_series(1,${count}) n;
  INSERT INTO u45468.task SELECT n,n,(n%2)+1,(n%2)+1,50,
- CASE WHEN n%3=0 THEN 'Pendente de envio para campo' WHEN n%3=1 THEN 'Em campo' ELSE 'Retornada de campo' END,
+ CASE WHEN n%3=0 THEN 'Pendente de envio para campo' WHEN n%3=1 THEN 'Em campo' ELSE 'Retornada de Campo' END,
  '2026-11-01'::timestamp+(n||' minutes')::interval,'2026-11-02'::timestamp+(n||' minutes')::interval,'2026-11-02'::timestamp,'2026-11-02'::timestamp,'token-'||n FROM generate_series(1,${count}) n;
- INSERT INTO u45468.customfieldvalue SELECT n,'status',CASE WHEN n%4=0 THEN '1' WHEN n%4=1 THEN 'Rejeitada' ELSE '' END,'' FROM generate_series(1,${count}) n;
+ INSERT INTO u45468.customfieldvalue SELECT n,'status',CASE WHEN n%4=0 THEN '1' WHEN n%4=1 THEN '2' ELSE '' END,'' FROM generate_series(1,${count}) n;
  INSERT INTO u45468.customfieldvalue SELECT n,'tags',CASE WHEN n%2=0 THEN 'Urgente' ELSE 'Normal' END,'' FROM generate_series(1,${count}) n;
  INSERT INTO u45468.customfieldvalue SELECT n,'setor','Setor A','' FROM generate_series(1,${count}) n;
  CREATE VIEW u45468.dbout_local AS
