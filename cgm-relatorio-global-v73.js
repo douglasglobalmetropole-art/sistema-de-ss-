@@ -54,7 +54,7 @@ function registrarCGMGlobal(app, deps){
   if(latest.status!==200||latest.value.revision!==revision)throw err(409,'Relatório alterado em outra aba. Gere novamente.');
   const crypto=require('node:crypto'),arquivo=crypto.randomUUID()+'.pdf',operacao='anexar_relatorio_ss';
   try{await anexoStorageUpload(arquivo,pdf);}catch(e){await anexoStorageRemove(arquivo).catch(()=>{});throw err(502,'Não foi possível preparar o arquivo privado para envio.');}
-  const payload=signedTask(operacao,{tipo_relatorio:'GLOBAL',numero_ss:ss,tarefa:Number(task),revision,arquivo,sha256:crypto.createHash('sha256').update(pdf).digest('hex'),bytes:pdf.length,descricao:'Relatório Técnico Global Metrópole — SS '+ss,nomeArquivo:'Relatorio_Global_SS_'+slug+'.pdf'},user.sid);
+  const payload=signedTask(operacao,{tipo_relatorio:'GLOBAL',numero_ss:ss,tarefa:Number(task),revision,arquivo,armazenamento:'linux-v1',sha256:crypto.createHash('sha256').update(pdf).digest('hex'),bytes:pdf.length,descricao:'Relatório Técnico Global Metrópole — SS '+ss,nomeArquivo:'Relatorio_Global_SS_'+slug+'.pdf'},user.sid);
   // Em falha na fila, não excluir o PDF: a inclusão pode ter sido recebida.
   try{const job=await siscomCreateJob(operacao,payload);if(!uuid.test(String(job?.id||'')))throw Error('Fila sem id');return res.status(202).json({id:job.id,status:job.status});}
   catch(e){throw err(409,'Fila de anexação não confirmada. Consulte o SISCOM antes de tentar novamente.');}

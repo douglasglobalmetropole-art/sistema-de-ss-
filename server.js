@@ -1457,16 +1457,61 @@ for(const [route,operation] of [['complementar-areas','listar_areas_complementar
 const ANEXO_BUCKET='siscom-anexos-pendentes';
 const ANEXO_SS_RE=/^(\d{2}\/\d{2})-(\d{6})-(\d{2})$/;
 const ANEXO_MAX_BYTES=8*1024*1024;
-function anexoStorageBase(){return String(process.env.SUPABASE_URL||'').replace(/\/$/,'')+'/storage/v1/object/'+ANEXO_BUCKET+'/'}
+
+// CGM_ANEXOS_LINUX_V7
 async function anexoStorageUpload(nome,bytes){
- const key=process.env.SUPABASE_SECRET_KEY;
- const r=await fetch(anexoStorageBase()+encodeURIComponent(nome),{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/pdf','x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(20000)});
- if(!r.ok)throw Error('Storage temporÃ¡rio indisponÃ­vel (HTTP '+r.status+'). Verifique o bucket privado '+ANEXO_BUCKET);
+ const url=String(process.env.CGM_GATEWAY_URL||'').replace(/\/$/,'');
+ const secret=String(process.env.CGM_GATEWAY_SECRET||'');
+
+ const permitido=
+  url==='http://127.0.0.1:8787' ||
+  /^https:\/\/[a-z0-9-]+\.ngrok-free\.dev$/i.test(url) ||
+  url==='https://cgm.tail03048b.ts.net:10000';
+
+ if(!permitido || !/^[a-f0-9]{64}$/.test(secret))
+  throw Error('Gateway de anexos nao configurado');
+
+ if(process.env.CGM_QUEUE_BACKEND!=='local')
+  throw Error('Fila local obrigatoria para anexos');
+
+ const sha=crypto.createHash('sha256')
+  .update(bytes).digest('hex');
+
+ const r=await fetch(
+  url+'/v1/anexos-local/'+encodeURIComponent(nome),
+  {
+   method:'PUT',
+   headers:{
+    Authorization:'Bearer '+secret,
+    'Content-Type':'application/pdf',
+    'Content-Length':String(bytes.length),
+    'x-cgm-sha256':sha,
+    'ngrok-skip-browser-warning':'true'
+   },
+   body:bytes,
+   redirect:'error',
+   signal:AbortSignal.timeout(30000)
+  }
+ );
+
+ if(!r.ok)
+  throw Error('Armazenamento Linux HTTP '+r.status);
+
+ const j=await r.json();
+
+ if(j.ok!==true ||
+    j.arquivo!==nome ||
+    j.sha256!==sha ||
+    j.bytes!==bytes.length)
+  throw Error('Armazenamento Linux nao confirmado');
 }
+
+// Preservar o PDF caso a criacao da fila tenha
+// resultado incerto. Limpeza pelo worker.
 async function anexoStorageRemove(nome){
- const key=process.env.SUPABASE_SECRET_KEY;
- await fetch(anexoStorageBase()+encodeURIComponent(nome),{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(10000)}).catch(()=>{});
+ return;
 }
+
 app.get('/api/siscom-gateway/anexo-permissao',(req,res)=>{
  const user=siscomIndividual(req);
  res.set('Cache-Control','no-store').json({authenticated:!!user,writeAllowed:!!(user&&individualWriteAllowed(user)),configured:process.env.SISCOM_ANEXO_WRITE_ENABLED==='true',enabled:!!(user&&individualWriteAllowed(user)&&process.env.SISCOM_ANEXO_WRITE_ENABLED==='true')});
@@ -1492,7 +1537,7 @@ app.post('/api/siscom-gateway/anexar-relatorio',async(req,res)=>{
   objeto=crypto.randomUUID()+'.pdf';
   await anexoStorageUpload(objeto,pdf);
   const operacao='anexar_relatorio_ss';
-  const payload=signedTask(operacao,{numero_ss:ss,tarefa,arquivo:objeto,sha256:crypto.createHash('sha256').update(pdf).digest('hex'),bytes:pdf.length,descricao,nomeArquivo:'Relatorio_Original_SS_'+ss.replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf'},user.sid);
+  const payload=signedTask(operacao,{numero_ss:ss,tarefa,arquivo:objeto,armazenamento:'linux-v1',sha256:crypto.createHash('sha256').update(pdf).digest('hex'),bytes:pdf.length,descricao,nomeArquivo:'Relatorio_Original_SS_'+ss.replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf'},user.sid);
   const job=await siscomCreateJob(operacao,payload);
   return res.status(202).json(job);
  }catch(e){if(objeto)await anexoStorageRemove(objeto);console.error('Anexo SISCOM:',e.message);return res.status(502).json({error:String(e.message||'Falha ao preparar PDF').slice(0,200)})}
