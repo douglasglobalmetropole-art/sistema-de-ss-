@@ -1823,33 +1823,6 @@ html[data-cgm-theme="dark"] body
 
 </style>
   <script src="/saniflow-api-hml.js?v=2cc4690"></script>
-<style id="saniflow-siscom-gate-style">
-html:not(.saniflow-siscom-manual) #siscomLoginModal {
- display: none !important;
-}
-</style>
-<script>
-(() => {
- 'use strict';
-
- document.addEventListener('click', event => {
-  const login = event.target.closest('#siscomLoginTop');
-  const cancel = event.target.closest('#siscomLoginCancel');
-  const modal = document.getElementById('siscomLoginModal');
-
-  if (login) {
-   document.documentElement.classList.add('saniflow-siscom-manual');
-   if (modal) modal.hidden = false;
-  }
-
-  if (cancel) {
-   document.documentElement.classList.remove('saniflow-siscom-manual');
-   if (modal) modal.hidden = true;
-  }
- }, true);
-})();
-</script>
-
 </head><body><main>
 <div class="siscomTopAuth" aria-label="Autenticação individual SISCOM">
  <div class="siscomTopBrand">▣ GLOBAL SS <span>Integração SISCOM</span></div>
@@ -5155,7 +5128,7 @@ $('downloadBtn').onclick=()=>window.openSiscomBaixa?.(); // Baixa oficial soment
    $('rejLogin').textContent=me.authenticated?'Conectado: '+(me.user?.nome||'Usuário SISCOM'):'Não conectado';
    permissao=!!me.rejeicaoEnabled;
    $('rejPermissao').textContent=permissao?'Rejeição oficial habilitada para esta conta.':'Envio desabilitado. Login individual e autorização de escrita são obrigatórios; consultas continuam disponíveis.';
-   if(!me.authenticated){modal.classList.remove('open');$('siscomLoginTop')&&($('siscomLoginTop').textContent='Conectar SISCOM');}
+   if(!me.authenticated){modal.classList.remove('open');$('siscomLoginTop')?.click();}
    atualizarBotao();
    if(me.authenticated && ssValida($('rejNumero').value.trim())){
     $('rejConsultar').click();
@@ -10078,4 +10051,4 @@ body[data-cgm-op="materiais"] #cgmFullNav button[title="Materiais"],body[data-cg
  new MutationObserver(fit).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-cgm-theme']});new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});
  const wanted=new URL(location.href).searchParams.get('cgmModulo');if(valid(wanted)){const t=setInterval(()=>{if(nav()&&button(wanted)&&main()){clearInterval(t);open(wanted)}},100);setTimeout(()=>clearInterval(t),10000)}
 })();
-</script><script src="/saniflow-login-hml.js?v=10"></script></body></html>
+</script></body></html>
