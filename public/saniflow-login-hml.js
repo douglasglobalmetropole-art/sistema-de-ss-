@@ -139,9 +139,19 @@
   if (view.modal.classList.contains('open')) void prepararModal();
  }
 
- if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', iniciar, {once: true});
- } else {
+ function iniciarQuandoDisponivel(tentativa = 0) {
+  if (!ui()) {
+   if (tentativa < 200) {
+    setTimeout(() => iniciarQuandoDisponivel(tentativa + 1), 25);
+   }
+   return;
+  }
   iniciar();
+ }
+
+ if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => iniciarQuandoDisponivel(), {once: true});
+ } else {
+  iniciarQuandoDisponivel();
  }
 })();
