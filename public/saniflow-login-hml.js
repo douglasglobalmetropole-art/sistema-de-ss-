@@ -148,6 +148,9 @@
   criarGate();
 
   const modal = legacyModal();
+ if (modal && !siscomSolicitado) {
+  fecharSiscom();
+ }
   if (modal) {
    new MutationObserver(() => {
     if (modal.classList.contains('open') && !siscomSolicitado) {
