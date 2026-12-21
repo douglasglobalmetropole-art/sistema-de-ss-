@@ -5129,7 +5129,7 @@ $('downloadBtn').onclick=()=>window.openSiscomBaixa?.(); // Baixa oficial soment
    $('rejLogin').textContent=me.authenticated?'Conectado: '+(me.user?.nome||'Usuário SISCOM'):'Não conectado';
    permissao=!!me.rejeicaoEnabled;
    $('rejPermissao').textContent=permissao?'Rejeição oficial habilitada para esta conta.':'Envio desabilitado. Login individual e autorização de escrita são obrigatórios; consultas continuam disponíveis.';
-   if(!me.authenticated){modal.classList.remove('open');$('siscomLoginTop')?.click();}
+   if(!me.authenticated){modal.classList.remove('open');$('siscomLoginTop')&&($('siscomLoginTop').textContent='Conectar SISCOM');}
    atualizarBotao();
    if(me.authenticated && ssValida($('rejNumero').value.trim())){
     $('rejConsultar').click();
