@@ -1823,6 +1823,32 @@ html[data-cgm-theme="dark"] body
 
 </style>
   <script src="/saniflow-api-hml.js?v=2cc4690"></script>
+<style id="saniflow-siscom-gate-style">
+html:not(.saniflow-siscom-solicitado) #siscomLoginModal {
+ display: none !important;
+}
+</style>
+<script>
+(() => {
+ 'use strict';
+
+ document.addEventListener('click', event => {
+  const login = event.target.closest('#siscomLoginTop');
+  const cancel = event.target.closest('#siscomLoginCancel');
+  const modal = document.getElementById('siscomLoginModal');
+
+  if (login) {
+   document.documentElement.classList.add('saniflow-siscom-solicitado');
+   if (modal) modal.hidden = false;
+  }
+
+  if (cancel) {
+   document.documentElement.classList.remove('saniflow-siscom-solicitado');
+   if (modal) modal.hidden = true;
+  }
+ }, true);
+})();
+</script>
 
 </head><body><main>
 <div class="siscomTopAuth" aria-label="Autenticação individual SISCOM">
