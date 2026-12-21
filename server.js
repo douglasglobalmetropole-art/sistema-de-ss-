@@ -880,7 +880,7 @@ if(materiaisDivisao && rota!=='/api/materiais'){
           WHERE l.loc_integrationid=$1
           LIMIT 1`,
     values:[numero],
-    query_timeout:7000
+    query_timeout:15000
    }).then(resultado=>{
     const cidade=normalizarCidade(resultado.rows[0]?.cidade||'');
     const cidadesPermitidas=config.cidades.map(normalizarCidade);
