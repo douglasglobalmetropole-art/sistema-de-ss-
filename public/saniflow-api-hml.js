@@ -44,5 +44,16 @@
     });
   };
 
+
+  const originalXhrOpen = XMLHttpRequest.prototype.open;
+
+  XMLHttpRequest.prototype.open = function saniflowHmlXhrOpen(
+    method,
+    url,
+    ...rest
+  ) {
+    return originalXhrOpen.call(this, method, apiUrl(url) || url, ...rest);
+  };
+
   console.info('[Saniflow HML] API direcionada para api.saniflow.app');
 })();
