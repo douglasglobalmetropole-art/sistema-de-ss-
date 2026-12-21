@@ -3950,11 +3950,102 @@ filtroDataStatus=tela==='baixar'
   :(filtraPorUltimaAtividade
     ?"AND d.tsk_lastexecutiondatehour >= $1::date AND d.tsk_lastexecutiondatehour < ($2::date + INTERVAL '1 day')"
     :'');
+
+ // Consulta fisica exclusiva para Notas para Baixar - Global.
+ const usarBaixarFisico=tela==='baixar'&&!emLote1()&&!emLote3();
+
+ const cidadeBaixarFisico=cidadeBusca.length?`
+   AND (
+     COALESCE(x.id,'') IN (
+       SELECT id FROM localidades WHERE escolhida
+     )
+     OR (
+       COALESCE(x.id,'') NOT IN (
+         SELECT id FROM localidades
+       )
+       AND translate(
+         UPPER(TRIM(l.loc_city)),
+         'ÁÀÂÃÉÈÊÍÌÎÓÒÔÕÚÙÛÇ',
+         'AAAAEEEIIIOOOOUUUC'
+       )=ANY($${parametroCidade}::text[])
+     )
+   )`:'';
+
+ const sqlBaixarFisico=`WITH localidades AS MATERIALIZED (
+   SELECT cev_id::text AS id,
+          ${cidadeBusca.length?`translate(
+            UPPER(TRIM(cev_description)),
+            'ÁÀÂÃÉÈÊÍÌÎÓÒÔÕÚÙÛÇ',
+            'AAAAEEEIIIOOOOUUUC'
+          )=ANY($${parametroCidade}::text[])`:'TRUE'} AS escolhida
+   FROM u45468.customentityvalue
+   WHERE cet_id=541779
+     AND TRIM(cev_description)<>''
+ ),
+ situacoes AS MATERIALIZED (
+   SELECT cev_id::text AS id
+   FROM u45468.customentityvalue
+   WHERE cet_id=541785
+     AND TRIM(cev_description)<>''
+ ),
+ tarefas AS MATERIALIZED (
+   SELECT t.tsk_id,t.loc_id,t.age_id,t.tty_id,
+          t.tsk_insertdatehour,
+          t.tsk_lastexecutiondatehour,
+          t.tsk_situation AS situacao_campo
+   FROM u45468.task t
+   JOIN u45468.local l ON l.loc_id=t.loc_id
+   LEFT JOIN LATERAL (
+     SELECT v.cfv_internalvalue AS id
+     FROM u45468.customfieldvalue v
+     WHERE v.cfv_registerid=t.loc_id
+       AND v.cfd_id='1629721'
+     LIMIT 1
+   ) x ON true
+   WHERE t.tsk_situation='Retornada de Campo'
+     AND t.tsk_lastexecutiondatehour >=
+         COALESCE($1::date,'-infinity'::timestamp)
+     AND t.tsk_lastexecutiondatehour <
+         COALESCE($2::date+INTERVAL '1 day',
+                  'infinity'::timestamp)
+     AND NOT EXISTS (
+       SELECT 1
+       FROM u45468.customfieldvalue s
+       WHERE s.cfv_registerid=t.tsk_id
+         AND s.cfd_id='1629734'
+         AND s.cfv_internalvalue IN (
+           SELECT id FROM situacoes
+         )
+     )
+     ${equipeSql}
+     ${macroSql}
+     ${cidadeBaixarFisico}
+   ORDER BY t.tsk_lastexecutiondatehour DESC,
+            t.tsk_id DESC
+   LIMIT $3 OFFSET $4
+ )
+ SELECT t.tsk_id,t.loc_id,
+        l.loc_integrationid AS ss,
+        l.loc_city AS cidade_base,
+        l.loc_neighborhood AS bairro_base,
+        l.loc_street AS logradouro_base,
+        l.loc_streetnumber AS numero_base,
+        t.tsk_insertdatehour AS data_referencia,
+        t.situacao_campo,
+        NULL::text AS status_integracao,
+        a.age_name AS tecnico,
+        tt.tty_description AS servico
+ FROM tarefas t
+ LEFT JOIN u45468.local l ON l.loc_id=t.loc_id
+ LEFT JOIN u45468.agent a ON a.age_id=t.age_id
+ LEFT JOIN u45468.tasktype tt ON tt.tty_id=t.tty_id
+ ORDER BY t.tsk_lastexecutiondatehour DESC,t.tsk_id DESC`;
+
  const sqlPorStatusRapido=['WITH tarefas AS MATERIALIZED(SELECT t.tsk_id,t.loc_id,t.age_id,t.tty_id,t.tsk_insertdatehour,d.tsk_lastexecutiondatehour,d.tsk_situation AS situacao_campo,d.e_situacao AS status_integracao','FROM u45468.task t INNER JOIN u45468.dbout_task d ON d.tsk_id=t.tsk_id','WHERE '+condicoes[tela],filtroDataStatus,equipeSql,macroSql,cidadeSql,'ORDER BY d.tsk_lastexecutiondatehour DESC NULLS LAST,t.tsk_id DESC','LIMIT '+limiteStatus+' OFFSET '+deslocamentoStatus+')','SELECT t.tsk_id,t.loc_id,l.loc_integrationid AS ss,l.loc_city AS cidade_base,l.loc_neighborhood AS bairro_base,l.loc_street AS logradouro_base,l.loc_streetnumber AS numero_base,t.tsk_insertdatehour AS data_referencia,t.situacao_campo,t.status_integracao,a.age_name AS tecnico,tt.tty_description AS servico','FROM tarefas t LEFT JOIN u45468.local l ON l.loc_id=t.loc_id LEFT JOIN u45468.agent a ON a.age_id=t.age_id LEFT JOIN u45468.tasktype tt ON tt.tty_id=t.tty_id','ORDER BY t.tsk_lastexecutiondatehour DESC NULLS LAST,t.tsk_id DESC'].join(' ');
  const valoresExtras=[...(equipeBusca?[equipesIds]:[]),...(macroBusca.length?[macroBusca]:[]),...(cidadeBusca.length?[cidadeBusca]:[])];
  const valoresStatus=(tela==='baixar'?[/^\d{4}-\d{2}-\d{2}$/.test(inicio)?inicio:(/^\d{4}-\d{2}-\d{2}$/.test(fim)?fim:null),/^\d{4}-\d{2}-\d{2}$/.test(fim)?fim:(/^\d{4}-\d{2}-\d{2}$/.test(inicio)?inicio:null),consultaLimit,offset]:(filtraPorUltimaAtividade?[inicio,fim,consultaLimit,offset]:[consultaLimit,offset])).concat(valoresExtras);
  const valoresRecepcao=[inicio,fim,consultaLimit,offset].concat(valoresExtras);
- const tBanco=Date.now();const base=await pool.query({text:tela==='recepcao'?sqlRecepcao:sqlPorStatusRapido,values:tela==='recepcao'?valoresRecepcao:valoresStatus,query_timeout:9000});const msBanco=Date.now()-tBanco;const tExtras=Date.now();
+ const tBanco=Date.now();const base=await pool.query({text:tela==='recepcao'?sqlRecepcao:(usarBaixarFisico?sqlBaixarFisico:sqlPorStatusRapido),values:tela==='recepcao'?valoresRecepcao:valoresStatus,query_timeout:9000});const msBanco=Date.now()-tBanco;const tExtras=Date.now();
  const registrosPagina=base.rows.slice(0,limit);
  const [locals,tasks]=await Promise.all([extrasLocal(registrosPagina.map(x=>x.loc_id)),extrasTask(registrosPagina.map(x=>x.tsk_id))]);
  const msExtras=Date.now()-tExtras;
