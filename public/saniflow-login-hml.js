@@ -5,7 +5,7 @@
  let preparando = false;
 
  function ui() {
-  const modal = document.querySelector('.siscomLoginModal');
+  const modal = document.getElementById('siscomLoginModal');
   const form = document.getElementById('siscomLoginForm');
   const title = document.getElementById('siscomLoginTitle');
   const user = document.getElementById('siscomLoginUser');
