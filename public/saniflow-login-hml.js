@@ -2,6 +2,7 @@
  'use strict';
 
  let etapa = null;
+ let preparando = false;
 
  function ui() {
   const modal = document.querySelector('.siscomLoginModal');
@@ -38,15 +39,15 @@
   view.submit.textContent = siscom ? 'Entrar no SISCOM' : 'Entrar no Saniflow';
  }
 
- async function abrir(event) {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-
+ async function prepararModal() {
   const view = ui();
-  if (!view) return;
+  if (!view || !view.modal.classList.contains('open') || preparando) return;
 
-  view.feedback.textContent = '';
+  preparando = true;
   mostrarEtapa('saniflow');
+  view.feedback.textContent = '';
+  view.user.value = '';
+  view.password.value = '';
 
   try {
    const response = await fetch('/api/saniflow-auth/me', {
@@ -54,13 +55,16 @@
     cache: 'no-store'
    });
    const body = await response.json().catch(() => null);
-   if (response.ok && body && body.authenticated) mostrarEtapa('siscom');
-  } catch {}
 
-  view.user.value = '';
-  view.password.value = '';
-  view.modal.classList.add('open');
-  view.user.focus();
+   if (response.ok && body && body.authenticated) {
+    mostrarEtapa('siscom');
+   }
+  } catch {
+   mostrarEtapa('saniflow');
+  } finally {
+   preparando = false;
+   if (view.modal.classList.contains('open')) view.user.focus();
+  }
  }
 
  async function entrarSaniflow(event) {
@@ -112,13 +116,32 @@
   }
  }
 
- document.addEventListener('click', event => {
-  if (event.target.closest('#siscomLoginTop')) void abrir(event);
- }, true);
+ function iniciar() {
+  const view = ui();
+  if (!view) return;
 
- document.addEventListener('submit', event => {
-  if (event.target && event.target.id === 'siscomLoginForm') {
-   void entrarSaniflow(event);
-  }
- }, true);
+  new MutationObserver(() => {
+   if (view.modal.classList.contains('open')) void prepararModal();
+  }).observe(view.modal, {attributes: true, attributeFilter: ['class']});
+
+  document.addEventListener('click', event => {
+   if (event.target.closest('#siscomLoginTop')) {
+    setTimeout(() => void prepararModal(), 0);
+   }
+  }, true);
+
+  document.addEventListener('submit', event => {
+   if (event.target && event.target.id === 'siscomLoginForm') {
+    void entrarSaniflow(event);
+   }
+  }, true);
+
+  if (view.modal.classList.contains('open')) void prepararModal();
+ }
+
+ if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', iniciar, {once: true});
+ } else {
+  iniciar();
+ }
 })();
