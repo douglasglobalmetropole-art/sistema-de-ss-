@@ -9,7 +9,6 @@ const MAT_SQL=`WITH periodo_locais AS MATERIALIZED (
  FROM u45468.history h
  JOIN u45468.task t ON t.tsk_id=h.tsk_id
  WHERE h.hty_finaldatehour >= $1::date AND h.hty_finaldatehour < $2::date+1
- AND EXISTS (SELECT 1 FROM u45468.historyvalue v WHERE v.hty_id=h.hty_id AND v.acf_id=19181466 AND NULLIF(BTRIM(v.htv_externalvalue),'') IS NOT NULL)
 ), candidatos AS MATERIALIZED (
  SELECT l.loc_id,l.loc_integrationid AS ss,l.loc_city
  FROM periodo_locais p JOIN u45468.local l ON l.loc_id=p.loc_id
@@ -29,7 +28,6 @@ const MAT_SQL=`WITH periodo_locais AS MATERIALIZED (
 ), relatorios AS MATERIALIZED (
  SELECT DISTINCT l.ss,h.hty_id,t.age_id,h.hty_finaldatehour::date AS dia,l.loc_id,l.loc_city
  FROM locais l JOIN u45468.task t ON t.loc_id=l.loc_id JOIN u45468.history h ON h.tsk_id=t.tsk_id
- WHERE EXISTS (SELECT 1 FROM u45468.historyvalue v WHERE v.hty_id=h.hty_id AND v.acf_id=19181466 AND NULLIF(BTRIM(v.htv_externalvalue),'') IS NOT NULL)
 ), unicos AS (
  SELECT ss,count(*) AS n FROM relatorios GROUP BY ss
 ), base AS (
@@ -44,7 +42,8 @@ SELECT b.ss,b.n,b.age_id::text,b.age_name,b.dia::text,b.cidade,COALESCE(vinc.n=1
  FROM u45468.teamagent ta JOIN u45468.team t ON t.tea_id=ta.tea_id
  WHERE ta.age_id=b.age_id AND ta.tag_active='1' AND t.tea_active='1'
  AND t.tea_id IN (1275248,1286836,1286840)) vinc ON true LIMIT 30001`;
-function clean(rows,div,di,df){const data=[],pend=new Set(),fora=new Set(),ids=new Set(),allowed=new Set(DIV[div]);for(const r of rows){if(r.scope_ok!==true){fora.add(r.ss);pend.add(r.ss);continue;}const q=Number(r.quantidade),city=norm(r.cidade),cityNorm=city.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(String(r.n)!=='1'||!/^\d+$/.test(String(r.age_id||''))||!norm(r.age_name)||!r.dia||r.dia<di||r.dia>df||!allowed.has(cityNorm)||!norm(r.material)||!norm(r.unid)||r.quantidade==null||!Number.isFinite(q)||q<=0||!r.id||ids.has(r.id)){pend.add(r.ss);continue;}ids.add(r.id);const raw=norm(r.material);const match=/^(\d+(?:\.\d+)*|MAT-\d+)(?:\s*[-–]\s*|\s+)(.+)$/i.exec(raw);data.push({id:r.id,data:r.dia,eqCod:String(r.age_id),eqNome:norm(r.age_name),ss:r.ss,mun:city,matCod:match?match[1]:'—',matDesc:match?match[2]:raw,matKey:crypto.createHash('sha256').update(raw+'\0'+norm(r.unid)).digest('hex'),un:norm(r.unid),qtd:q});}return {rows:data.filter(r=>!pend.has(r.ss)),pendencias:pend.size,sem_vinculo_exclusivo:fora.size,origem:'public.materialss + relatório uMov; vínculo por SS única e equipe atual da tarefa (em conferência)',candidatos:new Set(rows.map(r=>r.ss)).size};}
+function clean(rows,div,di,df){const data=[],pend=new Set(),fora=new Set(),ids=new Set(),allowed=new Set(DIV[div]);for(const r of rows){if(r.scope_ok!==true){fora.add(r.ss);pend.add(r.ss);continue;}const q=Number(r.quantidade),city=norm(r.cidade),cityNorm=city.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(String(r.n)!=='1'||!/^\d+$/.test(String(r.age_id||''))||!norm(r.age_name)||!r.dia||r.dia<di||r.dia>df||!allowed.has(cityNorm)||!norm(r.material)||!norm(r.unid)||r.quantidade==null||!Number.isFinite(q)||q<=0||!r.id||ids.has(r.id)){pend.add(r.ss);continue;}ids.add(r.id);const raw=norm(r.material);const textoMaterial=raw.startsWith('"')&&raw.endsWith('"')?raw.slice(1,-1).replace(/""/g,'"'):raw;
+const match=/^["']?(\d+(?:\.\d+)*|MAT-\d+)(?:\s*[-–—]\s*|\s+)(.+)$/i.exec(textoMaterial);data.push({id:r.id,data:r.dia,eqCod:String(r.age_id),eqNome:norm(r.age_name),ss:r.ss,mun:city,matCod:match?match[1]:'—',matDesc:match?match[2]:raw,matKey:crypto.createHash('sha256').update(raw+'\0'+norm(r.unid)).digest('hex'),un:norm(r.unid),qtd:q});}return {rows:data.filter(r=>!pend.has(r.ss)),pendencias:pend.size,sem_vinculo_exclusivo:fora.size,origem:'public.materialss + relatório uMov; vínculo por SS única e equipe atual da tarefa (em conferência)',candidatos:new Set(rows.map(r=>r.ss)).size};}
 
 const TEAM_SQL=`WITH vinculos AS (
  SELECT DISTINCT ta.age_id,t.tea_id,t.tea_description
@@ -85,6 +84,8 @@ async function readOnly(pool,sql,values){
  catch(e){try{await c.query('ROLLBACK');}catch{bad=true;}throw e;}finally{c.release(bad);}
 }
 async function consultar(pool,div,mod,query={},poolMateriais=pool){
+ if(mod==='materiais') poolMateriais=pool;
+
  if(!valido(div)||!modValido(mod))throw Object.assign(Error('Divisão ou módulo não disponível.'),{status:404});
  const inicio=Date.now();
  if(mod==='equipes'){
