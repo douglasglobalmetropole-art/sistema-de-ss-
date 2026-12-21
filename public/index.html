@@ -1823,6 +1823,46 @@ html[data-cgm-theme="dark"] body
 
 </style>
   <script src="/saniflow-api-hml.js?v=2cc4690"></script>
+<style id="saniflow-auth-hml-style">
+body:not(.saniflow-auth-ready) main,
+body:not(.saniflow-auth-ready) .siscomTopAuth {
+ visibility: hidden;
+}
+#siscomLoginModal {
+ display: none !important;
+}
+html.saniflow-siscom-manual #siscomLoginModal.open {
+ display: flex !important;
+}
+#saniflowAuthScreen {
+ position: fixed;
+ inset: 0;
+ z-index: 2147483647;
+ display: grid;
+ place-items: center;
+ background: #0d416b;
+}
+#saniflowAuthScreen[hidden] {
+ display: none !important;
+}
+#saniflowAuthForm {
+ width: min(420px, calc(100vw - 32px));
+ box-sizing: border-box;
+ padding: 28px;
+ border-radius: 8px;
+ background: #fff;
+ color: #10243b;
+ box-shadow: 0 16px 48px rgba(0,0,0,.25);
+}
+#saniflowAuthForm h1 { margin: 0 0 10px; font-size: 22px; }
+#saniflowAuthForm p { margin: 0 0 18px; font-size: 13px; line-height: 1.55; color: #31516f; }
+#saniflowAuthForm label { display: block; margin: 12px 0 5px; font-weight: 700; font-size: 13px; }
+#saniflowAuthForm input { width: 100%; box-sizing: border-box; padding: 11px; border: 1px solid #aac7e6; border-radius: 6px; font: inherit; }
+#saniflowAuthFeedback { min-height: 18px; margin-top: 12px; color: #b4252a; font-size: 13px; }
+#saniflowAuthSubmit { float: right; margin-top: 12px; padding: 11px 17px; border: 0; border-radius: 4px; background: #0e4d84; color: #fff; font-weight: 700; cursor: pointer; }
+#saniflowAuthSubmit:disabled { opacity: .65; cursor: wait; }
+</style>
+<script defer src="/saniflow-auth-hml.js?v=1"></script>
 </head><body><main>
 <div class="siscomTopAuth" aria-label="Autenticação individual SISCOM">
  <div class="siscomTopBrand">▣ GLOBAL SS <span>Integração SISCOM</span></div>
