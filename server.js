@@ -37,6 +37,21 @@ const poolPrincipal=new Pool({
  idleTimeoutMillis:20000,
  allowExitOnIdle:true
 });
+
+// Conexao exclusiva de materiais Global.
+const poolMateriais=new Pool({
+ host:process.env.DB_HOST,
+ port:Number(process.env.DB_PORT||5432),
+ database:'umovme_dbview_consglobalmetropole3',
+ user:process.env.DB_USER,
+ password:String(process.env.DB_PASSWORD||''),
+ ssl:String(process.env.DB_SSL||'false').toLowerCase()==='true'?{rejectUnauthorized:false}:false,
+ max:performance.positiveInt(process.env.DB_POOL_MAX,3,20),
+ connectionTimeoutMillis:5000,
+ idleTimeoutMillis:20000,
+ allowExitOnIdle:true
+});
+
 // Banco isolado para /lote1. Nao troca DB_NAME do site principal.
 const nomeBancoLote1=String(process.env.DB_NAME_LOTE1||'umovme_dbview_consglobalmetropole1').trim();
 const schemaLote1=String(process.env.DB_SCHEMA_LOTE1||'u46915').trim();
@@ -3046,7 +3061,7 @@ app.use('/api',(req,res,next)=>{if(!OIDC_ENABLED)return next();const x=verified(
 
 
 // CGM_OPERACIONAL_DIVISAO_V1
-require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED,getAgent:getUmovXml,postAgent:(id,xml,audit)=>postUmovXml('agent',id,xml,audit),canEdit:individualWriteAllowed,sameOrigin:siscomSameOrigin});
+require('./cgm-operacional.cjs').install({app,pool:poolPrincipal,poolMateriais,individual:siscomIndividual,oidcEnabled:()=>OIDC_ENABLED,getAgent:getUmovXml,postAgent:(id,xml,audit)=>postUmovXml('agent',id,xml,audit),canEdit:individualWriteAllowed,sameOrigin:siscomSameOrigin});
 // FIM CGM_OPERACIONAL_DIVISAO_V1
 
 // CGM RELATORIOS - Gateway Linux
@@ -4824,7 +4839,7 @@ app.get('/api/itens',async(req,res)=>{
       });
     }
 
-    const resultado=await pool.query({
+    const resultado=await (emLote3()?pool:poolMateriais).query({
       text:`
         SELECT
           id,
@@ -4915,7 +4930,7 @@ async function cgmSalvarMateriaisV03(req,res,lote){
 
  try{
 
-  db=await poolPrincipal.connect();
+  db=await poolMateriais.connect();
 
   await db.query('BEGIN');
 
@@ -4936,7 +4951,7 @@ async function cgmSalvarMateriaisV03(req,res,lote){
   `,[ss]);
 
   // Validar novamente a divisao dentro da transacao.
-  const cidades=await db.query(`
+  const cidades=await poolPrincipal.query(`
    SELECT DISTINCT l.loc_city AS cidade
    FROM u45468.task t
    JOIN u45468.local l ON l.loc_id=t.loc_id
@@ -4974,7 +4989,7 @@ async function cgmSalvarMateriaisV03(req,res,lote){
     throw erro(400,'Material ou quantidade invalida.');
    }
 
-   const cadastro=await db.query(`
+   const cadastro=await poolPrincipal.query(`
     SELECT
      cev_description AS descricao,
      e_unidade AS unidade,
