@@ -189,6 +189,16 @@
    if (modal) modal.hidden = false;
   }
  }, true);
+ if (modal) {
+  new MutationObserver(() => {
+   if (!siscomSolicitado && (!modal.hidden || modal.classList.contains('open'))) {
+    fecharSiscom();
+   }
+  }).observe(modal, {
+   attributes: true,
+   attributeFilter: ['class', 'hidden']
+  });
+ }
   void verificarSessao();
  }
 
