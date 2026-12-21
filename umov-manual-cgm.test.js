@@ -18,14 +18,29 @@ ok('confirmar Duplicada',()=>assert(estadoIgual('Duplicada','Duplicada')));
 ok('situation false',()=>assert(!estadoIgual('Rejeitada','Duplicada')));
 ok('SQL fisico consulta readback',()=>assert(SQL.includes('customfieldvalue')&&SQL.includes('situacao_campo')));
 async function chamadas(payload,options={}){
- let writes=0,rows=options.rows??[row],req={body:payload,divisaoSS:options.divisaoSS??null};
+ let writes=0,cancelamentos=[],rows=options.rows??[row],req={body:payload,divisaoSS:options.divisaoSS??null};
  const res={statusCode:200,set(){return this;},status(n){this.statusCode=n;return this;},json(x){this.data=x;return this;}};
  const routes={};
  const app={post(path,fn){routes[path]=fn}};
  registrar(app,{pool:{query:async()=>({rows})},autorizado:()=>options.auth!==false,podeEscrever:()=>options.write!==false,origemOk:()=>options.origin!==false,
- postUmovXml:async()=>{writes++;},identificadorSituacao:s=>s,xmlEscape:x=>x,cidadesPermitidas:()=>options.divisaoSS?.cidades||null,normalizarCidade:x=>x});
+ postUmovXml:async()=>{writes++;},identificadorSituacao:s=>s,xmlEscape:x=>x,cidadesPermitidas:()=>options.divisaoSS?.cidades||null,normalizarCidade:x=>x,
+ solicitarCancelamento:async(req,item,origem)=>{
+   cancelamentos.push({
+     tarefa:item.tarefa,
+     ss:item.ss,
+     origem
+   });
+   return {
+     cancelamento_registrado:
+       options.cancelamentoFalha!==true,
+     cancelamento_status:
+       options.cancelamentoFalha
+         ?'PENDENTE':'REGISTRADO'
+   };
+ }
+ });
  await routes['/api/umov/manual-status'](req,res);
- return {writes,res,routes};
+ return {writes,res,routes,cancelamentos};
 }
 (async()=>{
  const good={processo:'MANUAL_UMOV',confirmacao:'CONFIRMAR STATUS UMOV',status:'Baixada',itens:reg};
@@ -39,5 +54,73 @@ async function chamadas(payload,options={}){
  r=await chamadas({...good,status:'Duplicada'},{rows:[{...row,situacao_campo:'Pendente de envio para campo'}]});assert.equal(r.writes,1);tests++;
  r=await chamadas({...good,status:'Rejeitada'},{rows:[{...row,status_integracao:'Rejeitada'}]});assert.equal(r.writes,0);assert.equal(r.res.data.resultados[0].ja_aplicado,true);tests++;
  r=await chamadas(good,{divisaoSS:{cidades:['CARIACICA']}});assert.equal(r.writes,0);assert.equal(r.res.statusCode,409);tests++;
+
+ // Rejeicao nova: escrita e cancelamento.
+ r=await chamadas({...good,status:'Rejeitada'});
+ assert.equal(r.writes,1);
+ assert.equal(r.res.data.ok,true);
+ assert.equal(r.cancelamentos.length,1);
+ assert.deepEqual(r.cancelamentos[0],{
+   tarefa:123,
+   ss:reg[0].ss,
+   origem:'STATUS_MANUAL'
+ });
+ assert.equal(
+   r.res.data.resultados[0].cancelamento_registrado,
+   true
+ );
+ tests++;
+
+ // Rejeicao existente: nao repetir escrita.
+ r=await chamadas(
+   {...good,status:'Rejeitada'},
+   {rows:[{...row,status_integracao:'Rejeitada'}]}
+ );
+ assert.equal(r.writes,0);
+ assert.equal(r.cancelamentos.length,1);
+ assert.equal(r.res.data.resultados[0].ja_aplicado,true);
+ tests++;
+
+ // Baixa nao solicita cancelamento.
+ r=await chamadas(good);
+ assert.equal(r.cancelamentos.length,0);
+ tests++;
+
+ // Duplicidade nao solicita cancelamento.
+ r=await chamadas({...good,status:'Duplicada'});
+ assert.equal(r.cancelamentos.length,0);
+ tests++;
+
+ // Bloqueio de permissao.
+ r=await chamadas(
+   {...good,status:'Rejeitada'},
+   {write:false}
+ );
+ assert.equal(r.writes,0);
+ assert.equal(r.cancelamentos.length,0);
+ tests++;
+
+ // Bloqueio de outra divisao.
+ r=await chamadas(
+   {...good,status:'Rejeitada'},
+   {divisaoSS:{cidades:['CARIACICA']}}
+ );
+ assert.equal(r.writes,0);
+ assert.equal(r.cancelamentos.length,0);
+ tests++;
+
+ // Cancelamento nao registrado:
+ // preservar resultado sem confirmar cancelamento.
+ r=await chamadas(
+   {...good,status:'Rejeitada'},
+   {cancelamentoFalha:true}
+ );
+ assert.equal(r.writes,1);
+ assert.equal(
+   r.res.data.resultados[0].cancelamento_registrado,
+   false
+ );
+ tests++;
+
  console.log('OK: '+tests+' testes unitarios de processo manual uMov. Sem chamadas reais a SISCOM/uMov.');
 })().catch(e=>{console.error(e);process.exitCode=1});

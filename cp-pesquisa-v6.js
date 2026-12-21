@@ -14,6 +14,7 @@ const CAMPOS={
  tramitacao:['ss','logradouro','bairro','cidade','setor','servico','tags','equipe_executou','data_finalizacao','status_integracao','criado_em']
 };
 const perf=require('./lib/performance');
+const lote3=require('./cgm-lote3.cjs');
 const C=perf.scopedMap(()=> 'search',100);
 const searchFlight=perf.singleFlight(100),metadataFlight=perf.singleFlight(20);
 const fieldCache=new Map();
@@ -30,7 +31,14 @@ function parse(req){
  if ((inicio&&!isoDate(inicio))||(fim&&!isoDate(fim)))throw Object.assign(new Error('Período inválido.'),{status:400});
  const macro=str(req.query.macro).split('\u001f').map(str).filter(Boolean).slice(0,30);
  const municipios=(Array.isArray(req.divisaoSS?.cidades)?req.divisaoSS.cidades:str(req.query.municipios||req.query.cidade).split('\u001f')).map(norm).filter(Boolean).slice(0,30);
- return {tela,filters,inicio,fim,macro,municipios,equipe:str(req.query.equipe).slice(0,100),limit:Math.max(1,bounded(req.query.limit,25,100)),offset:bounded(req.query.offset,0,100000)};
+ const divisaoLote3=lote3.divisao(
+    req.divisaoSS?.codigo
+  );
+
+  const contratosLote3=divisaoLote3
+    ?lote3.CONTRATOS_LOTE3:null;
+
+  return {contratosLote3,tela,filters,inicio,fim,macro,municipios,equipe:str(req.query.equipe).slice(0,100),limit:Math.max(1,bounded(req.query.limit,25,100)),offset:bounded(req.query.offset,0,100000)};
 }
 async function loadFieldIds(pool,base='principal'){
  const cached=fieldCache.get(base);if(cached&&Date.now()-cached.timestamp<300000)return cached.fields;
@@ -46,6 +54,29 @@ function statement(params, ids, countOnly=false){
  const val=[];const add=x=>{val.push(x);return '$'+val.length};
  const {tela,filters,inicio,fim,macro,municipios,equipe,limit,offset}=params;
  const base=[];
+
+  if(params.contratosLote3!=null){
+    const contratos=params.contratosLote3.map(Number);
+
+    if(!contratos.length ||
+      contratos.some(c=>!lote3.CONTRATOS_LOTE3.includes(c)))
+      throw Error('Contrato LOTE3 invalido');
+
+    const campo=add(lote3.CAMPOS.contrato);
+    const codigo=add(contratos.map(String));
+
+    base.push(`EXISTS (
+      SELECT 1
+      FROM u45468.customfieldvalue cv
+      JOIN u45468.customentityvalue ce
+        ON ce.cev_id::text=TRIM(cv.cfv_internalvalue::text)
+      WHERE cv.cfv_registerid=t.loc_id
+        AND cv.cfd_id=${campo}::bpchar
+        AND ce.cet_id=572246
+        AND TRIM(ce.cev_integrationid::text)=ANY(${codigo}::text[])
+    )`);
+  }
+
  const localOficial=tela==='baixar'||tela==='encerradas';
  if(tela==='baixar'?(isoDate(inicio)||isoDate(fim)):(!filters.ss&&isoDate(inicio)&&isoDate(fim))){
   const col=tela==='baixar'?'t.tsk_lastexecutiondatehour':'t.tsk_insertdatehour';
@@ -218,7 +249,8 @@ async function handler(req,res,{pool,hostRelatorioUmov,scope='principal:geral'})
  if(cached&&Date.now()-cached.ts<30000){res.set('X-Cache','HIT');res.set('X-CP-Search-Plan','fisica-campos-v6/cache');return res.json({...cached.data,ms:Date.now()-started})}
  try{
   const result=await searchFlight(flightKey,async()=>{
-  const ids=await fieldIds(pool,scope.startsWith('lote1:')?'lote1':'principal');
+  const ids=await fieldIds(pool,scope.startsWith('lote3:')?'lote3':
+    (scope.startsWith('lote1:')?'lote1':'principal'));
   if(params.filters.tags&&!ids.tags.length)throw Object.assign(new Error('Campo TAG nao localizado no cadastro fisico do uMov; consulte o mapeamento antes de pesquisar.'),{status:503});
   if(params.tela!=='baixar'&&params.tela!=='encerradas'&&params.filters.setor&&!ids.setor.length)throw Object.assign(new Error('Campo setor nao localizado no cadastro fisico do uMov; consulte o mapeamento antes de pesquisar.'),{status:503});
   const stmt=statement(params,ids);

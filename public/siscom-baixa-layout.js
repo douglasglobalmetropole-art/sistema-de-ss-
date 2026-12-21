@@ -470,8 +470,8 @@
    const table=node('table','sbV3Table'),thead=node('thead'),tr=node('tr');for(const c of ['Material','UN','Quantidade','Valor total','Ação'])tr.append(node('th','',c));thead.append(tr);table.append(thead);const body=node('tbody');
    rows.forEach((r,i)=>{const action=node('button','btn sbV3Small',pending?'Remover':'Excluir');action.type='button';
     if(pending){action.onclick=()=>{draft.splice(i,1);matPending.textContent='Ver lista para salvar ('+draft.length+')';renderTable(draft,true);};}
-    else{action.onclick=async()=>{const idValue=r.id??r.item_id;if(idValue==null||!window.confirm('Excluir este item já lançado da SS '+currentSS+'?'))return;action.disabled=true;try{await api('/itens/'+encodeURIComponent(idValue),{method:'DELETE'});await refreshItems();matMessage('Item excluído.');}catch(e){matMessage(e.message,true);}finally{action.disabled=false;}};}
-    body.append(row([r.material_nome||r.material||r.nome||'',r.unidade||'',r.quantidade??'',money(r.valor_total??r.valor??0)],action));});table.append(body);matTable.append(table);
+    else{action.onclick=async()=>{const idValue=r.id??r.item_id;if(idValue==null||!window.confirm('Excluir este item já lançado da SS '+currentSS+'?'))return;action.disabled=true;try{await api('/itens/'+encodeURIComponent(idValue),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ss:currentSS})});await refreshItems();matMessage('Item excluído.');}catch(e){matMessage(e.message,true);}finally{action.disabled=false;}};}
+    body.append(row([r.material_nome||r.nome||r.material||'',r.unidade||'',r.quantidade??'',money(r.valor_total??r.valor??0)],action));});table.append(body);matTable.append(table);
   }
   async function refreshItems(){const ss=ssAtual();if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss))throw Error('Selecione uma SS válida antes de consultar materiais.');reviewLoaded=false;reviewConfirm.checked=false;const r=await api('/itens?ss='+encodeURIComponent(ss));if(ss!==ssAtual())return;const rows=Array.isArray(r.rows)?r.rows:[];renderTable(rows);reviewSS=ss;reviewRender(rows);matMessage('Itens gravados consultados para a SS '+ss+'.');}
   async function loadMaterials(){const ss=ssAtual();if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss)){matMessage('Selecione uma SS para carregar os materiais.',true);return;}
@@ -498,7 +498,7 @@
    try{const response=await fetch(apiPrefix+'/itens/lote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ss,itens:draft}),cache:'no-store'});
     const r=await response.json();if(!Array.isArray(r.resultados))throw Error(r.error||'Não foi possível confirmar os itens gravados.');
     const confirmed=new Set((r.resultados||[]).filter(x=>x.ok).map(x=>x.index));draft=draft.filter((_,i)=>!confirmed.has(i));matPending.textContent='Ver lista para salvar ('+draft.length+')';
-    if(draft.length){renderTable(draft,true);matMessage((r.gravados||0)+' itens confirmados. Confira os demais itens já lançados antes de reenviar.');}
+    if(draft.length){renderTable(draft,true);matMessage((r.gravados||0)+' itens confirmados. '+((r.resultados||[]).find(x=>!x.ok)?.error||r.error||'Confira os itens já lançados antes de reenviar.'),true);}
     else{await refreshItems();matMessage('Materiais gravados. Confira os itens na seção de conferência antes de gerar o resumo.');}
    }catch(e){matMessage('Resultado não confirmado: '+e.message+'. Consulte os itens já lançados antes de reenviar.',true);}
    finally{matSave.disabled=false;}

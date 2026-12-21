@@ -1,0 +1,32 @@
+name: Saniflow Protecao
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integridade:
+    name: saniflow-integridade
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validar estrutura obrigatoria
+        run: node scripts/validar-release-saniflow.cjs
+
+      - name: Validar sintaxe
+        run: |
+          node --check server.js
+          node --check cgm-lote3.cjs
+          node --check cp-pesquisa-v6.js
+          node --check siscom-medicao-escrita-v560.cjs
+          node --check siscom-medicao-lote-v530.cjs

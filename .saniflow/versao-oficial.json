@@ -1,0 +1,11 @@
+{
+  "sistema": "Saniflow",
+  "dominio": "https://saniflow.app",
+  "deployment_referencia": "dpl_Dq2h6APkANgLRMtmYbaB4pGtk6Wi",
+  "divisoes": [
+    "ODVV", "ODCV", "ODLS", "ODVT",
+    "ODLN", "ODNO", "ODCN"
+  ],
+  "lotes": 3,
+  "publicacao_automatica": false
+}

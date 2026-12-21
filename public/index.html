@@ -1,5 +1,646 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR"><head><!-- CGM_RECEPCAO_INTERFACE_V666 --><script id="cgmRecepcaoV666">
+(function(){
+'use strict';
+
+
+if(window.__cgmRecepcaoV671)return;
+
+const divisao=String(
+ location.pathname.split('/')[1]||''
+).toUpperCase();
+
+if(!['ODLN','ODVT'].includes(divisao))return;
+
+window.__cgmRecepcaoV671=true;
+
+let botaoRecepcao=null;
+let agendado=false;
+
+function visivel(el){
+ if(!el||!el.isConnected)return false;
+
+ const c=getComputedStyle(el);
+
+ return el.getClientRects().length>0 &&
+        c.visibility!=='hidden' &&
+        c.display!=='none';
+}
+
+
+function localizarAncora(){
+
+ return document.getElementById(
+  'cgmPesquisaGlobalLimpar'
+ );
+
+}
+
+function estaNaRecepcao(){
+
+ try{
+  if(typeof currentScreen==='string'){
+   if([
+    'recepcao','preparacao','campo',
+    'baixar','encerradas','tramitacao'
+   ].includes(currentScreen))
+    return currentScreen==='recepcao';
+  }
+ }catch{}
+
+ const aba=document.querySelector(
+  '.tab[data-screen].active'
+ );
+
+ return !aba||aba.dataset.screen==='recepcao';
+}
+
+function montar(){
+
+ if(!document.body)return;
+
+ if(!estaNaRecepcao()){
+  if(botaoRecepcao)
+   botaoRecepcao.style.setProperty(
+    'display','none','important'
+   );
+  return;
+ }
+
+ const ancora=localizarAncora();
+
+ if(!ancora)return;
+
+ if(!botaoRecepcao){
+
+  botaoRecepcao=document.getElementById(
+   'recepcaoManualBtn'
+  )||document.createElement('button');
+
+  botaoRecepcao.id='recepcaoManualBtn';
+  botaoRecepcao.type='button';
+  botaoRecepcao.className='btn primary';
+  botaoRecepcao.textContent='+ Recepcionar SS';
+
+  botaoRecepcao.dataset.recepcaoDivisao=divisao;
+
+  botaoRecepcao.style.cssText=
+   'background:#123b5d;color:#fff;'+
+   'white-space:nowrap;padding:9px 14px;'+
+   'border-radius:5px;align-items:center';
+
+  iniciar(botaoRecepcao);
+ }
+
+ if(ancora.nextElementSibling!==botaoRecepcao)
+  ancora.insertAdjacentElement(
+   'afterend',botaoRecepcao
+  );
+
+ botaoRecepcao.hidden=false;
+ botaoRecepcao.disabled=false;
+
+ if(botaoRecepcao.style.display!=='inline-flex')
+  botaoRecepcao.style.setProperty(
+   'display','inline-flex','important'
+  );
+
+}
+
+function agendar(){
+ if(agendado)return;
+
+ agendado=true;
+
+ requestAnimationFrame(()=>{
+  agendado=false;
+  montar();
+ });
+}
+
+function iniciar(btn){
+
+ const modal=document.createElement('dialog');
+
+ modal.id='recepcaoManualModal';
+
+ modal.style.cssText=
+  'width:min(520px,92vw);'+
+  'border:1px solid #94a3b8;'+
+  'border-radius:12px;padding:22px;'+
+  'background:Canvas;color:CanvasText';
+
+ modal.innerHTML=`
+ <h3>Recepcionar SS</h3>
+
+ <p>Consulte a solicitacao no SISCOM.</p>
+
+ <label for="recepcaoManualNumero">
+ Numero da SS
+ </label>
+
+ <input id="recepcaoManualNumero"
+  placeholder="12/26-000000-01"
+  autocomplete="off"
+  maxlength="15"
+  style="width:100%;box-sizing:border-box;
+  margin:8px 0 16px;padding:10px">
+
+ <div id="recepcaoManualStatus"
+  role="status"
+  aria-live="polite"
+  style="white-space:pre-wrap;
+  margin:12px 0">
+ </div>
+
+ <div style="display:flex;gap:8px;
+ justify-content:flex-end">
+
+ <button class="btn"
+  id="recepcaoManualFechar">
+  Fechar
+ </button>
+
+ <button class="btn primary"
+  id="recepcaoManualConsultar">
+  Consultar SISCOM
+ </button>
+
+ <button class="btn primary"
+  type="button"
+  id="recepcaoManualConfirmar"
+  style="display:none"
+  disabled>
+  Confirmar recepção
+ </button>
+
+
+ </div>`;
+
+ document.body.appendChild(modal);
+
+ const $=id=>document.getElementById(id);
+
+ const status=$('recepcaoManualStatus');
+ const consultar=$('recepcaoManualConsultar');
+ const numero=$('recepcaoManualNumero');
+
+ let consultando=false;
+
+ // CGM_RECEPCAO_CONFIRMACAO_V684
+
+ const confirmar=$('recepcaoManualConfirmar');
+
+ let aprovada=null;
+
+ const incertas=new Set();
+
+ function limparConfirmacao(){
+  confirmar.textContent='Confirmar recepção';
+  aprovada=null;
+  confirmar.disabled=true;
+  confirmar.style.display='none';
+ }
+
+ numero.addEventListener('input',()=>{
+  limparConfirmacao();
+  if(!consultando)status.textContent='';
+ });
+
+
+
+ btn.onclick=()=>{
+
+  limparConfirmacao();
+  status.textContent='';
+  modal.showModal();
+  numero.focus();
+
+ };
+
+ $('recepcaoManualFechar').onclick=()=>{
+
+  if(!consultando)modal.close();
+
+ };
+
+ modal.addEventListener('cancel',e=>{
+
+  if(consultando)e.preventDefault();
+
+ });
+
+ async function api(path,options={}){
+
+  const r=await fetch(
+   ['',divisao,'api',path].join('/'),
+   {
+    credentials:'same-origin',
+    cache:'no-store',
+    ...options
+   }
+  );
+
+  const dados=await r.json();
+
+  if(!r.ok || dados.ok===false)
+   throw Error(
+    dados.error || 'HTTP '+r.status
+   );
+
+  return dados;
+
+ }
+
+
+ async function aguardarJob(id){
+
+  if(!id)
+   throw Error('Operacao sem identificador.');
+
+  for(let i=0;i<60;i++){
+
+   await new Promise(
+    resolve=>setTimeout(resolve,1500)
+   );
+
+   const r=await api(
+    'siscom-gateway/jobs/'+
+    encodeURIComponent(id)
+   );
+
+   const estado=String(r.status||'')
+    .normalize('NFD')
+    .replace(/\p{M}/gu,'')
+    .toLowerCase();
+
+   if(estado==='erro')
+    throw Error(
+     r.error_message||'Falha na operacao.'
+    );
+
+   if(estado==='concluido')
+    return r.result;
+
+  }
+
+  throw Error('Operacao sem conclusao confirmada.');
+
+ }
+
+ function ocupado(v){
+
+  consultando=v;
+  consultar.disabled=v;
+  numero.disabled=v;
+
+  if(v)confirmar.disabled=true;
+
+ }
+
+ consultar.onclick=async()=>{
+
+  if(consultando)return;
+
+  limparConfirmacao();
+
+  const ss=numero.value.trim();
+
+  if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss)){
+
+   status.textContent=
+    'Informe a SS no formato MM/AA-000000-00.';
+
+   return;
+  }
+
+  ocupado(true);
+
+  status.textContent='Consultando SISCOM...';
+
+  try{
+
+   const job=await api(
+    'recepcao-manual/consultar',
+    {
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({ss,modo:'auto'})
+    }
+   );
+
+   if(job.status==='JA_RECEPCIONADA'){
+
+    status.textContent=
+     'SS já recepcionada.\n'+
+     'Tarefa: '+job.tarefa;
+
+    return;
+
+   }
+
+   const resultado=await aguardarJob(job.id);
+
+   if(resultado?.ss!==ss)
+    throw Error('Resposta divergente da SS.');
+
+
+   // CGM_REENVIO_INTERFACE_V697
+
+   const reenvio=resultado.reenvioUmov;
+
+   if(reenvio){
+
+    const completar=
+     reenvio.status==='COMPLETAR_RECEPCAO';
+
+    status.textContent=[
+     completar
+      ?'Local cadastrado, sem tarefa.'
+      :'SS já cadastrada no uMov.',
+     'SS: '+ss,
+     'Local: '+reenvio.localId,
+     'Última tarefa: '+(reenvio.ultimaTarefa||'Nenhuma'),
+     'Tarefas existentes: '+reenvio.totalTarefas,
+     'Município: '+reenvio.cidade,
+     'Bairro: '+reenvio.bairro,
+     'Macroatividade: '+reenvio.macro,
+     '',
+     'A nova tarefa utilizará o mesmo local.',
+     'Os registros anteriores serão preservados.'
+    ].join('\n');
+
+    if(reenvio.confirmacaoHabilitada!==true){
+
+     status.textContent+=
+      '\nReenvio requer conferência.';
+
+     return;
+    }
+
+    if(incertas.has(ss)){
+
+     status.textContent+=
+      '\nExiste uma tentativa anterior. Confira no uMov.';
+
+     return;
+    }
+
+    aprovada={
+     ss,
+     modo:'reenvio',
+     consultaId:job.id,
+     validade:Date.now()+240000
+    };
+
+    confirmar.textContent=completar
+     ?'Completar recepção'
+     :'Reenviar tarefa';
+
+    confirmar.style.display='inline-flex';
+    confirmar.disabled=false;
+
+    return;
+
+   }
+
+   const v=resultado.recepcaoOficial;
+   const p=resultado.preparacaoUmov;
+
+   if(p?.status==='JA_RECEPCIONADA'){
+
+    status.textContent=
+     'SS já recepcionada.\n'+
+     'Tarefa: '+p.tarefa;
+
+    return;
+
+   }
+
+   if(v?.elegivel!==true){
+
+    status.textContent=
+     'SS não aprovada para recepção.\n'+
+     'Confira a situação no SISCOM.';
+
+    return;
+
+   }
+
+   if(p?.status!=='PREPARADO_SEM_GRAVACAO'){
+
+    status.textContent=
+     'Cadastro requer conferência.\n'+
+     'Situação: '+(p?.status||'Não informada');
+
+    return;
+
+   }
+
+   status.textContent=[
+    'SS apta para recepção.',
+    'SS: '+ss,
+    'Município: '+resultado.localidade,
+    'Contrato: '+v.contrato,
+    'Macroatividade: '+resultado.macro,
+    'Bairro: cadastrado',
+    'Tarefa: não localizada no uMov.'
+   ].join('\n');
+
+   if(incertas.has(ss)){
+
+    status.textContent+=
+     '\nExiste uma tentativa anterior. '+
+     'Confira no uMov antes de repetir.';
+
+    return;
+
+   }
+
+
+   if(p.confirmacaoHabilitada!==true){
+
+    confirmar.style.display='inline-flex';
+    confirmar.disabled=true;
+
+    status.textContent+=
+     '\nCadastro preparado. Gravacao ainda bloqueada.';
+
+    return;
+   }
+
+   aprovada={
+    ss,
+    consultaId:job.id,
+    validade:Date.now()+240000
+   };
+
+   confirmar.style.display='inline-flex';
+   confirmar.disabled=false;
+
+  }catch(e){
+
+   status.textContent=e.message;
+
+  }finally{
+
+   ocupado(false);
+
+   confirmar.disabled=!aprovada;
+
+  }
+
+ };
+
+ confirmar.onclick=async()=>{
+
+  if(consultando||!aprovada)return;
+
+  const dados=aprovada;
+
+  if(numero.value.trim()!==dados.ss||
+     Date.now()>dados.validade){
+
+   limparConfirmacao();
+
+   status.textContent=
+    'Consulte novamente a SS.';
+
+   return;
+  }
+
+  if(!window.confirm(
+   dados.modo==='reenvio'
+    ?'Criar uma nova tarefa para a SS '+dados.ss+
+     ', preservando as anteriores?'
+    :'Confirmar a recepção da SS '+dados.ss+' no uMov?'
+  ))return;
+
+  limparConfirmacao();
+
+  ocupado(true);
+
+  incertas.add(dados.ss);
+
+  status.textContent=
+   'Recepcionando SS no uMov.';
+
+  try{
+
+   const job=await api(
+    'recepcao-manual/consultar',
+    {
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({
+      ss:dados.ss,
+      acao:'confirmar',
+      consultaId:dados.consultaId,
+      modo:dados.modo||'recepcao',
+      confirmacao:
+       (dados.modo==='reenvio'
+        ?'REENVIAR ':'RECEPCIONAR ')+dados.ss
+     })
+    }
+   );
+
+   const retorno=
+    job.status==='JA_RECEPCIONADA'
+    ?null
+    :await aguardarJob(job.id);
+
+   const resultado=
+    job.status==='JA_RECEPCIONADA'
+    ?job
+    :dados.modo==='reenvio'
+     ?retorno?.reenvioUmov
+     :retorno?.gravacaoUmov;
+
+   if(
+    ['RECEPCIONADA','JA_RECEPCIONADA','REENVIADA']
+     .includes(resultado?.status)&&
+    /^\d+$/.test(String(resultado.tarefa||''))
+   ){
+
+    incertas.delete(dados.ss);
+
+    status.textContent=
+     (resultado.status==='REENVIADA'
+       ?'SS reenviada no uMov.\n'
+       :'SS recepcionada no uMov.\n')+
+     'SS: '+dados.ss+'\n'+
+     'Tarefa: '+resultado.tarefa;
+
+    const atualizar=
+     document.getElementById('refreshBtn');
+
+    if(atualizar?.getClientRects().length)
+     atualizar.click();
+
+   }else{
+
+    status.textContent=
+     'Gravação não confirmada. '+
+     'Confira no uMov antes de repetir.';
+
+   }
+
+  }catch(e){
+
+   status.textContent=
+    e.message+'\n'+
+    'Confira no uMov antes de repetir.';
+
+  }finally{
+
+   ocupado(false);
+
+  }
+
+ };
+
+ numero.addEventListener('keydown',e=>{
+
+  if(e.key==='Enter'){
+   e.preventDefault();
+   consultar.click();
+  }
+
+ });
+
+
+
+ btn.disabled=false;
+ btn.title='Recepcionar SS - consulta SISCOM';
+ btn.dataset.recepcaoInicializada='1';
+
+}
+
+const observador=new MutationObserver(agendar);
+
+observador.observe(document.documentElement,{
+ childList:true,
+ subtree:true,
+ attributes:true,
+ attributeFilter:['class','hidden']
+});
+
+document.addEventListener(
+ 'DOMContentLoaded',agendar
+);
+
+document.addEventListener(
+ 'click',agendar
+);
+
+window.addEventListener('load',agendar);
+
+setInterval(agendar,1500);
+
+agendar();
+
+})();
+</script>
 <script id="cgm-map-global-js-v1">
 
 (function(){
@@ -1889,13 +2530,18 @@ onclick="cgmAbrirModulo('relatorios')">Relatórios</button><button type="button"
   placeholder="Ex.: 12/26-044740-01"/>
  <button class="btn" type="button"
   id="cgmPesquisaGlobalLimpar">× Limpar</button>
+<!-- CGM_RECEPCAO_BOTAO_V667 -->
+
  <span id="cgmPesquisaGlobalStatus"
   role="status" aria-live="polite">
   Localize uma SS em qualquer aba
  </span>
 </section>
 
-<section class="toolbar"><button class="tab active" data-screen="recepcao">▣   RECEPÇÃO</button><button class="tab" data-screen="preparacao" disabled="" title="Notas em preparação ainda não estão disponíveis">⚙   PREPARAÇÃO</button><button class="tab" data-screen="campo">▤   NOTAS EM CAMPO</button><button class="tab" data-screen="baixar">☁   NOTAS PARA BAIXAR</button><button class="tab" data-screen="encerradas" title="Mantém as situações integradas (incluindo rejeitadas e duplicadas), até a definição de classificação específica">✓   NOTAS BAIXADAS</button><button class="tab" data-screen="tramitacao">⇄   TRAMITAÇÃO</button><div class="tramFilters"><label>Divisão / Contrato<select id="tramContrato"><option value="">Carregando...</option></select></label><label>Status<select id="tramStatus"><option value="todas">Todas</option><option value="concluidas">Concluídas</option><option value="sem">Sem medir</option><option value="pendentes">Pendentes</option><option value="andamento">Em andamento</option></select></label><label>Macro<select id="tramMacro"><option value="">Todas</option></select></label><label>Execução inicial<input type="date" id="tramInicio"></label><label>Execução final<input type="date" id="tramFim"></label><button type="button" class="btn primary" id="tramPesquisar">Pesquisar</button><button type="button" class="btn" id="tramLimpar">× Limpar</button></div><div class="f multi" id="macroMulti"><label>Tipo de Serviços (Macros)</label><button class="multiBtn" id="macroBtn" type="button">Todos</button><div class="multiMenu" id="macroMenu"></div></div><div class="f multi" id="cityMulti"><label>Cidade</label><button class="multiBtn" id="cityBtn" type="button">Todas</button><div class="multiMenu" id="cityMenu"></div></div><div class="f"><label>Data Início</label><input id="dateIni" type="date"/></div><div class="f"><label>Data Fim</label><input id="dateFim" type="date"/></div><button class="btn primary" id="filterBtn">▽   Filtrar</button><button class="btn" id="clearBtn">×   Limpar</button><button class="btn" id="refreshBtn" title="Consultar novamente o banco sem perder os filtros" type="button"><span class="spin">⟳</span>   Atualizar</button><div class="ssQuickSearch" id="buscaDiretaBox" title="Busca de SS em todas as datas, diretamente no PostgreSQL"><input aria-label="Pesquisar SS no banco" autocomplete="off" id="buscaDiretaSS" placeholder="Pesquisar SS..." type="search"/><button aria-label="Pesquisar SS" id="buscaDiretaBtn" title="Pesquisar SS" type="button">⌕</button><button aria-label="Limpar pesquisa de SS" id="buscaDiretaLimpar" title="Limpar pesquisa" type="button">×</button></div></section>
+<section class="toolbar"><button class="tab active" data-screen="recepcao">▣   RECEPÇÃO</button><button class="tab" data-screen="preparacao" disabled="" title="Notas em preparação ainda não estão disponíveis">⚙   PREPARAÇÃO</button><button class="tab" data-screen="campo">▤   NOTAS EM CAMPO</button><button class="tab" data-screen="baixar">☁   NOTAS PARA BAIXAR</button><button class="tab" data-screen="encerradas" title="Mantém as situações integradas (incluindo rejeitadas e duplicadas), até a definição de classificação específica">✓   NOTAS BAIXADAS</button><button class="tab" data-screen="tramitacao">⇄   TRAMITAÇÃO</button><div class="tramFilters"><label>Divisão / Contrato<select id="tramContrato"><option value="">Carregando...</option></select></label><label>Status<select id="tramStatus"><option value="todas">Todas</option><option value="concluidas">Concluídas</option><option value="sem">Sem medir</option><option value="pendentes">Pendentes</option><option value="andamento">Em andamento</option></select></label><label>Macro<select id="tramMacro"><option value="">Todas</option></select></label><label>Execução inicial<input type="date" id="tramInicio"></label><label>Execução final<input type="date" id="tramFim"></label><button type="button" class="btn primary" id="tramPesquisar">Pesquisar</button><button type="button" class="btn" id="tramLimpar">× Limpar</button></div><div class="f multi" id="macroMulti"><label>Tipo de Serviços (Macros)</label><button class="multiBtn" id="macroBtn" type="button">Todos</button><div class="multiMenu" id="macroMenu"></div></div><div class="f multi" id="cityMulti"><label>Cidade</label><button class="multiBtn" id="cityBtn" type="button">Todas</button><div class="multiMenu" id="cityMenu"></div></div><div class="f"><label>Data Início</label><input id="dateIni" type="date"/></div><div class="f"><label>Data Fim</label><input id="dateFim" type="date"/></div><button class="btn primary" id="filterBtn">▽   Filtrar</button><button class="btn" id="clearBtn">×   Limpar</button><button class="btn" id="refreshBtn" title="Consultar novamente o banco sem perder os filtros" type="button"><span class="spin">⟳</span>   Atualizar</button><div class="ssQuickSearch" id="buscaDiretaBox" title="Busca de SS em todas as datas, diretamente no PostgreSQL"><input aria-label="Pesquisar SS no banco" autocomplete="off" id="buscaDiretaSS" placeholder="Pesquisar SS..." type="search"/><button aria-label="Pesquisar SS" id="buscaDiretaBtn" title="Pesquisar SS" type="button">⌕</button><button aria-label="Limpar pesquisa de SS" id="buscaDiretaLimpar" title="Limpar pesquisa" type="button">×</button>
+<!-- CGM_RECEPCAO_VISUAL_V664 -->
+
+</div></section>
 <section id="tramitacaoIntro" class="tramitacaoIntro" hidden>
 <!-- CGM_TRAM_V2_LAYOUT -->
 <style>
@@ -3007,11 +3653,11 @@ load();
  $('itensFechar').onclick=()=>box.classList.remove('open');box.onclick=e=>{if(e.target===box)box.classList.remove('open')};$('itemMaterial').onchange=preencher;$('itemQuantidade').oninput=calcular;$('verLancados').onclick=()=>carregar(ssAtual).catch(e=>$('itensStatus').textContent=e.message);$('verPendentes').onclick=renderPendentes;$('itensAdicionar').onclick=adicionar;$('itensSalvar').onclick=salvar;return box}
  function selecionado(){const nome=$('itemMaterial').value.trim().toLocaleLowerCase('pt-BR');return materiais.find(x=>String(x.nome||'').trim().toLocaleLowerCase('pt-BR')===nome)}
  function preencher(){const m=selecionado();if(m){$('itemUnidade').value=m.unidade||'UN';calcular()}}
- function calcular(){const m=selecionado(),q=Number($('itemQuantidade').value||0);if(m&&Number(m.valor_unitario)>=0)$('itemValor').value=(q*Number(m.valor_unitario||0)).toFixed(2)}
+ function calcular(){const m=selecionado(),q=Number($('itemQuantidade').value||0);if(m&&m.valor_unitario!=null&&String(m.valor_unitario).trim()!==''&&Number.isFinite(Number(m.valor_unitario))&&Number(m.valor_unitario)>=0)$('itemValor').value=(q*Number(m.valor_unitario||0)).toFixed(2)}
  function renderPendentes(){const lista=$('itensLista');$('qtdPendentes').textContent=pendentes.length;lista.innerHTML=pendentes.length?'<table style="width:100%"><thead><tr><th>Material</th><th>UN</th><th>Qtd.</th><th>Valor</th><th>Ação</th></tr></thead><tbody>'+pendentes.map((i,n)=>'<tr><td>'+esc(i.nome)+'</td><td>'+esc(i.unidade)+'</td><td>'+esc(i.quantidade)+'</td><td>'+moeda(i.valor_total)+'</td><td><button class="btn removerPendente" data-n="'+n+'">Remover</button></td></tr>').join('')+'</tbody></table>':'Nenhum material na lista. Adicione itens antes de salvar.';lista.querySelectorAll('.removerPendente').forEach(b=>b.onclick=()=>{pendentes.splice(Number(b.dataset.n),1);renderPendentes()})}
  function adicionar(){const m=selecionado(),unidade=$('itemUnidade').value.trim(),quantidade=Number($('itemQuantidade').value),valor_total=$('itemValor').value;if(!m)return alert('Selecione um material cadastrado.');if(!unidade||!Number.isFinite(quantidade)||quantidade<=0)return alert('Informe unidade e quantidade válida.');if(valor_total!==''&&(!Number.isFinite(Number(valor_total))||Number(valor_total)<0))return alert('Valor inválido.');pendentes.push({material:m.id,nome:m.nome,unidade,quantidade,valor_total});$('itemMaterial').value='';$('itemUnidade').value='';$('itemQuantidade').value='1';$('itemValor').value='';$('itensStatus').textContent='Item adicionado à lista; ainda não foi gravado.';renderPendentes()}
  async function carregar(ss){$('itensLista').textContent='Carregando itens já lançados...';const r=await fetch('/api/itens?ss='+encodeURIComponent(ss)).then(x=>x.json());if(!r.ok)throw new Error(r.error||'Erro ao consultar itens.');const itens=r.rows||[];$('itensLista').innerHTML=itens.length?'<table style="width:100%"><thead><tr><th>Material</th><th>UN</th><th>Qtd.</th><th>Valor</th><th>Ação</th></tr></thead><tbody>'+itens.map(i=>'<tr><td>'+esc(i.material||i.nome||'')+'</td><td>'+esc(i.unidade||'')+'</td><td>'+esc(i.quantidade||'')+'</td><td>'+moeda(i.valor_total||i.valor||0)+'</td><td><button class="btn excluirItem" data-id="'+esc(i.id||i.item_id||'')+'">Excluir</button></td></tr>').join('')+'</tbody></table>':'Nenhum item lançado nesta SS.';listaHandlers()}
- function listaHandlers(){$('itensLista').querySelectorAll('.excluirItem').forEach(b=>b.onclick=async()=>{if(!b.dataset.id||!confirm('Excluir este item já lançado?'))return;try{const r=await fetch('/api/itens/'+encodeURIComponent(b.dataset.id),{method:'DELETE'}).then(x=>x.json());if(!r.ok)throw new Error(r.error||'Falha ao excluir');await carregar(ssAtual)}catch(e){alert(e.message)}})}
+ function listaHandlers(){$('itensLista').querySelectorAll('.excluirItem').forEach(b=>b.onclick=async()=>{if(!b.dataset.id||!confirm('Excluir este item já lançado?'))return;try{const r=await fetch('/api/itens/'+encodeURIComponent(b.dataset.id),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ss:ssAtual})}).then(x=>x.json());if(!r.ok)throw new Error(r.error||'Falha ao excluir');await carregar(ssAtual)}catch(e){alert(e.message)}})}
  async function salvar(){if(!pendentes.length)return alert('Adicione materiais à lista.');const b=$('itensSalvar');b.disabled=true;$('itensStatus').textContent='Salvando itens no servidor...';try{const r=await fetch('/api/itens/lote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ss:ssAtual,itens:pendentes})}).then(x=>x.json());if(!Array.isArray(r.resultados))throw new Error(r.error||'Não foi possível confirmar o salvamento. Confira os itens lançados antes de tentar novamente.');const gravados=new Set(r.resultados.filter(i=>i.ok).map(i=>i.index));pendentes=pendentes.filter((_,i)=>!gravados.has(i));$('qtdPendentes').textContent=pendentes.length;$('itensStatus').textContent=r.gravados+' de '+r.total+' itens gravados. '+(pendentes.length?'Confira os pendentes antes de tentar novamente.':'Todos os itens foram processados.');await carregar(ssAtual)}catch(e){$('itensStatus').textContent=e.message}finally{b.disabled=false}}
  $('launchItemsBtn').onclick=async()=>{const itens=typeof window.__cgmGetSelectedUmov==="function"?window.__cgmGetSelectedUmov():[];if(itens.length!==1)return alert('Selecione somente uma SS.');const ss=itens[0].ss;if(!ss)return alert('SS sem número.');modal();if(ssAtual!==ss){pendentes=[];ssAtual=ss}$('itensSS').textContent=ss;$('qtdPendentes').textContent=pendentes.length;$('itensModal').classList.add('open');try{if(!materiais.length){const r=await fetch('/api/materiais').then(x=>x.json());if(!r.ok)throw new Error(r.error||'Não foi possível carregar os materiais.');materiais=r.rows||[];$('itensMateriais').innerHTML=materiais.map(x=>'<option value="'+esc(x.nome||'')+'">').join('')}await carregar(ss)}catch(e){$('itensLista').textContent='Erro: '+e.message}};
 })();
@@ -8918,7 +9564,7 @@ body.cgmHomeActive #cgmFullHome{
     const slug=location.pathname.toLowerCase()
         .split('/').filter(Boolean)[0];
 
-    if(!['odvv','odcv','odls','odln','odvt'].includes(slug))return;
+    if(!['odvv','odcv','odls','odln','odvt','odcn','odno'].includes(slug))return;
 
     function sincronizarTema(){
         const f=document.getElementById('cgmStitchHomeFrame');
@@ -10050,4 +10696,6 @@ body[data-cgm-op="materiais"] #cgmFullNav button[title="Materiais"],body[data-cg
  new MutationObserver(fit).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-cgm-theme']});new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});
  const wanted=new URL(location.href).searchParams.get('cgmModulo');if(valid(wanted)){const t=setInterval(()=>{if(nav()&&button(wanted)&&main()){clearInterval(t);open(wanted)}},100);setTimeout(()=>clearInterval(t),10000)}
 })();
-</script></body></html>
+</script>
+
+</body></html>

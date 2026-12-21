@@ -7,7 +7,8 @@
  const divisoes={
    odvv:'O-DVV',
    odcv:'O-DCV',
-   odls:'O-DLS', odln:'O-DLN', odvt:'O-DVT'
+   odls:'O-DLS', odln:'O-DLN', odvt:'O-DVT',
+   odno:'O-DNO', odcn:'O-DCN'
  };
 
  if(!Object.hasOwn(divisoes,slug))return;
@@ -35,9 +36,11 @@ const fmt=v=>v===null||v===undefined
   ? '—'
   : Number(v).toLocaleString('pt-BR');
 
-const sections=document.querySelectorAll(
-  'main[data-api-source="cache-consolidado"] section'
-);
+const sections=[
+ document.getElementById('cgmCardsInformativos'),
+ document.querySelector('section[aria-label="Acompanhamento operacional"]'),
+ document.querySelector('section[aria-label="Acompanhamento da medição"]')
+];
 
 const cards=sections[0].querySelectorAll('.tabular-nums');
 const tables=sections[1].querySelectorAll('tbody');
@@ -245,6 +248,6 @@ if(periodo){
 
 btn.addEventListener('click',atualizar);
 atualizar();
-setInterval(atualizar,30000);
+// V26: abertura e atualizacao manual, sem polling adicional.
 
 })();

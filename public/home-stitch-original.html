@@ -842,7 +842,8 @@ html.dark :is(input,select,textarea) {
   
 
 
-<script src="/home-cache-stitch.js"></script>
+<script src="/home-cache-stitch.js?v=31-layout2"></script>
+<script defer src="/cgm-home-v24.js?v=31-layout3"></script>
 
 <!-- CGM_HOME_GRAFITE_V14_INICIO -->
 <link rel="stylesheet"
@@ -868,9 +869,9 @@ src="/cgm-home-grafite.js?v=20261208-195943" defer>
 #cgmHistorico[data-modo="semanal"] #hist-scroll>div:nth-child(2){min-width:1800px}
 #hist-y-axis,#hist-bars-grid{font-variant-numeric:tabular-nums}
 #cgmHistorico .h-56{height:clamp(145px,24vh,224px)}
-main[data-api-source] > section:nth-child(2) table{font-size:12px}
-main[data-api-source] > section:nth-child(2) td,main[data-api-source] > section:nth-child(2) th{padding-top:3px;padding-bottom:3px}
-main[data-api-source] > section:nth-child(2) .overflow-auto,main[data-api-source] > section:nth-child(2) .overflow-y-auto{max-height:clamp(130px,20vh,240px);overflow:auto}
-@media(min-width:900px){main[data-api-source]{gap:10px;padding:10px 12px} main[data-api-source]>section:nth-child(1){grid-template-columns:repeat(7,minmax(0,1fr))} main[data-api-source]>section:nth-child(2),main[data-api-source]>section:nth-child(3){grid-template-columns:repeat(2,minmax(0,1fr))} main[data-api-source]>section:nth-child(1)>div{min-height:80px}}
+main[data-api-source] > section[aria-label="Acompanhamento operacional"] table{font-size:12px}
+main[data-api-source] > section[aria-label="Acompanhamento operacional"] td,main[data-api-source] > section[aria-label="Acompanhamento operacional"] th{padding-top:3px;padding-bottom:3px}
+main[data-api-source] > section[aria-label="Acompanhamento operacional"] .overflow-auto,main[data-api-source] > section[aria-label="Acompanhamento operacional"] .overflow-y-auto{max-height:clamp(130px,20vh,240px);overflow:auto}
+@media(min-width:900px){main[data-api-source]{gap:10px;padding:10px 12px} main[data-api-source]>#cgmCardsInformativos{grid-template-columns:repeat(7,minmax(0,1fr))} main[data-api-source]>section[aria-label="Acompanhamento operacional"],main[data-api-source]>section[aria-label="Acompanhamento da medição"]{grid-template-columns:repeat(2,minmax(0,1fr))} main[data-api-source]>#cgmCardsInformativos>div{min-height:80px}}
 @media(max-width:760px){#hist-layout{grid-template-columns:1fr}}
 </style></body></html>

@@ -9,6 +9,11 @@ const pageTemplates=new performance.BoundedMap(8);
 function readPage(name){if(!pageTemplates.has(name))pageTemplates.set(name,fs.readFileSync(path.join(__dirname,'public',name),'utf8'));return pageTemplates.get(name);}
 const {AsyncLocalStorage}=require('node:async_hooks');
 const loteContext=new AsyncLocalStorage();
+const cgmLote3=require('./cgm-lote3.cjs');
+const emLote3=()=>loteContext.getStore()?.lote3===true;
+const ambienteUmov=()=>emLote3()?'lote3':
+  (emLote1()?'lote1':'principal');
+
 const emLote1=()=>loteContext.getStore()?.lote1===true;
 const LOTE1_CIDADES=['VITORIA','SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'];
 const normalizarCidade=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
@@ -42,8 +47,20 @@ const poolLote1=new Pool({
  ssl:String(process.env.DB_SSL||'false').toLowerCase()==='true'?{rejectUnauthorized:false}:false,
  max:performance.positiveInt(process.env.DB_POOL_MAX,3,20),connectionTimeoutMillis:5000,idleTimeoutMillis:20000,allowExitOnIdle:true
 });
-const cacheScope=()=>[emLote1()?'lote1':'principal',loteContext.getStore()?.divisao||'geral'].join(':');
+const poolLote3=cgmLote3.criarPool();
+const cacheScope=()=>[ambienteUmov(),loteContext.getStore()?.divisao||'geral'].join(':');
 const pool={cacheScope,query:(...args)=>{
+ if(emLote3()){
+  const adaptar=sql=>sql
+    .replace(/\bu45468\./g,'"u47066".')
+    .replace(/table_schema='u45468'/g,
+             "table_schema='u47066'");
+  if(typeof args[0]==='string')
+    args[0]=adaptar(args[0]);
+  else if(args[0]&&typeof args[0].text==='string')
+    args[0]={...args[0],text:adaptar(args[0].text)};
+  return poolLote3.query(...args);
+ }
  if(!emLote1())return poolPrincipal.query(...args);
  if(!nomeBancoLote1||nomeBancoLote1===process.env.DB_NAME)throw Error('Banco Lote 1 nao configurado de forma isolada');
  if(typeof args[0]==='string')args[0]=args[0].replace(/\bu45468\./g,'"'+schemaLote1+'".').replace(/table_schema='u45468'/g,"table_schema='"+schemaLote1+"'");
@@ -61,15 +78,54 @@ const DIVISOES_SS = {
  ODCV: { cidades: ['CARIACICA','VIANA'], lote1:false },
  ODLS: { cidades: ['ANCHIETA','PIUMA','GUARAPARI'], lote1:false },
  ODVT: { cidades: ['VITORIA'], lote1:true },
- ODLN: { cidades: ['SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'], lote1:true }
+ ODLN: { cidades: ['SERRA','FUNDAO','ARACRUZ','PRAIA GRANDE','TIMBUI'], lote1:true },
+ ODNO: { cidades:[...cgmLote3.DIVISOES.ODNO.cidades], lote1:false, lote3:true, contratos:cgmLote3.CONTRATOS_LOTE3 },
+ ODCN: { cidades:[...cgmLote3.DIVISOES.ODCN.cidades], lote1:false, lote3:true, contratos:cgmLote3.CONTRATOS_LOTE3 }
 };
 
-app.use(express.json({limit:'100kb'}));
+// CGM_MEDICAO_PDF_V562
+app.use((req,res,next)=>{
+ const rota=String(req.path||'');
+ const anexo=
+   req.method==='POST' &&
+   /\/api\/siscom-gateway\/tramitacao$/.test(rota) &&
+   req.get('X-CGM-Medicao-Anexo')==='1';
+
+ if(anexo){
+   if(!siscomIndividual(req))
+     return res.status(401).json({
+       error:'Login individual obrigatorio.'
+     });
+
+   if(!siscomSameOrigin(req))
+     return res.status(403).json({
+       error:'Origem nao autorizada.'
+     });
+
+   if(!individualWriteAllowed(siscomIndividual(req))||
+      process.env.SISCOM_MEDICAO_ANEXO_WRITE_ENABLED!=='true')
+     return res.status(403).json({
+       error:'Anexacao desabilitada.'
+     });
+
+   return express.json({limit:'4300kb'})(req,res,(err)=>{
+     if(err)return next(err);
+     if(req.body?.operation!=='tram_anexar_medicao')
+       return res.status(400).json({
+         error:'Transporte exclusivo para PDF.'
+       });
+
+     next();
+   });
+ }
+
+ return express.json({limit:'100kb'})(req,res,next);
+});
 
 // CGM_LOGIN_OBRIGATORIO_V1
 app.use((req,res,next)=>{
     const rota=req.path.replace(
-        /^\/(odvv|odcv|odls|odvt|odln)(?=\/)/i,''
+        /^\/(odvv|odcv|odls|odvt|odln|odno|odcn)(?=\/)/i,''
     );
 
     if(!/^\/api(?:\/|$)/i.test(rota))
@@ -106,7 +162,7 @@ require('./asfalto-rotas.cjs').install(app,{rest:gatewayRest,authorized:gatewayA
 
 app.use((req,res,next)=>{
  const pathname=req.url.split('?')[0];
- const match=pathname.match(/^\/(ODVV|ODCV|ODLS|ODVT|ODLN)(\/api(?:\/.*)?)?\/?$/i);
+ const match=pathname.match(/^\/(ODVV|ODCV|ODLS|ODVT|ODLN|ODNO|ODCN)(\/api(?:\/.*)?)?\/?$/i);
  if(!match)return next();
 
  const codigo=match[1].toUpperCase();
@@ -119,7 +175,11 @@ req.divisaoSS={
  cidades:[...config.cidades]
 };
 
- return loteContext.run({lote1:config.lote1,divisao:codigo},()=>{
+ return loteContext.run({
+      lote1:config.lote1,
+      lote3:config.lote3===true,
+      divisao:codigo
+    },()=>{
 
   res.set('X-SS-Divisao',codigo);
   res.set('Cache-Control','no-store');
@@ -164,7 +224,25 @@ req.divisaoSS={
 
     html=html.replace('<head>','<head>'+bootstrap);
 
-    return res.type('html').send(html);
+
+// CGM_RECEPCAO_SERVIDOR_V669
+
+const botaoRecepcao=['ODVT','ODLN'].includes(codigo)
+ ? `<button id="recepcaoManualBtn"
+ type="button"
+ class="btn primary"
+ data-recepcao-divisao="${codigo}"
+ style="display:inline-flex;white-space:nowrap;background:#123b5d;color:#fff;padding:9px 14px;border-radius:5px"
+ disabled
+ >+ Recepcionar SS</button>`
+ : '';
+
+html=html.replace(
+ '<!-- CGM_RECEPCAO_BOTAO_V667 -->',
+ botaoRecepcao
+);
+
+return res.type('html').send(html);
 
    }catch(e){
     return res.status(500).send('Falha ao carregar a divisao.');
@@ -173,6 +251,73 @@ req.divisaoSS={
 
   req.url=req.url.replace(new RegExp('^/'+codigo,'i'),'');
   const rota=req.url.split('?')[0];
+
+  // CGM_HOME_INDICADORES_V25
+  if(rota==='/api/home-indicadores-v24'
+      && req.method==='GET'){
+    if(!siscomIndividual(req))
+      return res.status(401).json({
+        error:'Login obrigatorio'
+      });
+    return next();
+  }
+
+   // CGM_LOTE3_LIBERACAO_CONTROLADA_V72
+   if(config.lote3){
+     // CGM_LOTE3_PERMISSOES_V221
+     const usuarioLote3=siscomIndividual(req);
+
+     const rotasSessao=new Set([
+       'GET /api/auth/me',
+       'GET /api/siscom-individual/me',
+       'POST /api/siscom-individual/login',
+       'POST /api/siscom-individual/logout',
+       'GET /api/siscom-individual/login-status'
+     ]);
+
+     if(!rotasSessao.has(req.method+' '+rota)){
+       if(!usuarioLote3)
+         return res.status(401).json({
+           error:'Login SISCOM obrigatorio'
+         });
+
+       if(!String(usuarioLote3.uid||'').trim() ||
+          String(usuarioLote3.login||'')
+            .trim().toLowerCase()!=='dg99.cgm')
+         return res.status(403).json({
+           error:'LOTE3 em homologacao administrativa'
+         });
+     }
+
+
+     const permitidasLote3=new Set([
+       'GET /api/home-cache-odvv',
+       'GET /api/cidades',
+       'GET /api/recepcao',
+       'GET /api/pesquisa-global',
+       'GET /api/auth/me',
+       'GET /api/siscom-individual/me',
+       'POST /api/siscom-individual/login',
+       'POST /api/siscom-individual/logout',
+       'GET /api/siscom-individual/login-status'
+     ]);
+
+     if(!permitidasLote3.has(req.method+' '+rota)){
+       return res.status(403).json({
+         ok:false,
+         code:'LOTE3_OPERACAO_NAO_HABILITADA',
+         error:'Operacao ainda nao habilitada para esta divisao.'
+       });
+     }
+
+     if(process.env.CP_PESQUISA_V6==='false'){
+       return res.status(503).json({
+         ok:false,
+         error:'Pesquisa V6 obrigatoria no LOTE3.'
+       });
+     }
+   }
+
   // CGM_RELATORIO_GLOBAL_V73: rota própria, ainda sujeita à autenticação e ao contexto da divisão.
   if(req.method==='POST' && /^\/api\/relatorio-global\/[^/]+\/[^/]+\/[^/]+$/.test(rota))return next();
 
@@ -200,6 +345,12 @@ req.divisaoSS={
   const removerEquipeDivisao =
    req.method==='POST' && rota==='/api/remover-equipe';
   // CGM_DUPLICAR_SS_UMOV_V1: liberacao limitada, com validacao no endpoint.
+  const consultarRecepcaoManualDivisao =
+   req.method==='POST' &&
+   req.divisaoSS?.lote1===true &&
+   ['ODVT','ODLN'].includes(req.divisaoSS?.codigo) &&
+   rota==='/api/recepcao-manual/consultar';
+
   const duplicarSSDivisao = req.method==='POST' && rota==='/api/duplicar-ss';
   // CGM_RETORNAR_RECEPCAO_DIVISAO_V1
   const retornarRecepcaoDivisao =
@@ -311,7 +462,10 @@ const materiaisDivisao =
   (req.method==='GET' &&
    (rota==='/api/materiais' || rota==='/api/itens' || rota==='/api/umov/sequencias-fotos')) ||
   (req.method==='POST' &&
-   (rota==='/api/itens' || rota==='/api/itens/lote'));
+   (rota==='/api/itens' || rota==='/api/itens/lote')) ||
+  (req.method==='DELETE' &&
+   !config.lote1 &&
+   /^\/api\/itens\/[0-9]+$/.test(rota));
 
   // TAGS_DIVISAO_VALIDACAO_20261113
   const tagsDivisao =
@@ -661,7 +815,7 @@ if(materiaisDivisao && rota!=='/api/materiais'){
       });
     });
   }
-  if(!(req.method==='POST' && rota==='/api/relatorio-fotos') && !(req.method==='POST' && rota==='/api/relatorio-fotos') && !(req.method==='GET' && rota==='/api/duplicidades/consulta') && !(req.method==='GET' && rota==='/api/umov/sequencias-fotos') && !consultaRejeicaoDivisao && !materiaisDivisao && !criarComplementarDivisao && !tagsDivisao && !anexarRelatorioDivisao && !baixaSiscomDivisao && !equipesDivisao && !enviarEquipeDivisao && !removerEquipeDivisao && !duplicarSSDivisao && !retornarRecepcaoDivisao && !pdfDivisao && !retornoEquipeDivisao && !(req.method==='POST' && (rota==='/api/umov/manual-status'||rota==='/api/umov/manual-status/conferir')) && !sincronizacaoExistenteDivisao && !loginSiscomDivisao && !consultasSiscomDivisao && !(req.method==='POST' && rota==='/api/siscom-individual/presenca') && (req.method!=='GET'||!consultas.has(rota))){
+  if(!(req.method==='POST' && rota==='/api/relatorio-fotos') && !(req.method==='POST' && rota==='/api/relatorio-fotos') && !(req.method==='GET' && rota==='/api/duplicidades/consulta') && !(req.method==='GET' && rota==='/api/umov/sequencias-fotos') && !consultaRejeicaoDivisao && !materiaisDivisao && !criarComplementarDivisao && !tagsDivisao && !anexarRelatorioDivisao && !baixaSiscomDivisao && !equipesDivisao && !enviarEquipeDivisao && !removerEquipeDivisao && !consultarRecepcaoManualDivisao && !duplicarSSDivisao && !retornarRecepcaoDivisao && !pdfDivisao && !retornoEquipeDivisao && !(req.method==='POST' && (rota==='/api/umov/manual-status'||rota==='/api/umov/manual-status/conferir')) && !sincronizacaoExistenteDivisao && !loginSiscomDivisao && !consultasSiscomDivisao && !(req.method==='POST' && rota==='/api/siscom-individual/presenca') && (req.method!=='GET'||!consultas.has(rota))){
    return res.status(403).json({
     ok:false,
     error:'Rota ainda nao liberada para operacao por divisao.'
@@ -1196,7 +1350,7 @@ async function gatewayRest(route, options = {}) {
   if (String(options.method||'GET').toUpperCase()!=='GET') throw Error('Indice local somente leitura via Gateway');
   const url=String(process.env.CGM_GATEWAY_URL||'');
   const secret=String(process.env.CGM_GATEWAY_SECRET||'');
-  if (!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url)||!/^[a-f0-9]{64}$/.test(secret)) throw Error('Gateway local nao configurado');
+  if (( !(process.env.CGM_MONITORAMENTO_HOMOLOGACAO==='true' && url==='http://127.0.0.1:8787') && !/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url) )||!/^[a-f0-9]{64}$/.test(secret)) throw Error('Gateway local nao configurado');
   const response=await fetch(url.replace(/\/$/,'')+'/v2/'+route,{headers:{Authorization:'Bearer '+secret,'ngrok-skip-browser-warning':'true'},redirect:'error',signal:options.signal||AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('Duplicidades Gateway HTTP '+response.status);
   return response.json();
@@ -1217,7 +1371,7 @@ async function gatewayRest(route, options = {}) {
   const url = process.env.CGM_GATEWAY_URL || '';
   const secret = process.env.CGM_GATEWAY_SECRET || '';
 
-  if (!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url) ||
+  if (( !(process.env.CGM_MONITORAMENTO_HOMOLOGACAO==='true' && url==='http://127.0.0.1:8787') && !/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)\/?$/i.test(url) ) ||
       !/^[a-f0-9]{64}$/.test(secret)) {
    throw Error('Gateway local nao configurado');
   }
@@ -1936,6 +2090,9 @@ function cgmTramContratoDivisao(req){
    ''
  ).toUpperCase();
 
+ if(cgmLote3.divisao(divisao)){
+   throw Error('LOTE3 exige validacao individual do contrato e localidade da SS');
+ }
  return CGM_TRAM_DIVISOES[divisao]||null;
 }
 
@@ -1954,7 +2111,7 @@ app.use('/api/siscom-gateway/tramitacao',(req,res,next)=>{
  const params=req.body?.params||{};
  const permitido=cgmTramContratoDivisao(req);
 
- if(['tram_pesquisar','tram_macros','tram_ni'].includes(operation)){
+ if(['tram_pesquisar','tram_macros','tram_ni','tram_consultar_medicao_lote'].includes(operation)){
    const contrato=Number(params.contrato);
 
    if(!Number.isSafeInteger(contrato)||contrato<=0){
@@ -2321,6 +2478,23 @@ app.use('/api/siscom-gateway/tramitacao',async(req,res,next)=>{
 
 // FIM CGM_TRAM_V2_DETAIL_GUARD
 
+// CGM_MEDICAO_ESCRITA_V560
+require('./siscom-medicao-escrita-v560.cjs').install({
+ app,
+ siscomIndividual,
+ siscomSameOrigin,
+ individualWriteAllowed,
+ cgmTramContratoDivisao,
+ cgmTramScope,
+ signedTask,
+ siscomCreateJob,
+ anexoStorageUpload
+});
+
+
+// V530: new signed operation, after all existing authorization guards.
+require('./siscom-medicao-lote-v530.cjs').install({app,siscomIndividual,siscomSameOrigin,cgmTramContratoDivisao,cgmTramScope,signedTask,gatewayRest});
+
 const TRAM_OPS=new Set(['tram_contratos','tram_fases','tram_macros','tram_responsaveis','tram_pesquisar','tram_detalhes','tram_ni','tram_itens','tram_anexos','tram_historico','tram_ultima_acao','tram_perfil']);
 // CGM_TRAM_V2_BATCH_GATEWAY
 app.post('/api/siscom-gateway/tramitacao-lote',async(req,res)=>{
@@ -2487,6 +2661,330 @@ app.post('/api/siscom-gateway/tramitacao',async(req,res)=>{
  catch(e){console.error('TramitaÃ§Ã£o fila:',e.message);res.status(502).json({error:'Falha ao consultar fila SISCOM'});}
 });
 
+// CGM_RECEPCAO_MANUAL_LOTE1_V614
+app.post('/api/recepcao-manual/consultar',async(req,res)=>{
+    try{
+        const usuario=siscomIndividual(req);
+
+        if(!usuario)
+            return res.status(401).json({
+                ok:false,
+                error:'Entre com seu usuario SISCOM.'
+            });
+
+        if(!gatewayCanWrite(req)||!siscomSameOrigin(req))
+            return res.status(403).json({
+                ok:false,
+                error:'Operacao nao autorizada.'
+            });
+
+        const divisao=req.divisaoSS?.codigo;
+
+        const contratos={
+            ODVT:355,
+            ODLN:356
+        };
+
+        if(!Object.hasOwn(contratos,divisao)||
+           req.divisaoSS?.lote1!==true)
+            return res.status(403).json({
+                ok:false,
+                error:'Disponivel somente no Lote 01.'
+            });
+
+        const ss=String(req.body?.ss||'').trim();
+
+        if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss))
+            return res.status(400).json({
+                ok:false,
+                error:'Formato de SS invalido.'
+            });
+
+
+        // CGM_REENVIO_API_V697
+
+        const modoRecepcao=String(
+          req.body?.modo||''
+        );
+
+        let consultarReenvio=false;
+
+        if(modoRecepcao==='auto' &&
+           req.body?.acao!=='confirmar'){
+
+          const locais=await pool.query(`
+            SELECT loc_id
+            FROM u46915.local
+            WHERE loc_integrationid=$1
+            LIMIT 2
+          `,[ss]);
+
+          consultarReenvio=locais.rows.length>0;
+
+        }
+
+        if(consultarReenvio ||
+           modoRecepcao==='reenvio'){
+
+          const confirmarReenvio=
+            req.body?.acao==='confirmar';
+
+          const payload={
+            numero_ss:ss,
+            contrato:contratos[divisao],
+            __recepcao_scope:divisao,
+            modo:'reenvio'
+          };
+
+          let operacao=
+            'recepcao_manual_consultar_ss';
+
+          if(confirmarReenvio){
+
+            const id=String(
+              req.body?.consultaId||''
+            );
+
+            if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+              return res.status(400).json({
+                ok:false,
+                error:'Consulta previa obrigatoria.'
+              });
+
+            if(req.body?.confirmacao!=='REENVIAR '+ss)
+              return res.status(400).json({
+                ok:false,
+                error:'Confirmacao obrigatoria.'
+              });
+
+            const consultas=await gatewayRest(
+              'siscom_gateway_jobs?select=id,operation,status,result,payload,finished_at&id=eq.'
+              +id+'&limit=1'
+            );
+
+            const j=consultas[0];
+
+            if(!j||
+               j.operation!=='recepcao_manual_consultar_ss'||
+               j.payload?.modo!=='reenvio'||
+               j.payload?.numero_ss!==ss||
+               j.payload?.__recepcao_scope!==divisao||
+               j.payload?.__siscom_identity?.sid!==usuario.sid||
+               Number(j.payload?.contrato)!==contratos[divisao])
+              return res.status(403).json({
+                ok:false,
+                error:'Consulta divergente da sessao.'
+              });
+
+            const idade=Date.now()-
+              Date.parse(j.finished_at);
+
+            if(!Number.isFinite(idade)||
+               idade<0||idade>300000)
+              return res.status(409).json({
+                ok:false,
+                error:'Consulte novamente a SS.'
+              });
+
+            const aprovado=j.result?.reenvioUmov;
+
+            if(j.status!=='concluido'||
+               aprovado?.ss!==ss||
+               aprovado?.contrato!==contratos[divisao]||
+               aprovado?.confirmacaoHabilitada!==true)
+              return res.status(409).json({
+                ok:false,
+                error:'SS nao aprovada para reenvio.'
+              });
+
+            operacao='recepcao_manual_criar_ss';
+
+            payload.consulta_id=id;
+            payload.confirmacao='REENVIAR '+ss;
+
+          }
+
+          const job=await siscomCreateJob(
+            operacao,
+            signedTask(
+              operacao,payload,usuario.sid
+            )
+          );
+
+          return res.status(202).json({
+            ok:true,...job
+          });
+
+        }
+
+// CGM_RECEPCAO_DUPLICIDADE_V660
+
+        const existentes=await pool.query({
+            text:`
+                SELECT
+                    t.tsk_id AS tarefa,
+                    l.loc_city AS cidade
+                FROM u46915.task t
+                JOIN u46915.local l
+                    ON l.loc_id=t.loc_id
+                WHERE l.loc_integrationid=$1
+                LIMIT 2
+            `,
+            values:[ss],
+            query_timeout:8000
+        });
+
+        if(existentes.rows.length>1)
+            return res.status(409).json({
+                ok:false,
+                error:'SS possui multiplas tarefas. Confira no uMov.'
+            });
+
+        if(existentes.rows.length===1){
+
+            const existente=existentes.rows[0];
+
+            const normalizar=v=>String(v||'')
+                .normalize('NFD')
+                .replace(/\p{M}/gu,'')
+                .trim()
+                .toUpperCase();
+
+            const cidades={
+                ODVT:['VITORIA'],
+                ODLN:['SERRA','FUNDAO','ARACRUZ']
+            };
+
+            if(!cidades[divisao].includes(
+                normalizar(existente.cidade)
+            ))
+                return res.status(403).json({
+                    ok:false,
+                    error:'SS fora da divisao selecionada.'
+                });
+
+            return res.json({
+                ok:true,
+                status:'JA_RECEPCIONADA',
+                ss,
+                divisao,
+                tarefa:String(existente.tarefa)
+            });
+        }
+
+
+        // CGM_RECEPCAO_CONFIRMACAO_V683
+
+        const confirmar=req.body?.acao==='confirmar';
+
+        if(confirmar){
+
+          const consultaId=String(
+            req.body?.consultaId||''
+          );
+
+          if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(consultaId))
+            return res.status(400).json({
+              ok:false,
+              error:'Consulta previa obrigatoria.'
+            });
+
+          if(req.body?.confirmacao!=='RECEPCIONAR '+ss)
+            return res.status(400).json({
+              ok:false,
+              error:'Confirmacao obrigatoria.'
+            });
+
+          const consultas=await gatewayRest(
+            'siscom_gateway_jobs?select=id,operation,status,result,payload,finished_at&id=eq.'
+            +consultaId+'&limit=1'
+          );
+
+          const consulta=consultas[0];
+
+          if(!consulta||
+             consulta.operation!=='recepcao_manual_consultar_ss'||
+             consulta.payload?.__siscom_identity?.sid!==usuario.sid||
+             consulta.payload?.__recepcao_scope!==divisao||
+             consulta.payload?.numero_ss!==ss||
+             Number(consulta.payload?.contrato)!==contratos[divisao])
+            return res.status(403).json({
+              ok:false,
+              error:'Consulta nao pertence a sessao ou divisao.'
+            });
+
+          const idade=Date.now()-
+            Date.parse(consulta.finished_at);
+
+          if(!Number.isFinite(idade)||
+             idade<0||idade>300000)
+            return res.status(409).json({
+              ok:false,
+              error:'Consulte novamente a SS.'
+            });
+
+          const resultado=consulta.result;
+
+          if(resultado?.preparacaoUmov?.confirmacaoHabilitada!==true)
+            return res.status(409).json({
+              ok:false,
+              error:'Gravacao ainda nao autorizada.'
+            });
+
+
+
+          if(consulta.status!=='concluido'||
+             resultado?.ss!==ss||
+             resultado?.recepcaoOficial?.elegivel!==true||
+             resultado?.recepcaoOficial?.contrato!==contratos[divisao]||
+             resultado?.preparacaoUmov?.status!=='PREPARADO_SEM_GRAVACAO')
+            return res.status(409).json({
+              ok:false,
+              error:'SS nao aprovada para recepcao.'
+            });
+
+        }
+
+        const operacao=confirmar
+          ?'recepcao_manual_criar_ss'
+          :'recepcao_manual_consultar_ss';
+
+
+        const payload=signedTask(
+            operacao,
+            {
+                numero_ss:ss,
+                contrato:contratos[divisao],
+                __recepcao_scope:divisao,
+                ...(confirmar?{
+                  confirmacao:'RECEPCIONAR '+ss,
+                  consulta_id:req.body.consultaId
+                }:{})
+
+            },
+            usuario.sid
+        );
+
+        const job=await siscomCreateJob(
+            operacao,payload
+        );
+
+        return res.status(202).json({
+            ok:true,
+            id:job.id,
+            status:job.status,
+            ss,
+            divisao
+        });
+
+    }catch{
+        return res.status(503).json({
+            ok:false,
+            error:'Consulta de recepcao indisponivel.'
+        });
+    }
+});
+
 app.get('/api/siscom-gateway/jobs/:id', async (req,res) => {
  if (!gatewayAuthorized(req)) return res.status(401).json({error:'NÃ£o autorizado'});
  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id))
@@ -2517,7 +3015,27 @@ if(jobs[0].payload?.__tram_scope!==cgmTramScope(req)){
        });
      }
    }
-   const {payload,...publicJob}=jobs[0];
+   if([
+      'recepcao_manual_consultar_ss',
+      'recepcao_manual_criar_ss'
+    ].includes(jobs[0].operation)){
+      const owner=jobs[0].payload?.__siscom_identity?.sid;
+      const scope=jobs[0].payload?.__recepcao_scope;
+
+      if(!individual ||
+         !owner ||
+         owner!==individual.sid ||
+         !['ODVT','ODLN'].includes(scope) ||
+         req.divisaoSS?.lote1!==true ||
+         req.divisaoSS?.codigo!==scope){
+        return res.status(403).json({
+          error:'Consulta restrita a sessao e divisao de origem.'
+        });
+      }
+    }
+
+    const {payload,...publicJob}=jobs[0];
+  if(publicJob.operation==='tram_consultar_medicao_lote')publicJob.consulta={contrato:payload?.params?.contrato,ss:payload?.params?.ss};
   res.set('Cache-Control','no-store').json(publicJob);
  } catch (e) { console.error('Gateway:',e.message);res.status(502).json({error:'Falha ao consultar tarefa'}); }
 });
@@ -2728,6 +3246,96 @@ app.use(['/cp','/api/cp','/central-operacoes.html'],(req,res,next)=>{
     next();
 });
 
+
+// CGM_MONITORAMENTO_V09_INICIO
+
+app.get(
+ '/api/cp/inteligencia/assets/:arquivo',
+ (req,res)=>{
+  const permitidos=new Set([
+   'leaflet.js',
+   'leaflet.css',
+   'ruas.json'
+  ]);
+
+  const arquivo=req.params.arquivo;
+
+  if(!permitidos.has(arquivo)){
+   return res.status(404).json({ok:false});
+  }
+
+  res.set('Cache-Control','private, no-store');
+  res.set('X-Content-Type-Options','nosniff');
+
+  return res.sendFile(
+   path.join(__dirname,'private-monitoramento',arquivo)
+  );
+ }
+);
+
+app.get(
+ '/api/cp/inteligencia/:acao',
+ async(req,res)=>{
+  const acao=req.params.acao;
+
+  if(!['health','datas','consolidado','equipe'].includes(acao)){
+   return res.status(404).json({ok:false});
+  }
+
+  const url=new URL(
+   'http://127.0.0.1:3195/'+acao
+  );
+
+  if(['consolidado','equipe'].includes(acao)){
+   const data=req.query.data;
+
+   if(typeof data!=='string'||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data)){
+    return res.status(400).json({
+     ok:false,error:'Data invalida'
+    });
+   }
+
+   url.searchParams.set('data',data);
+  }
+
+  if(acao==='equipe'){
+   const id=req.query.id;
+
+   if(typeof id!=='string'||
+      !/^\d{1,20}$/.test(id)){
+    return res.status(400).json({
+     ok:false,error:'Equipe invalida'
+    });
+   }
+
+   url.searchParams.set('id',id);
+  }
+
+  try{
+   const r=await fetch(url,{
+    method:'GET',
+    redirect:'error',
+    signal:AbortSignal.timeout(15000)
+   });
+
+   const dados=await r.json();
+
+   res.set('Cache-Control','private, no-store');
+
+   return res.status(r.status).json(dados);
+
+  }catch{
+   return res.status(503).json({
+    ok:false,
+    error:'Motor de rastreamento indisponivel'
+   });
+  }
+ }
+);
+
+// CGM_MONITORAMENTO_V09_FIM
+
 require('./cp-routes')(app,pool,{getScope:cacheScope});
 app.get('/cm', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'cm.html'));
@@ -2746,7 +3354,7 @@ app.get(['/','/home-geral'],(req,res,next)=>{
 });
 // FIM SANIFLOW_HOME_GERAL_V1
 app.use(express.static(path.join(__dirname,'public'),{maxAge:'1h',setHeaders(res,file){if(file.endsWith('.html'))res.setHeader('Cache-Control','no-cache');}}));
-const cache=new performance.BoundedMap(500),cacheKey=k=>(emLote1()?'lote1:':'principal:')+k,getCache=(k,ttl)=>{const x=cache.get(cacheKey(k));return x&&Date.now()-x.ts<ttl?x.data:null},setCache=(k,v)=>(cache.set(cacheKey(k),{ts:Date.now(),data:v}),v);
+const cache=new performance.BoundedMap(500),cacheKey=k=>cacheScope()+':'+k,getCache=(k,ttl)=>{const x=cache.get(cacheKey(k));return x&&Date.now()-x.ts<ttl?x.data:null},setCache=(k,v)=>(cache.set(cacheKey(k),{ts:Date.now(),data:v}),v);
 const catalogueFlight=performance.singleFlight();
 async function cachedRead(key,ttl,load){
  const hit=getCache(key,ttl);if(hit!==null)return hit;
@@ -3150,7 +3758,88 @@ app.get('/home-stitch-original',(req,res)=>{
 });
 
 
+// CGM_HOME_INDICADORES_V24 — V25 transport through the existing authenticated gateway.
+app.get('/api/home-indicadores-v24',async(req,res)=>{
+ res.set('Cache-Control','private, no-store');
+ if(!siscomIndividual(req))return res.status(401).json({error:'Login obrigatorio'});
+ const c=req.divisaoSS;
+ const cfg={ODVV:['O-DVV',270],ODCV:['O-DCV',271],ODLS:['O-DLS',272],ODVT:['O-DVT',355],ODLN:['O-DLN',356],ODCN:['O-DCN',357],ODNO:['O-DNO',360]};
+ if(!c||!Object.hasOwn(cfg,c.codigo)||!Array.isArray(c.cidades))return res.status(403).json({error:'Divisao obrigatoria'});
+ const norm=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').trim().toUpperCase();
+ const allowed=c.cidades.map(norm),[div,ct]=cfg[c.codigo],a=String(req.query.inicio||''),b=String(req.query.fim||''),city=norm(req.query.municipio);
+ if([a,b].some(x=>x&&!/^\d{4}-\d{2}-\d{2}$/.test(x))||(a&&b&&a>b))return res.status(400).json({error:'Periodo invalido'});
+ if(city&&!allowed.includes(city))return res.status(403).json({error:'Localidade nao autorizada'});
+ try{
+  const base=String(process.env.CGM_GATEWAY_URL||'').replace(/\/$/,'');const secret=String(process.env.CGM_GATEWAY_SECRET||'');
+  if(!/^https:\/\/(?:[a-z0-9-]+\.ngrok-free\.dev|cgm\.tail03048b\.ts\.net:10000)$/i.test(base)||! /^[a-f0-9]{64}$/.test(secret))throw Error('Gateway nao configurado');
+  const url=new URL(base+'/v1/home-indicadores-v25/'+c.codigo.toLowerCase());url.search=new URLSearchParams({inicio:a,fim:b,municipio:city});
+  const r=await fetch(url,{headers:{Authorization:'Bearer '+secret,'ngrok-skip-browser-warning':'true'},redirect:'error',signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error('Fonte indisponivel');const d=await r.json();
+  if(d.divisao!==div||d.contrato!==ct||!Array.isArray(d.localidades)||d.localidades.some(x=>!allowed.includes(x))||!Array.isArray(d.municipios)||d.municipios.some(x=>!allowed.includes(x.nome)))throw Error('Escopo divergente');
+  return res.json(d);
+ }catch{return res.status(503).json({error:'Fonte adicional indisponivel'});}
+});
+
 // CGM_HOME_CACHE_ODVV
+
+// CGM_INSTITUCIONAL_V42
+app.get('/api/home-institucional',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+
+    const user=siscomIndividual(req);
+
+    if(!user){
+        return res.status(401).json({
+            error:'Sessao necessaria'
+        });
+    }
+
+    if(!String(user.uid||'').trim() ||
+       String(user.login||'').trim().toLowerCase()!=='dg99.cgm'){
+        return res.status(403).json({
+            error:'Acesso restrito'
+        });
+    }
+
+    const url=String(
+        process.env.CGM_GATEWAY_URL||''
+    ).replace(/\/+$/,'');
+
+    const token=String(
+        process.env.CGM_GATEWAY_SECRET||''
+    );
+
+    if(!url || !token){
+        return res.status(503).json({
+            error:'Integracao indisponivel'
+        });
+    }
+
+    try{
+        const r=await fetch(
+            url+'/v1/home-cache/institucional',
+            {
+                headers:{
+                    Authorization:'Bearer '+token
+                },
+                signal:AbortSignal.timeout(5000)
+            }
+        );
+
+        if(!r.ok) throw Error('Gateway indisponivel');
+
+        const j=await r.json();
+
+        if(j.versao!==1) throw Error('Cache invalido');
+
+        return res.json(j);
+
+    }catch(e){
+        return res.status(503).json({
+            error:'Indicadores indisponiveis'
+        });
+    }
+});
+
 app.get('/api/home-cache-odvv',async(req,res)=>{
     res.set('Cache-Control','private, no-store');
 
@@ -3162,11 +3851,20 @@ app.get('/api/home-cache-odvv',async(req,res)=>{
     const divisoes={
         odvv:'O-DVV',
         odcv:'O-DCV',
-        odls:'O-DLS', odln:'O-DLN', odvt:'O-DVT'
+        odls:'O-DLS', odln:'O-DLN', odvt:'O-DVT', odno:'O-DNO', odcn:'O-DCN'
     };
 
     const slug=String(req.query.divisao||'')
         .toLowerCase().replace(/-/g,'');
+
+    if(['odno','odcn'].includes(slug)){
+        const user=siscomIndividual(req);
+
+        if(String(user?.login||'').trim().toLowerCase()!=='dg99.cgm')
+            return res.status(403).json({
+                error:'Indicadores LOTE3 restritos durante homologacao'
+            });
+    }
 
     if(!Object.hasOwn(divisoes,slug))
         return res.status(403).json({
@@ -3430,7 +4128,20 @@ const integrationStatuses=new Set(['Baixada','Rejeitada','Duplicada']);
 const xmlEscape=value=>String(value).replace(/[<>&'\"]/g,char=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[char]));
 // A API XML do uMov recebe o alternativeIdentifier da opÃ§Ã£o cadastrada no
 // campo de lista "situacao". O rÃ³tulo mostrado no painel pode ser diferente.
-const hostRelatorioUmov=()=>emLote1()?String(process.env.UMOV_REPORT_HOST_LOTE1||'').trim().toLowerCase():'consglobalmetropole.umov.me';
+const hostRelatorioUmov=()=>{
+ if(emLote3()){
+   const host=String(
+     process.env.UMOV_REPORT_HOST_LOTE3||''
+   ).trim().toLowerCase();
+
+   return /^[a-z0-9-]+\.umov\.me$/.test(host)
+     ?host:'';
+ }
+
+ return emLote1()
+   ?String(process.env.UMOV_REPORT_HOST_LOTE1||'').trim().toLowerCase()
+   :'consglobalmetropole.umov.me';
+};
 const identificadorSituacao=status=>String(process.env[`UMOV_STATUS_${status.toUpperCase()}`]||(status==='Baixada'?'Baixada no Siscom':status)).trim();
 
 
@@ -3561,12 +4272,16 @@ async function cgmAuditSnapshot(tarefa){
 }
 
 async function postUmovXml(resource,id,xml,agentEdit=null){
- const token=String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
- const base=String(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api').replace(/\/$/,'');
+ const token=emLote3()
+  ?cgmLote3.token()
+  :String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
+ const base=String(emLote3()
+  ?process.env.UMOV_API_BASE_URL_LOTE3||'https://api.umov.me/CenterWeb/api'
+  :(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api')).replace(/\/$/,'');
  if(!token)throw new Error('IntegraÃ§Ã£o uMov nÃ£o configurada. Cadastre '+(emLote1()?'UMOV_API_TOKEN_LOTE1':'UMOV_API_TOKEN')+' na Vercel.');
  const response=await cgmUmovAudit.chamada(fetch,`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{
   method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(xml),signal:AbortSignal.timeout(12000)
- },{resource,id,xml:xml,lote:emLote1()?'LOTE1':'PRINCIPAL',identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot,agentEdit});
+ },{resource,id,xml:xml,lote:emLote3()?'LOTE3':(emLote1()?'LOTE1':'PRINCIPAL'),identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot,agentEdit});
  if(!response.ok){
   const texto=(await response.text()).replace(/\s+/g,' ').trim();
   const detalhe=texto?`: ${texto.slice(0,240)}`:'';
@@ -3577,15 +4292,20 @@ async function postUmovXml(resource,id,xml,agentEdit=null){
 const normalizaCampo=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const textoXml=v=>String(v||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
 async function getUmovXml(resource,id){
- const token=String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
- const base=String(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api').replace(/\/$/,'');
+ const token=emLote3()
+  ?cgmLote3.token()
+  :String(emLote1()?process.env.UMOV_API_TOKEN_LOTE1||'':process.env.UMOV_API_TOKEN||'').trim();
+ const base=String(emLote3()
+  ?process.env.UMOV_API_BASE_URL_LOTE3||'https://api.umov.me/CenterWeb/api'
+  :(emLote1()?process.env.UMOV_API_BASE_URL_LOTE1||'https://api.umov.me/CenterWeb/api':process.env.UMOV_API_BASE_URL||'https://api.umov.me/CenterWeb/api')).replace(/\/$/,'');
  if(!token)throw new Error('IntegraÃ§Ã£o uMov nÃ£o configurada. Cadastre '+(emLote1()?'UMOV_API_TOKEN_LOTE1':'UMOV_API_TOKEN')+' na Vercel.');
- const response=await cgmUmovAudit.chamada(fetch,`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{signal:AbortSignal.timeout(12000)},{resource,id,xml:null,lote:emLote1()?'LOTE1':'PRINCIPAL',identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot});
+ const response=await cgmUmovAudit.chamada(fetch,`${base}/${encodeURIComponent(token)}/${resource}/${encodeURIComponent(id)}.xml`,{signal:AbortSignal.timeout(12000)},{resource,id,xml:null,lote:emLote3()?'LOTE3':(emLote1()?'LOTE1':'PRINCIPAL'),identidade:cgmAuditIdentidade,snapshot:cgmAuditSnapshot});
  const xml=await response.text();
  if(!response.ok)throw new Error(`uMov respondeu ${response.status}: ${xml.replace(/\s+/g,' ').trim().slice(0,240)}`);
  return xml;
 }
 // CGM_DUPLICAR_SS_UMOV_V1: cria nova programacao via API, sem modificar original.
+
 require('./umov-duplicar-ss-cgm-v1').register({app,pool,emLote1,normalizarCidade,getUmovXml,postUmovXml,cache,gatewayAuthorized,gatewayCanWrite,siscomSameOrigin});
 // Consulta o historico real do formulario de execucao; identifica a chave da tarefa
 // pelo catalogo para nao assumir nomes de colunas entre versoes do uMov.
@@ -3985,7 +4705,63 @@ async function programacaoFetch(query='',form=null){
  if(!response.ok)throw new Error(dados?.message||dados?.error||`Servidor de itens respondeu ${response.status}.`);
  return dados;
 }
-app.get('/api/materiais',async(req,res)=>{try{const hit=getCache('programacao:materiais',300000);if(hit)return res.json({ok:true,rows:hit});const rows=await programacaoFetch('materiais=1');setCache('programacao:materiais',Array.isArray(rows)?rows:[]);res.json({ok:true,rows:Array.isArray(rows)?rows:[]})}catch(error){res.status(502).json({ok:false,error:error.message})}});
+// CGM_CATALOGO_POSTGRES_V638
+app.get('/api/materiais',async(req,res)=>{
+ try{
+  const chave=emLote1()
+    ?'programacao:materiais:lote1'
+    :(emLote3()?'postgres:materiais:lote3:v638':'postgres:materiais:lote2:v638');
+
+  const hit=getCache(chave,300000);
+
+  if(hit)return res.json({ok:true,rows:hit});
+
+  let rows;
+
+  if(emLote1()){
+   rows=await programacaoFetch('materiais=1');
+  }else{
+   const resultado=await pool.query({
+    text:`
+     SELECT
+       cev_id AS id,
+       'postgres' AS origem_catalogo,
+       cev_description AS nome,
+       cev_integrationid AS ni,
+       e_unidade AS unidade,
+       e_valorunit AS valor_unitario,
+       e_valorunit AS valor,
+       e_valorunit AS valorunit,
+       e_valorunit AS preco,
+       e_valorunit AS preco_unitario
+     FROM u45468.dbout_customentity_mc_cadastroni
+     WHERE cev_active='1'
+       AND e_visivel='1'
+       AND NULLIF(BTRIM(cev_description),'') IS NOT NULL
+     ORDER BY cev_description
+    `,
+    values:[],
+    query_timeout:10000
+   });
+
+   rows=resultado.rows;
+  }
+
+  if(!Array.isArray(rows)){
+   throw Error('Catalogo de materiais invalido.');
+  }
+
+  setCache(chave,rows);
+
+  res.json({ok:true,rows});
+
+ }catch(error){
+  res.status(502).json({
+   ok:false,
+   error:error.message
+  });
+ }
+});
 
 // CGM_TRAM_NI_CADASTRO_V9B
 function cgmCodigoMaterialV9B(v){
@@ -4034,15 +4810,325 @@ app.get('/api/itens',async(req,res)=>{
    if(!siscomIndividual(req))return res.status(401).json({ok:false,error:'Login SISCOM obrigatorio.'});
    if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss))return res.status(400).json({ok:false,error:'SS invalida.'});
   }
-  const dados=await programacaoFetch('itens=1&ss='+encodeURIComponent(ss));
+  // CGM_MATERIAIS_POSTGRES_V631
+  let dados;
+  if(emLote1()){
+    dados=await programacaoFetch(
+      'itens=1&ss='+encodeURIComponent(ss)
+    );
+  }else{
+    if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss)){
+      return res.status(400).json({
+        ok:false,
+        error:'SS invalida.'
+      });
+    }
+
+    const resultado=await pool.query({
+      text:`
+        SELECT
+          id,
+          numeross,
+          material,
+          unid AS unidade,
+          quantidade,
+          valortotal AS valor_total
+        FROM public.materialss
+        WHERE numeross=$1
+        ORDER BY id
+      `,
+      values:[ss],
+      query_timeout:8000
+    });
+
+    dados=resultado.rows;
+  }
   if(incluirNi&&!Array.isArray(dados))throw Error('Resposta de itens invalida');
   const rows=Array.isArray(dados)?dados:[];
   res.json({ok:true,rows:incluirNi?await cgmEnriquecerNiV9B(rows,pool):rows});
  }catch(error){res.status(502).json({ok:false,error:error.message});}
 });
-app.post('/api/itens',async(req,res)=>{try{const ss=String(req.body?.ss||'').trim(),material=String(req.body?.material||'').trim(),unidade=String(req.body?.unidade||'').trim(),quantidade=String(req.body?.quantidade||'').trim(),valor_total=String(req.body?.valor_total||'').trim();if(!ss||!material||!unidade||!quantidade)return res.status(400).json({ok:false,error:'Preencha material, unidade e quantidade.'});const result=await programacaoFetch('',{inserir_item:'1',ss,material,unidade,quantidade,valor_total});res.json({ok:result?.success!==false,message:result?.message||'Item lanÃ§ado com sucesso.'})}catch(error){res.status(502).json({ok:false,error:error.message})}});
+async function cgmSalvarMateriaisV03(req,res,lote){
+ if(emLote3() || req.divisaoSS?.lote3 ||
+    ['ODNO','ODCN'].includes(
+      String(req.divisaoSS?.codigo||'')
+        .toUpperCase().replace(/-/g,'')
+    )){
+  return res.status(403).json({
+   ok:false,
+   error:'Gravacao direta do Lote 3 nao autorizada nesta rota.'
+  });
+ }
+
+
+ res.set('Cache-Control','no-store');
+
+ const usuario=siscomIndividual(req);
+
+ if(!usuario || !individualWriteAllowed(usuario)){
+  return res.status(403).json({
+   ok:false,error:'Usuario sem permissao de gravacao.'
+  });
+ }
+
+ if(!siscomSameOrigin(req)){
+  return res.status(403).json({
+   ok:false,error:'Origem nao autorizada.'
+  });
+ }
+
+ const config=req.divisaoSS;
+
+ if(!config || config.lote1 || emLote1() ||
+    !Array.isArray(config.cidades) ||
+    !config.cidades.length){
+  return res.status(403).json({
+   ok:false,error:'Acesse pela divisao correspondente.'
+  });
+ }
+
+ const ss=String(req.body?.ss||'').trim();
+
+ if(!/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss)){
+  return res.status(400).json({
+   ok:false,error:'Numero da SS invalido.'
+  });
+ }
+
+ const itens=lote?req.body?.itens:[req.body];
+
+ if(!Array.isArray(itens) ||
+    !itens.length || itens.length>100){
+  return res.status(400).json({
+   ok:false,error:'Lista de materiais invalida.'
+  });
+ }
+
+ const erro=(status,message)=>{
+  const e=new Error(message);
+  e.status=status;
+  return e;
+ };
+
+ let db;
+ let confirmado=false;
+
+ try{
+
+  db=await poolPrincipal.connect();
+
+  await db.query('BEGIN');
+
+  await db.query(
+   "SET LOCAL statement_timeout='15s'"
+  );
+
+  await db.query(
+   "SET LOCAL lock_timeout='5s'"
+  );
+
+  // Serializar gravacoes desta SS pelo Saniflow.
+  await db.query(`
+   SELECT pg_advisory_xact_lock(
+    hashtext('cgm-materialss'),
+    hashtext($1::text)
+   )
+  `,[ss]);
+
+  // Validar novamente a divisao dentro da transacao.
+  const cidades=await db.query(`
+   SELECT DISTINCT l.loc_city AS cidade
+   FROM u45468.task t
+   JOIN u45468.local l ON l.loc_id=t.loc_id
+   WHERE l.loc_integrationid=$1::text
+  `,[ss]);
+
+  const permitidas=config.cidades.map(normalizarCidade);
+
+  if(!cidades.rowCount ||
+     cidades.rows.some(x=>
+      !permitidas.includes(
+       normalizarCidade(x.cidade||'')
+      )
+     )){
+   throw erro(403,'SS nao pertence a esta divisao.');
+  }
+
+  const resultados=[];
+
+  for(let index=0;index<itens.length;index++){
+
+   const item=itens[index];
+
+   const material=String(
+    item?.material??''
+   ).trim();
+
+   const quantidade=String(
+    item?.quantidade??''
+   ).trim();
+
+   if(!/^\d{1,20}$/.test(material) ||
+      !/^\d{1,8}(?:\.\d{1,4})?$/.test(quantidade) ||
+      Number(quantidade)<=0){
+    throw erro(400,'Material ou quantidade invalida.');
+   }
+
+   const cadastro=await db.query(`
+    SELECT
+     cev_description AS descricao,
+     e_unidade AS unidade,
+     e_valorunit AS valor
+    FROM u45468.dbout_customentity_mc_cadastroni
+    WHERE cev_id::text=$1::text
+      AND cev_active='1'
+      AND e_visivel='1'
+   `,[material]);
+
+   if(cadastro.rowCount!==1){
+    throw erro(400,'Material indisponivel no catalogo.');
+   }
+
+   const m=cadastro.rows[0];
+
+   if(!m.descricao || m.descricao.length>150 ||
+      !m.unidade || m.unidade.length>20 ||
+      !/^\d+(?:\.\d+)?$/.test(String(m.valor)) ||
+      Number(m.valor)<=0){
+    throw erro(400,'Cadastro de material invalido.');
+   }
+
+   if(item.unidade &&
+      String(item.unidade).trim()!==m.unidade.trim()){
+    throw erro(409,'Unidade divergente do catalogo.');
+   }
+
+   const valores=[
+    ss,
+    m.descricao,
+    m.unidade,
+    quantidade,
+    m.valor
+   ];
+
+   // Bloquear repeticao identica para conferencia.
+   const existente=await db.query(`
+    SELECT id
+    FROM public.materialss
+    WHERE numeross=$1::varchar
+      AND material=$2::varchar
+      AND unid=$3::varchar
+      AND quantidade=$4::numeric
+      AND valortotal=ROUND(
+       $4::numeric*$5::numeric,2
+      )
+    LIMIT 1
+   `,valores);
+
+   if(existente.rowCount){
+    throw erro(
+     409,
+     'Material identico ja existente. Consulte os itens antes de reenviar.'
+    );
+   }
+
+   const gravado=await db.query(`
+    INSERT INTO public.materialss
+     (numeross,material,unid,quantidade,valortotal)
+    VALUES(
+     $1::varchar,
+     $2::varchar,
+     $3::varchar,
+     $4::numeric,
+     ROUND($4::numeric*$5::numeric,2)
+    )
+    RETURNING
+     id,numeross,material,
+     unid AS unidade,
+     quantidade,
+     valortotal AS valor_total
+   `,valores);
+
+   if(gravado.rowCount!==1){
+    throw erro(502,'Gravacao nao confirmada.');
+   }
+
+   resultados.push({
+    index,
+    ok:true,
+    id:gravado.rows[0].id,
+    item:gravado.rows[0]
+   });
+
+  }
+
+  await db.query('COMMIT');
+  confirmado=true;
+
+  return res.json({
+   ok:true,
+   success:true,
+   gravados:resultados.length,
+   total:itens.length,
+   resultados,
+   message:'Materiais gravados com sucesso.'
+  });
+
+ }catch(e){
+
+  if(db && !confirmado){
+   await db.query('ROLLBACK').catch(()=>{});
+  }
+
+  console.error(
+   'Materiais V03:',
+   e.code||e.name
+  );
+
+  const message=e.status?e.message:
+   'Gravacao nao confirmada. Consulte os itens antes de reenviar.';
+
+  return res.status(e.status||502).json({
+   ok:false,
+   success:false,
+   gravados:0,
+   total:itens.length,
+   resultados:[],
+   error:message
+  });
+
+ }finally{
+
+  if(db)db.release();
+
+ }
+
+}
+
+
+app.post('/api/itens',async(req,res)=>{
+ if(emLote3() || req.divisaoSS?.lote3)
+  return res.status(403).json({
+   ok:false,
+   error:'Gravacao de materiais Lote 3 aguarda validacao isolada.'
+  });
+
+ if(!emLote1())
+  return cgmSalvarMateriaisV03(req,res,false);
+
+try{const ss=String(req.body?.ss||'').trim(),material=String(req.body?.material||'').trim(),unidade=String(req.body?.unidade||'').trim(),quantidade=String(req.body?.quantidade||'').trim(),valor_total=String(req.body?.valor_total||'').trim();if(!ss||!material||!unidade||!quantidade)return res.status(400).json({ok:false,error:'Preencha material, unidade e quantidade.'});const result=await programacaoFetch('',{inserir_item:'1',ss,material,unidade,quantidade,valor_total});res.json({ok:result?.success!==false,message:result?.message||'Item lanÃ§ado com sucesso.'})}catch(error){res.status(502).json({ok:false,error:error.message})}});
 // Recebe a lista uma Ãºnica vez; processa sequencialmente para proteger a API de programaÃ§Ã£o.
 app.post('/api/itens/lote',async(req,res)=>{
+ if(emLote3() || req.divisaoSS?.lote3)
+  return res.status(403).json({
+   ok:false,
+   error:'Gravacao de materiais Lote 3 aguarda validacao isolada.'
+  });
+
+ if(!emLote1())
+  return cgmSalvarMateriaisV03(req,res,true);
+
+
  const ss=String(req.body?.ss||'').trim(),itens=req.body?.itens;
  if(!ss||!Array.isArray(itens)||!itens.length||itens.length>100)return res.status(400).json({ok:false,error:'Informe a SS e de 1 a 100 itens.'});
  const preparados=itens.map((i,index)=>({index,material:String(i?.material||'').trim(),unidade:String(i?.unidade||'').trim(),quantidade:Number(i?.quantidade),valor_total:i?.valor_total==null?'':String(i.valor_total)}));
@@ -4051,7 +5137,159 @@ app.post('/api/itens/lote',async(req,res)=>{
  for(const i of preparados){try{const r=await programacaoFetch('',{inserir_item:'1',ss,material:i.material,unidade:i.unidade,quantidade:String(i.quantidade),valor_total:i.valor_total});if(r?.success===false)throw new Error(r.message||'Falha ao gravar');resultados.push({index:i.index,ok:true});}catch(e){resultados.push({index:i.index,ok:false,error:e.message});break;}}
  res.json({ok:resultados.length===preparados.length&&resultados.every(i=>i.ok),resultados,gravados:resultados.filter(i=>i.ok).length,total:preparados.length,message:'Confira os itens gravados e os pendentes.'});
 });
-app.delete('/api/itens/:id',async(req,res)=>{try{const item_id=String(req.params.id||'').trim();if(!item_id)return res.status(400).json({ok:false,error:'Item invÃ¡lido.'});const result=await programacaoFetch('',{excluir_item:'1',item_id});res.json({ok:result?.success!==false,message:result?.message||'Item excluÃ­do.'})}catch(error){res.status(502).json({ok:false,error:error.message})}});
+
+// CGM_MATERIAIS_EXCLUSAO_FINAL
+
+async function cgmExcluirMaterialFinal(req,res){
+ if(emLote3() || req.divisaoSS?.lote3 ||
+    ['ODNO','ODCN'].includes(
+      String(req.divisaoSS?.codigo||'')
+        .toUpperCase().replace(/-/g,'')
+    )){
+  return res.status(403).json({
+   ok:false,
+   error:'Gravacao direta do Lote 3 nao autorizada nesta rota.'
+  });
+ }
+
+
+ res.set('Cache-Control','no-store');
+
+ const usuario=siscomIndividual(req);
+
+ if(!usuario ||
+    !individualWriteAllowed(usuario) ||
+    !siscomSameOrigin(req)){
+  return res.status(403).json({
+   ok:false,error:'Operacao nao autorizada.'
+  });
+ }
+
+ const config=req.divisaoSS;
+
+ if(!config || config.lote1 || emLote1() ||
+    !Array.isArray(config.cidades) ||
+    !config.cidades.length){
+  return res.status(403).json({
+   ok:false,error:'Acesse pela divisao correspondente.'
+  });
+ }
+
+ const id=String(req.params.id||'');
+ const ss=String(req.body?.ss||'').trim();
+
+ if(!/^\d{1,10}$/.test(id) ||
+    Number(id)<1 ||
+    Number(id)>2147483647 ||
+    !/^\d{2}\/\d{2}-\d{6}-\d{2}$/.test(ss)){
+  return res.status(400).json({
+   ok:false,error:'Material ou SS invalida.'
+  });
+ }
+
+ let db;
+
+ try{
+
+  db=await poolPrincipal.connect();
+
+  await db.query('BEGIN');
+
+  await db.query(
+   "SET LOCAL statement_timeout='15s'"
+  );
+
+  await db.query(
+   "SET LOCAL lock_timeout='5s'"
+  );
+
+  await db.query(`
+   SELECT pg_advisory_xact_lock(
+    hashtext('cgm-materialss'),
+    hashtext($1::text)
+   )
+  `,[ss]);
+
+  const cidades=await db.query(`
+   SELECT DISTINCT l.loc_city AS cidade
+   FROM u45468.task t
+   JOIN u45468.local l ON l.loc_id=t.loc_id
+   WHERE l.loc_integrationid=$1::text
+  `,[ss]);
+
+  const permitidas=config.cidades.map(normalizarCidade);
+
+  if(!cidades.rowCount ||
+     cidades.rows.some(x=>
+      !permitidas.includes(
+       normalizarCidade(x.cidade||'')
+      )
+     )){
+
+   await db.query('ROLLBACK');
+
+   return res.status(403).json({
+    ok:false,error:'SS fora da divisao.'
+   });
+
+  }
+
+  const r=await db.query(`
+   DELETE FROM public.materialss
+   WHERE id=$1::integer
+     AND numeross=$2::varchar
+   RETURNING id,numeross
+  `,[id,ss]);
+
+  if(r.rowCount!==1){
+
+   await db.query('ROLLBACK');
+
+   return res.status(404).json({
+    ok:false,error:'Material nao localizado nesta SS.'
+   });
+
+  }
+
+  await db.query('COMMIT');
+
+  return res.json({
+   ok:true,
+   success:true,
+   excluido:r.rows[0].id
+  });
+
+ }catch(e){
+
+  if(db)await db.query('ROLLBACK').catch(()=>{});
+
+  console.error(
+   'Excluir material:',
+   e.code||e.name
+  );
+
+  return res.status(502).json({
+   ok:false,
+   error:'Exclusao nao confirmada. Consulte novamente.'
+  });
+
+ }finally{
+
+  if(db)db.release();
+
+ }
+
+}
+
+app.delete('/api/itens/:id',async(req,res)=>{
+ if(emLote3() || req.divisaoSS?.lote3)
+  return res.status(403).json({
+   ok:false,
+   error:'Exclusao de materiais Lote 3 aguarda validacao isolada.'
+  });
+
+ if(!emLote1())return cgmExcluirMaterialFinal(req,res);
+try{const item_id=String(req.params.id||'').trim();if(!item_id)return res.status(400).json({ok:false,error:'Item invÃ¡lido.'});const result=await programacaoFetch('',{excluir_item:'1',item_id});res.json({ok:result?.success!==false,message:result?.message||'Item excluÃ­do.'})}catch(error){res.status(502).json({ok:false,error:error.message})}});
 // Sincronizar status local SOMENTE apÃ³s job de baixa oficialmente confirmado.
 app.post('/api/siscom-gateway/sincronizar-baixa',async(req,res)=>{
  if(!gatewayCanWrite(req))return res.status(401).json({ok:false,error:'NÃ£o autorizado'});

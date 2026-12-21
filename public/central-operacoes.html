@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central de Operações | Global Metrópole</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.remove()"><style>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central de Operações | Global Metrópole</title><link rel="stylesheet" href="/api/cp/inteligencia/assets/leaflet.css" crossorigin="" onerror="this.remove()"><style>
 :root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#e9f1ff;background:#081527}*{box-sizing:border-box}body{margin:0}aside{position:fixed;inset:0 auto 0 0;width:220px;background:#0c2039;padding:24px 14px;border-right:1px solid #24405b}aside h2{font-size:18px;margin:4px 10px 35px}aside a{display:block;color:#b8cce4;padding:14px;border-radius:9px;text-decoration:none;margin:5px 0}aside a.active,aside a:hover{background:#1457a8;color:white}main{margin-left:220px;padding:24px;max-width:1900px}h1{margin:0;font-size:26px}small,.muted{color:#9ab0cb}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}select,input,button{background:#132a46;border:1px solid #2b4a6d;color:#f2f7ff;border-radius:9px;padding:11px;font:inherit}button{cursor:pointer;background:#1263c7;border-color:#1263c7}button:hover{filter:brightness(1.15)}.grid{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr));gap:12px}.panel,.kpi{background:#10243d;border:1px solid #244365;border-radius:12px;padding:17px;min-width:0}.kpi strong{font-size:30px;display:block;margin:8px 0}.kpi span{font-size:12px;color:#a7bdd6}.layout{display:grid;grid-template-columns:1fr 1.2fr;gap:14px;margin-top:14px}.panel h3{margin:0 0 14px}.map{height:335px;background:radial-gradient(ellipse at 48% 40%,#1e5261,#102f42 50%,#0a2037);position:relative;border:1px dashed #467088;border-radius:12px;overflow:hidden}.map:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(33deg,transparent 0 40px,#ffffff08 41px 43px,transparent 44px 90px)}.mapnote{position:absolute;left:15px;top:15px;background:#081b30d9;padding:10px;border-radius:8px;font-size:12px;max-width:300px}.city{position:absolute;transform:translate(-50%,-50%);background:#1976d2;border:2px solid #a5cfff;border-radius:40px;padding:7px 10px;color:white;cursor:pointer;font-size:12px;white-space:nowrap}.city:hover{background:#1ab989}.scroll{overflow:auto;max-height:360px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:10px;text-align:left;border-bottom:1px solid #27405c;white-space:nowrap}th{color:#adc5e1;position:sticky;top:0;background:#10243d}.status{padding:5px 9px;border-radius:7px;background:#2c4662;display:inline-block}.campo{background:#755c0b;color:#ffe59b}.retorno{background:#08634f;color:#a7ffe0}.programada{background:#154c91;color:#bfe2ff}.bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.bar{height:7px;border-radius:8px;background:#29425c;margin-top:7px}.bar i{display:block;background:#20b98d;height:100%;border-radius:8px}.team{margin-bottom:16px}.team div{display:flex;justify-content:space-between;font-size:12px;gap:10px}.error{color:#ff9d9d}.ok{color:#6ce7b2}@media(max-width:1200px){.grid{grid-template-columns:repeat(3,1fr)}.layout,.bottom{grid-template-columns:1fr}}@media(max-width:700px){aside{position:static;width:auto;padding:10px}aside h2{margin:4px}aside a{display:inline-block;padding:8px}main{margin:0;padding:12px}.grid{grid-template-columns:repeat(2,1fr)}.filters>*{max-width:100%}}
 
 :root{color:#153c67;background:#f2f6fb}body{background:#f2f6fb;color:#173b63;min-height:100vh}main{margin:0;max-width:none;width:100%;padding:16px 18px 24px}h1{color:#0b4e86;font-size:25px}.top{background:white;border:1px solid #d8e4f0;border-radius:10px;padding:14px 18px}.muted,small{color:#647f9b}.filters{margin:12px 0;padding:12px;background:white;border:1px solid #d8e4f0;border-radius:10px;align-items:center}select,input{background:#fff;color:#19456e;border:1px solid #c7d8e9;padding:10px;border-radius:6px;min-width:125px;flex:1}button{background:#0869bf;border-color:#0869bf;color:#fff}.grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.panel,.kpi{background:white;border:1px solid #d7e3ee;border-radius:10px;color:#173b63;box-shadow:0 1px 2px #102f4b0a}.kpi{border-top:4px solid #0b66ad}.kpi strong{color:#0c548c}.kpi span{color:#607e99}.layout{grid-template-columns:1fr 1.3fr}.bottom{grid-template-columns:1.2fr 1fr}.panel h3{color:#075895}.scroll{max-height:calc(100vh - 440px);min-height:260px}th{background:#09609e;color:white}td{border-bottom:1px solid #dfebf5;color:#24496d}tr:nth-child(even){background:#f7fafd}.status{background:#e7eef6;color:#365a78}.campo{background:#dcf7e8;color:#08633c}.retorno,.baixada{background:#dcf7e8;color:#08633c}.programada{background:#fff0c2;color:#795700}.rejeitada{background:#ffe3e3;color:#9e2222}.duplicada{background:#f0e5ff;color:#673ab0}.pendente{background:#e8edf2;color:#53687a}.team{border-bottom:1px solid #e2eaf2}.team span{color:#607e99}.bar{background:#e3edf6}.bar i{background:#0b70c9}.map{background:linear-gradient(135deg,#d9eaf5,#c1dce9 55%,#edf5fb);border:1px dashed #9dbdd3}.mapnote{background:#fff;color:#315a77;box-shadow:0 1px 5px #0002}.city{background:#0966b3;border:2px solid white}.ok{color:#08764d}.error{color:#b42e2e}@media(max-width:1050px){.grid{grid-template-columns:repeat(3,1fr)}.layout,.bottom{grid-template-columns:1fr}.scroll{max-height:380px}}@media(max-width:600px){main{padding:10px}.grid{grid-template-columns:repeat(2,1fr)}.filters>*{min-width:140px}.kpi{padding:11px}}
@@ -151,8 +151,76 @@ body:not(.global-dark) .cp-cross-state button{background:#d5eafe;color:#0e4e87;b
 body:not(.global-dark) .cp-cross-state button.cp-cross-reset{background:#fff;color:#8a531d;border-color:#c5d9e5}
 </style>
 
-</head><body><main><div class="top"><div><h1>GLOBAL METRÓPOLE | Central de Operações</h1><small>Dados do uMov | Monitoramento operacional</small></div><div><span id="indicador" class="muted">Aguardando consulta</span> <a class="cp-back" href="/" title="Voltar ao GLOBAL SS">← GLOBAL SS</a> <button id="reload">↻ Atualizar</button></div></div><div class="filters"><input type="date" id="di" title="Data inicial"><input type="date" id="df" title="Data final"><div class="multi-filter" id="wrap-cidade"><button type="button" class="multi-trigger" id="trigger-cidade" aria-expanded="false">Municípios: Todos ▾</button><div class="multi-menu" id="menu-cidade" hidden></div></div><div class="multi-filter" id="wrap-equipe"><button type="button" class="multi-trigger" id="trigger-equipe" aria-expanded="false">Equipes: Todos ▾</button><div class="multi-menu" id="menu-equipe" hidden></div></div><div class="multi-filter" id="wrap-situacao"><button type="button" class="multi-trigger" id="trigger-situacao" aria-expanded="false">Situação da SS: Todos ▾</button><div class="multi-menu" id="menu-situacao" hidden></div></div><div class="multi-filter" id="wrap-integracao"><button type="button" class="multi-trigger" id="trigger-integracao" aria-expanded="false">Integração: Todos ▾</button><div class="multi-menu" id="menu-integracao" hidden></div></div><input id="busca" placeholder="Pesquisar SS, rua ou serviço"></div><div id="cp-cross-state" class="cp-cross-state" hidden></div><div class="grid" id="kpis"></div><p class="muted" id="cp-auditoria-ativas" style="font-size:12px;margin:8px 2px 3px;line-height:1.6" aria-live="polite">Consultando situacoes atuais da dbout_task...</p><div class="layout"><section class="panel" id="map-panel"><div class="map-toolbar"><h3>Mapa operacional das SS</h3><div class="map-actions"><label>Situação <select id="map-mode"><option value="retorno">Finalizadas</option><option value="campo">Iniciadas</option><option value="ambos">Iniciadas e finalizadas</option><option value="programadas">Programadas (GPS quando disponível)</option><option value="rastreamento">Rastreio de equipes (GPS)</option></select></label><label class="cp-date-filter">De <input type="date" id="map-date-start"></label><label class="cp-date-filter">Até <input type="date" id="map-date-end"></label><input type="password" class="cp-track-control" id="cp-gps-key" autocomplete="off" placeholder="Chave do rastreio" title="CP_GPS_VIEW_KEY configurada na Vercel"><button type="button" class="cp-track-control" id="cp-gps-refresh">Atualizar GPS</button><button type="button" class="cp-track-control" id="cp-gps-import">Importar JSON do uMov</button><input type="file" id="cp-gps-file" accept=".json,.txt,application/json,text/plain" hidden><button type="button" id="map-reset-team">Todas as equipes</button><button type="button" id="map-expand" aria-label="Ampliar mapa" aria-pressed="false">⛶ Ampliar mapa</button></div></div><div class="map-workspace"><div class="map" id="map"></div><div class="map-team-sidebar"><strong>Equipes no mapa <span id="map-team-total"></span></strong><div id="map-team-list"></div></div></div><div class="map-status-legend" aria-label="Legenda dos marcadores"><span><i style="background:#15966c"></i> Executada</span><span><i style="background:#dc4b54"></i> Rejeitada</span><span><i style="background:#9461cf"></i> Duplicada</span><span><i style="background:#1976c9"></i> Sem classificação</span><span><i style="background:#eeb32b"></i> Programada</span><span><i style="background:#8c98a8"></i> Sem coordenadas (não plotadas)</span></div><div class="map-legend" id="map-info" aria-live="polite">Somente coordenadas registradas no uMov são exibidas. SS sem GPS não recebem posição aproximada.</div></section><div class="right-stack"><section class="panel"><h3>Acompanhamento por equipe <small class="cp-period-label" style="font-weight:400;font-size:11px;opacity:.7"></small></h3><div class="scroll" id="equipes"></div></section><div class="cp-right-bottom"><section class="panel"><h3>SS por município <small class="cp-period-label" style="font-weight:400;font-size:11px;opacity:.7"></small></h3><div id="chart-cidades"></div></section><section class="panel cp-heat-panel"><h3>Mapa de calor — Inícios reais por dia e hora <small id="cp-heat-period"></small></h3><div id="cp-heatmap"></div></section></div></div></div><div class="bottom"><section class="panel"><div class="mov-head"><h3>Últimas movimentações / SS</h3><div class="mov-tabs" role="group" aria-label="Tipo de movimentação"><button type="button" id="tab-programadas" aria-pressed="false">Programadas</button><button type="button" id="tab-retornadas" class="active" aria-pressed="true">Retornadas</button><button type="button" id="cp-export-excel" title="Exportar todas as SS filtradas da aba ativa, com link do relatório original do uMov">⬇ Exportar Excel</button></div></div><div class="scroll" id="movimentos"></div></section><section class="panel cp-available-panel" id="cp-available-panel"><h3>Equipes sem SS atribuída</h3><div class="scroll" id="cp-available-list" aria-live="polite"><p class="empty">Conferindo somente equipes operacionais ATIVAS do uMov...</p></div></section></div><!-- Compatibilidade V29C: o gráfico foi retirado da tela, mas permanece como alvo interno do renderizador. -->
-<div id="chart-situacao" hidden aria-hidden="true" style="display:none!important"></div><p class="muted" id="rodape">Consulta integrada ao uMov pelo GLOBAL SS (/api/cp/ss). Integração classificada pelo status retornado pelo uMov; valores não reconhecidos aparecem como sem classificação.</p></main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+</head><body><main>
+<header id="v08-header">
+ <div>
+  <h1>Monitoramento</h1>
+  <small>Central de Operacoes | Global Metropole</small>
+ </div>
+ <span>HOMOLOGACAO V09</span>
+</header>
+<nav id="ri-nav">
+ <button data-tab="geral" class="active">Visão geral</button>
+ <button data-tab="rastreio">
+ Rastreamento
+ </button>
+ <button data-tab="insights">Insights</button>
+</nav><div id="ri-original">
+
+<div class="top"><div><h1>GLOBAL METRÓPOLE | Central de Operações</h1><small>Dados do uMov | Monitoramento operacional</small></div><div><span id="indicador" class="muted">Aguardando consulta</span> <a class="cp-back" href="/" title="Voltar ao GLOBAL SS">← GLOBAL SS</a> <button id="reload">↻ Atualizar</button></div></div><div class="filters"><input type="date" id="di" title="Data inicial"><input type="date" id="df" title="Data final"><div class="multi-filter" id="wrap-cidade"><button type="button" class="multi-trigger" id="trigger-cidade" aria-expanded="false">Municípios: Todos ▾</button><div class="multi-menu" id="menu-cidade" hidden></div></div><div class="multi-filter" id="wrap-equipe"><button type="button" class="multi-trigger" id="trigger-equipe" aria-expanded="false">Equipes: Todos ▾</button><div class="multi-menu" id="menu-equipe" hidden></div></div><div class="multi-filter" id="wrap-situacao"><button type="button" class="multi-trigger" id="trigger-situacao" aria-expanded="false">Situação da SS: Todos ▾</button><div class="multi-menu" id="menu-situacao" hidden></div></div><div class="multi-filter" id="wrap-integracao"><button type="button" class="multi-trigger" id="trigger-integracao" aria-expanded="false">Integração: Todos ▾</button><div class="multi-menu" id="menu-integracao" hidden></div></div><input id="busca" placeholder="Pesquisar SS, rua ou serviço"></div><div id="cp-cross-state" class="cp-cross-state" hidden></div><div class="grid" id="kpis"></div><p class="muted" id="cp-auditoria-ativas" style="font-size:12px;margin:8px 2px 3px;line-height:1.6" aria-live="polite">Consultando situacoes atuais da dbout_task...</p><div class="layout"><section class="panel" id="map-panel"><div class="map-toolbar"><h3>Mapa operacional das SS</h3><div class="map-actions"><label>Situação <select id="map-mode"><option value="retorno">Finalizadas</option><option value="campo">Iniciadas</option><option value="ambos">Iniciadas e finalizadas</option><option value="programadas">Programadas (GPS quando disponível)</option><option value="rastreamento">Rastreio de equipes (GPS)</option></select></label><label class="cp-date-filter">De <input type="date" id="map-date-start"></label><label class="cp-date-filter">Até <input type="date" id="map-date-end"></label><input type="password" class="cp-track-control" id="cp-gps-key" autocomplete="off" placeholder="Chave do rastreio" title="CP_GPS_VIEW_KEY configurada na Vercel"><button type="button" class="cp-track-control" id="cp-gps-refresh">Atualizar GPS</button><button type="button" class="cp-track-control" id="cp-gps-import">Importar JSON do uMov</button><input type="file" id="cp-gps-file" accept=".json,.txt,application/json,text/plain" hidden><button type="button" id="map-reset-team">Todas as equipes</button><button type="button" id="map-expand" aria-label="Ampliar mapa" aria-pressed="false">⛶ Ampliar mapa</button></div></div><div class="map-workspace"><div class="map" id="map"></div><div class="map-team-sidebar"><strong>Equipes no mapa <span id="map-team-total"></span></strong><div id="map-team-list"></div></div></div><div class="map-status-legend" aria-label="Legenda dos marcadores"><span><i style="background:#15966c"></i> Executada</span><span><i style="background:#dc4b54"></i> Rejeitada</span><span><i style="background:#9461cf"></i> Duplicada</span><span><i style="background:#1976c9"></i> Sem classificação</span><span><i style="background:#eeb32b"></i> Programada</span><span><i style="background:#8c98a8"></i> Sem coordenadas (não plotadas)</span></div><div class="map-legend" id="map-info" aria-live="polite">Somente coordenadas registradas no uMov são exibidas. SS sem GPS não recebem posição aproximada.</div></section><div class="right-stack"><section class="panel"><h3>Acompanhamento por equipe <small class="cp-period-label" style="font-weight:400;font-size:11px;opacity:.7"></small></h3><div class="scroll" id="equipes"></div></section><div class="cp-right-bottom"><section class="panel"><h3>SS por município <small class="cp-period-label" style="font-weight:400;font-size:11px;opacity:.7"></small></h3><div id="chart-cidades"></div></section><section class="panel cp-heat-panel"><h3>Mapa de calor — Inícios reais por dia e hora <small id="cp-heat-period"></small></h3><div id="cp-heatmap"></div></section></div></div></div><div class="bottom"><section class="panel"><div class="mov-head"><h3>Últimas movimentações / SS</h3><div class="mov-tabs" role="group" aria-label="Tipo de movimentação"><button type="button" id="tab-programadas" aria-pressed="false">Programadas</button><button type="button" id="tab-retornadas" class="active" aria-pressed="true">Retornadas</button><button type="button" id="cp-export-excel" title="Exportar todas as SS filtradas da aba ativa, com link do relatório original do uMov">⬇ Exportar Excel</button></div></div><div class="scroll" id="movimentos"></div></section><section class="panel cp-available-panel" id="cp-available-panel"><h3>Equipes sem SS atribuída</h3><div class="scroll" id="cp-available-list" aria-live="polite"><p class="empty">Conferindo somente equipes operacionais ATIVAS do uMov...</p></div></section></div><!-- Compatibilidade V29C: o gráfico foi retirado da tela, mas permanece como alvo interno do renderizador. -->
+<div id="chart-situacao" hidden aria-hidden="true" style="display:none!important"></div><p class="muted" id="rodape">Consulta integrada ao uMov pelo GLOBAL SS (/api/cp/ss). Integração classificada pelo status retornado pelo uMov; valores não reconhecidos aparecem como sem classificação.</p></main><script src="/api/cp/inteligencia/assets/leaflet.js"></script>
+<script>
+/* CGM_MAPA_REALISTA_V09 */
+window.cgmMapaRealista=function(mapa){
+
+ if(mapa._cgmMapaRealista)return;
+ mapa._cgmMapaRealista=true;
+
+ const urbano=L.tileLayer(
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {
+   maxZoom:19,
+   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }
+ );
+
+ const satelite=L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {
+   maxZoom:19,
+   attribution:'Imagery &copy; Esri and contributors'
+  }
+ );
+
+ urbano.addTo(mapa);
+
+ L.control.layers({
+  'Mapa urbano':urbano,
+  'Satélite':satelite
+ },{},{
+  position:'topright',
+  collapsed:true
+ }).addTo(mapa);
+
+ const atualizar=()=>{
+  const el=mapa.getContainer();
+  if(el.clientWidth && el.clientHeight){
+   mapa.invalidateSize({pan:false});
+  }
+ };
+
+ if(window.ResizeObserver){
+  const observer=new ResizeObserver(atualizar);
+  observer.observe(mapa.getContainer());
+  mapa.once('unload',()=>observer.disconnect());
+ }
+
+ window.addEventListener('resize',atualizar);
+
+ setTimeout(atualizar,200);
+};
+</script>
+<script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let base=[],filtered=[];const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();const iso=d=>{const p=String(d||'').split('/');return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:''};// V17: Em campo exige início REAL com data e hora, não apenas situação textual.
 const hasStart=x=>{
  const raw=String(x.inicio_real_iso||'').trim();
@@ -219,7 +287,25 @@ function coords(x){
   if(nums&&nums.length===2)return pair(nums[0].replace(',','.'),nums[1].replace(',','.'));
   return null;
 }
-function initMap(){if(leafletMap||!window.L){if(!window.L)$('map-info').textContent='Não foi possível carregar o mapa. Verifique o acesso ao OpenStreetMap/Leaflet.';return}leafletMap=L.map('map',{scrollWheelZoom:false}).setView([-20.32,-40.36],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(leafletMap);mapLayer=L.layerGroup().addTo(leafletMap);setTimeout(()=>leafletMap.invalidateSize(),150)}
+function initMap(){if(leafletMap||!window.L){if(!window.L)$('map-info').textContent='Não foi possível carregar o mapa. Verifique o acesso ao OpenStreetMap/Leaflet.';return}leafletMap=L.map('map',{scrollWheelZoom:false}).setView([-20.32,-40.36],10);
+window.cgmMapaRealista(leafletMap);
+mapLayer=L.layerGroup().addTo(leafletMap);
+fetch('/api/cp/inteligencia/assets/ruas.json')
+.then(r=>{
+ if(!r.ok)throw Error('Fundo indisponivel');
+ return r.json();
+})
+.then(g=>{
+ L.geoJSON(g,{
+  style:{
+   color:'#a7b4be',
+   weight:1,
+   opacity:.7
+  }
+ }).addTo(leafletMap).bringToBack();
+})
+.catch(console.warn);
+setTimeout(()=>leafletMap.invalidateSize(),150)}
 let mapSelectedTeam='',mapMode='retorno',mapDateStart='',mapDateEnd='';
 // No mapa de execuções, a data de retorno é a data FINAL real;
 // para SS ainda em execução, utiliza-se o início real.
@@ -1578,4 +1664,815 @@ body:not(.global-dark) #cp-available-list .cp-roster-line b{color:#087ba1}
 })();
 </script>
 
+</div><style>
+#ri-nav{display:flex;gap:8px;padding:12px 0}
+#ri-nav button,.ri-btn{
+ border:1px solid #d5deea;border-radius:5px;
+ padding:9px 14px;background:#fff;color:#173e69;
+ cursor:pointer;font-weight:600
+}
+#ri-nav button.active{
+ background:#174d85;color:#fff
+}
+#ri-panel{
+ --ri-bg:#fff;--ri-text:#173e69;
+ --ri-border:#dbe3ed;
+ color:var(--ri-text);font:13px Arial,sans-serif
+}
+#ri-panel[hidden],#ri-original[hidden]{
+ display:none!important
+}
+.ri-toolbar{
+ display:flex;align-items:center;gap:12px;
+ flex-wrap:wrap;margin:12px 0
+}
+.ri-toolbar select,.ri-toolbar input{
+ padding:9px;border:1px solid #cbd5e1;
+ border-radius:5px
+}
+.ri-cards{
+ display:grid;grid-template-columns:repeat(6,1fr);
+ gap:10px;margin:12px 0
+}
+.ri-card,.ri-box{
+ background:var(--ri-bg);
+ border:1px solid var(--ri-border);
+ border-radius:8px;padding:12px
+}
+.ri-card small{color:#64748b}
+.ri-card strong{
+ display:block;font-size:23px;margin-top:8px
+}
+.ri-layout{
+ display:grid;grid-template-columns:
+ minmax(330px,1fr) minmax(400px,1.6fr);
+ gap:12px
+}
+#ri-map{height:540px;background:#e8eeea}
+#ri-panel table{
+ width:100%;border-collapse:collapse;
+ font-size:12px
+}
+#ri-panel th,#ri-panel td{
+ padding:9px 6px;border-bottom:1px solid #e2e8f0;
+ text-align:left
+}
+#ri-panel tbody tr{cursor:pointer}
+#ri-panel tbody tr:hover,
+#ri-panel tr.selected{background:#e6effb}
+.ri-event{
+ padding:10px;border:1px solid #dbe3ed;
+ border-left:4px solid #d97706;
+ border-radius:5px;margin:7px 0;
+ cursor:pointer
+}
+.ri-event:hover{background:#edf4ff}
+.ri-danger{color:#b91c1c}
+.ri-muted{color:#64748b}
+#ri-details{
+ max-height:380px;overflow:auto;margin-top:12px
+}
+@media(max-width:1000px){
+ .ri-cards{grid-template-columns:repeat(3,1fr)}
+ .ri-layout{grid-template-columns:1fr}
+}
+</style>
+
+
+
+<section id="ri-panel" hidden>
+ <div class="ri-toolbar">
+  <strong>Inteligência operacional</strong>
+  <label>Divisão <select disabled>
+   <option>O-DVV</option>
+  </select></label>
+  <label>Data <select id="ri-date"></select></label>
+  <button class="ri-btn" id="ri-refresh">
+   Atualizar
+  </button>
+  <span id="ri-status" class="ri-muted"></span>
+ </div>
+
+ <div class="ri-cards" id="ri-cards"></div>
+
+ <div class="ri-box" id="ri-quality"></div>
+
+ <div class="ri-layout" style="margin-top:12px">
+  <section class="ri-box">
+   <h3 id="ri-list-title">Comparativo das equipes</h3>
+   <input id="ri-search"
+    placeholder="Pesquisar equipe"
+    style="width:95%;padding:8px">
+
+   <div id="ri-table-wrap">
+    <table>
+     <thead><tr>
+      <th>Equipe</th><th>SS</th><th>Km GPS</th>
+      <th>Desvios</th><th>Exc.</th><th>Par.</th>
+     </tr></thead>
+     <tbody id="ri-table"></tbody>
+    </table>
+   </div>
+
+   <div id="ri-events" hidden></div>
+  </section>
+
+  <section class="ri-box">
+   <h3 id="ri-team">Mapa operacional</h3>
+
+   <div class="ri-toolbar">
+    <button class="ri-btn" data-detail="mapa">Mapa</button>
+    <button class="ri-btn" data-detail="insights">Insights</button>
+    <button class="ri-btn" data-detail="trechos">Trechos</button>
+    <button class="ri-btn" data-detail="execucoes">Execuções</button>
+    <button class="ri-btn" data-detail="paradas">Paradas</button>
+   </div>
+
+   <div id="ri-map"></div>
+   <div id="ri-details"></div>
+  </section>
+ </div>
+
+ <p class="ri-muted">
+  GPS histórico do uMov. Referência calculada pelo OSRM
+  entre execuções registradas. Alertas sujeitos à conferência.
+ </p>
+</section>
+
+<script src="/api/cp/inteligencia/assets/leaflet.js"></script>
+<link rel="stylesheet" href="/api/cp/inteligencia/assets/leaflet.css">
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>n==null?'—':
+ Number(n).toLocaleString('pt-BR',{
+ minimumFractionDigits:d,maximumFractionDigits:d
+ });
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+}[c]));
+const hora=t=>new Date(t*1000).toLocaleTimeString(
+ 'pt-BR',{timeZone:'America/Sao_Paulo',
+ hour:'2-digit',minute:'2-digit'}
+);
+
+let consolidado=null,atual=null,selecionada=null;
+let mapa=null,camadas=null,ruas=null,seq=0,seqData=0;
+let aba='geral',detalhe='mapa';
+
+async function get(url){
+ const r=await fetch('/api/cp/inteligencia'+url);
+ const j=await r.json();
+ if(!r.ok)throw Error(j.error||'Falha na consulta');
+ return j;
+}
+
+function iniciarMapa(){
+ if(mapa)return;
+ mapa=L.map('ri-map').setView([-20.34,-40.32],12);
+window.cgmMapaRealista(mapa);
+
+ camadas=L.layerGroup().addTo(mapa);
+ L.control.scale({imperial:false}).addTo(mapa);
+
+ fetch('/api/cp/inteligencia/assets/ruas.json').then(r=>r.json())
+ .then(g=>{
+  ruas=L.geoJSON(g,{
+   style:{color:'#a7b4be',weight:1,opacity:.7}
+  }).addTo(mapa);
+  ruas.bringToBack();
+ }).catch(()=>{
+  $('ri-status').textContent='Fundo viário indisponível';
+ });
+}
+
+function cards(){
+ const r=consolidado.resumo;
+ const itens=[
+ ['Equipes analisadas',r.equipesAnalisadas],
+ ['SS contabilizadas',r.ssNasEquipesAnalisadas],
+ ['Km GPS observados',fmt(r.kmGps)],
+ ['Possíveis desvios',r.saidas],
+ ['Excessos de km',r.excessos],
+ ['Possíveis paradas',r.paradas]
+ ];
+ $('ri-cards').innerHTML=itens.map(([k,v])=>
+ `<div class="ri-card"><small>${esc(k)}</small>
+ <strong>${esc(v??'—')}</strong></div>`
+ ).join('');
+
+ $('ri-quality').textContent=
+ `Qualidade do GPS: ${r.trechosComparaveis} de `+
+ `${r.trechos} trechos comparáveis | `+
+ `Aderência amostral: ${fmt(r.aderencia)}% | `+
+ `Lacunas acumuladas: ${fmt(r.minutosLacunas/60,1)} h`;
+}
+
+function equipes(){
+ const busca=$('ri-search').value.toLowerCase();
+ const lista=consolidado.equipes.filter(e=>
+ e.equipe.toLowerCase().includes(busca));
+ $('ri-table').replaceChildren();
+
+ for(const e of lista){
+  const tr=document.createElement('tr');
+  tr.classList.toggle('selected',e.id===selecionada);
+  tr.innerHTML=[
+   e.equipe,e.ss??e.tarefas,fmt(e.kmGps),
+   e.saidas??'—',e.excessos??'—',e.paradas??'—'
+  ].map(v=>`<td>${esc(v)}</td>`).join('');
+  tr.onclick=()=>carregarEquipe(e.id);
+  $('ri-table').append(tr);
+ }
+}
+
+function evento(pai,titulo,descricao,acao){
+ const el=document.createElement('div');
+ el.className='ri-event';
+ el.innerHTML=`<strong>${esc(titulo)}</strong>
+ <div>${esc(descricao)}</div>`;
+ el.onclick=acao;
+ pai.append(el);
+}
+
+function eventosGerais(){
+ const pai=$('ri-events');
+ pai.replaceChildren();
+
+ for(const e of consolidado.equipes){
+  if(!e.equipe.toLowerCase().includes(
+    $('ri-search').value.toLowerCase()))continue;
+
+  for(const a of e.insights||[]){
+   evento(pai,e.equipe+' | Possível saída de rota',
+   `${hora(a.inicio)}–${hora(a.fim)} | Trecho ${a.trecho}`,
+   async()=>{
+    await carregarEquipe(e.id);
+    if(selecionada===e.id&&atual&&a.coords?.length)
+     mapa.fitBounds(a.coords,{padding:[30,30]});
+   });
+  }
+
+  for(const a of e.detalhesExcessos||[]){
+   evento(pai,e.equipe+' | Excesso de km',
+   `Trecho ${a.trecho} | +${fmt(a.excesso)} km`,
+   async()=>{
+    await carregarEquipe(e.id);
+    if(selecionada===e.id&&atual){
+     detalhe='trechos';mostrarDetalhes();
+     focarTrecho(a.trecho);
+    }
+   });
+  }
+
+  for(const a of e.detalhesParadas||[]){
+   evento(pai,e.equipe+' | Possível parada',
+   `${hora(a.inicio)} | ${fmt(a.minutos,1)} min`,
+   async()=>{
+    await carregarEquipe(e.id);
+    if(selecionada===e.id&&atual)
+     mapa.setView([a.lat,a.lon],17);
+   });
+  }
+ }
+}
+
+function focarTrecho(n){
+ const t=atual?.analise?.trechos.find(x=>x.n===n);
+ if(!t)return;
+ const pontos=(atual.segmentos||[]).flat()
+ .filter(p=>p.ts>=t.inicio&&p.ts<=t.fim)
+ .map(p=>[p.lat,p.lon]);
+ if(pontos.length)mapa.fitBounds(pontos,{padding:[30,30]});
+}
+
+
+/* CGM_MARCADORES_V10 */
+
+function desenhar(){
+ iniciarMapa();
+ camadas.clearLayers();
+
+ const d=atual;
+ const a=d.analise||{};
+ const grupos=[];
+
+ const cores={
+  inicio:'#16a34a',
+  ss:'#2563eb',
+  parada:'#d97706',
+  desvio:'#dc2626',
+  equipe:'#0891b2',
+  fim:'#475569'
+ };
+
+ const simbolos={
+  inicio:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+  ss:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="m8 13 3 3 5-6M9 3h6v4H9z"/>',
+  parada:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l-4 3"/>',
+  desvio:'<path d="M12 3 22 21H2zM12 9v5M12 17v1"/>',
+  equipe:'<path d="M2 5h13v13H2zM15 10h4l3 4v4h-7"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',
+  fim:'<path d="M5 22V3m0 1c6-4 8 4 15 0v11c-7 4-9-4-15 0"/>'
+ };
+
+ function valido(p){
+  return p&&Number.isFinite(p.lat)&&
+   Number.isFinite(p.lon)&&
+   Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
+ }
+
+ function ponto(p,tipo,conteudo,numero){
+  if(!valido(p))return;
+
+  const svg=`<svg width="18" height="18"
+   viewBox="0 0 24 24" fill="none"
+   stroke="white" stroke-width="1.8"
+   stroke-linecap="round"
+   stroke-linejoin="round">${simbolos[tipo]}</svg>`;
+
+  const html=`<div style="
+   width:32px;height:32px;
+   border-radius:50%;
+   background:${cores[tipo]};
+   border:2px solid white;
+   box-shadow:0 2px 7px #0006;
+   display:flex;align-items:center;
+   justify-content:center;
+   position:relative;">
+   ${svg}
+   ${numero!=null?`<span style="
+    position:absolute;right:-8px;top:-8px;
+    background:#fff;color:#0b355b;
+    border:1px solid #2563eb;
+    border-radius:10px;padding:1px 4px;
+    font:bold 11px Arial;">${numero}</span>`:''}
+   </div>`;
+
+  const marker=L.marker([p.lat,p.lon],{
+   icon:L.divIcon({
+    html,
+    className:'cgm-gps-marker',
+    iconSize:[32,32],
+    iconAnchor:[16,16],
+    popupAnchor:[0,-18]
+   })
+  }).bindPopup(conteudo).addTo(camadas);
+
+  grupos.push(marker);
+  return marker;
+ }
+
+ function linha(coords,estilo){
+  if(!Array.isArray(coords)||coords.length<2)return;
+
+  if(!coords.every(p=>Array.isArray(p)&&
+   Number.isFinite(p[0])&&Number.isFinite(p[1])&&
+   Math.abs(p[0])<=90&&Math.abs(p[1])<=180))return;
+
+  const l=L.polyline(coords,{
+   lineCap:'round',
+   lineJoin:'round',
+   ...estilo
+  }).addTo(camadas);
+
+  grupos.push(l);
+ }
+
+ // Trajeto real: preservar as lacunas do GPS.
+ for(const seg of d.segmentos||[]){
+  if(!Array.isArray(seg)||!seg.every(valido))continue;
+
+  const coords=seg.map(p=>[p.lat,p.lon]);
+
+  linha(coords,{color:'#ffffff',weight:7,opacity:.85});
+  linha(coords,{color:'#2563eb',weight:4,opacity:.95});
+ }
+
+ // Rota de referencia OSRM.
+ for(const t of a.trechos||[]){
+  linha((t.linha||[]).map(p=>[p[1],p[0]]),{
+   color:'#16a34a',weight:3,
+   dashArray:'8 7',opacity:.9
+  });
+ }
+
+ // Possiveis desvios.
+ for(const x of a.insights||[]){
+  linha(x.coords,{color:'#dc2626',weight:5});
+
+  if(Array.isArray(x.coords)&&x.coords.length){
+   const c=x.coords[Math.floor(x.coords.length/2)];
+
+   ponto({lat:c[0],lon:c[1]},'desvio',
+    '<b>Possível desvio</b><br>'+
+    'Horário: '+esc(hora(x.inicio))+
+    '<br>Trecho: '+esc(x.trecho??'—')+
+    '<br>Sujeito à conferência');
+  }
+ }
+
+ // SS em ordem de execucao.
+ const exec=[...(d.execucoes||[])].sort(
+  (x,y)=>Number(x.inicio)-Number(y.inicio)
+ );
+
+ exec.forEach((e,i)=>{
+  const dur=Number(e.fim)-Number(e.inicio);
+  ponto(e,'ss',
+   '<b>SS executada — '+(i+1)+'</b><br>'+
+   'SS: '+esc(e.ss??'—')+'<br>'+
+   'Equipe: '+esc(d.equipe??'—')+'<br>'+
+   'Bairro: '+esc(e.bairro??'—')+'<br>'+
+   'Início: '+esc(hora(e.inicio))+'<br>'+
+   'Fim: '+esc(hora(e.fim))+
+   (Number.isFinite(dur)&&dur>=0?
+    '<br>Duração: '+fmt(dur/60,1)+' min':''),
+   i+1
+  );
+ });
+
+ // Possiveis paradas.
+ for(const p of a.paradas||[]){
+  ponto(p,'parada',
+   '<b>Possível parada</b><br>'+
+   'Horário: '+esc(hora(p.inicio))+'<br>'+
+   'Duração: '+fmt(p.minutos,1)+' min');
+ }
+
+ // Inicio e ultima posicao GPS do periodo.
+ const gps=(d.segmentos||[])
+  .flat().filter(valido)
+  .sort((x,y)=>Number(x.ts)-Number(y.ts));
+
+ if(gps.length){
+  const primeiro=gps[0];
+  const ultimo=gps[gps.length-1];
+
+  ponto(primeiro,'inicio',
+   '<b>Início do percurso</b><br>'+
+   esc(hora(primeiro.ts)));
+
+  const fim=ponto(ultimo,'fim',
+   '<b>Fim do percurso observado</b><br>'+
+   esc(hora(ultimo.ts)));
+
+  const equipe=ponto(ultimo,'equipe',
+   '<b>'+esc(d.equipe)+'</b><br>'+
+   'Última posição GPS registrada<br>'+
+   esc(hora(ultimo.ts))+
+   '<br>Registro histórico, não ao vivo.');
+
+  // Separar os dois icones visualmente,
+  // sem alterar suas coordenadas.
+  if(fim&&equipe){
+   fim.options.icon.options.iconAnchor=[34,16];
+   equipe.options.icon.options.iconAnchor=[-2,16];
+   fim.setIcon(fim.options.icon);
+   equipe.setIcon(equipe.options.icon);
+  }
+ }
+
+ requestAnimationFrame(()=>{
+  mapa.invalidateSize();
+  if(grupos.length){
+   const b=L.featureGroup(grupos).getBounds();
+   if(b.isValid())mapa.fitBounds(b,{
+    padding:[40,40],maxZoom:17
+   });
+  }
+ });
+}
+
+function mostrarDetalhes(){
+ const pai=$('ri-details');
+ pai.replaceChildren();
+ if(!atual||detalhe==='mapa')return;
+
+ const a=atual.analise;
+
+ if(detalhe==='trechos'){
+  for(const t of a.trechos||[])
+   evento(pai,`Trecho ${t.n}: ${t.de} → ${t.para}`,
+   `${t.status} | Referência: ${fmt(t.prev)} km | GPS: ${fmt(t.real)} km`,
+   ()=>focarTrecho(t.n));
+ }
+
+ if(detalhe==='execucoes'){
+  for(const e of atual.execucoes||[])
+   evento(pai,e.ss,
+   `${hora(e.inicio)}–${hora(e.fim)} | ${e.bairro||''}`,
+   ()=>{
+    if(Number.isFinite(e.lat)&&Number.isFinite(e.lon))
+     mapa.setView([e.lat,e.lon],17);
+   });
+ }
+
+ if(detalhe==='paradas'||detalhe==='insights'){
+  for(const p of a.paradas||[])
+   evento(pai,'Possível parada',
+   `${hora(p.inicio)} | ${fmt(p.minutos,1)} min`,
+   ()=>mapa.setView([p.lat,p.lon],17));
+ }
+
+ if(detalhe==='insights'){
+  for(const x of a.insights||[])
+   evento(pai,'Possível saída de rota',
+   `${hora(x.inicio)} | Trecho ${x.trecho}`,
+   ()=>{if(x.coords?.length)mapa.fitBounds(x.coords)});
+  for(const x of a.excessos||[])
+   evento(pai,'Excesso de quilometragem',
+   `Trecho ${x.trecho} | +${fmt(x.excesso)} km`,
+   ()=>focarTrecho(x.trecho));
+ }
+ if(!pai.children.length)
+  pai.textContent='Nenhuma ocorrência identificada neste recorte.';
+}
+
+async function carregarEquipe(id){
+ const n=++seq;
+ selecionada=id;
+ atual=null;
+ if(camadas)camadas.clearLayers();
+ $('ri-details').replaceChildren();
+ $('ri-status').textContent='Carregando equipe...';
+ equipes();
+
+ try{
+  const d=await get('/equipe?data='+$('ri-date').value+
+  '&id='+encodeURIComponent(id));
+
+  if(n!==seq)return;
+  atual=d;
+  $('ri-team').textContent=d.equipe;
+  desenhar();
+  mostrarDetalhes();
+  $('ri-status').textContent='Análise carregada';
+ }catch(e){
+  if(n===seq)$('ri-status').textContent=e.message;
+ }
+}
+
+async function carregarData(){
+ const n=++seqData;
+ ++seq;
+ atual=null;
+ selecionada=null;
+ if(camadas)camadas.clearLayers();
+ $('ri-details').replaceChildren();
+
+ try{
+  const d=await get('/consolidado?data='+$('ri-date').value);
+  if(n!==seqData)return;
+  if(!d.completo)throw Error('Processamento ainda incompleto');
+  consolidado=d;
+  cards();equipes();eventosGerais();
+  const e=d.equipes.find(x=>
+    Number(x.kmGps)>0 && x.id
+   ) || d.equipes.find(x=>x.id);
+  if(e)await carregarEquipe(e.id);
+ }catch(e){
+  if(n===seqData)$('ri-status').textContent=e.message;
+ }
+}
+
+document.querySelectorAll('#ri-nav button').forEach(b=>{
+ b.onclick=()=>{
+  aba=b.dataset.tab;
+  document.querySelectorAll('#ri-nav button')
+   .forEach(x=>x.classList.toggle('active',x===b));
+  $('ri-panel').hidden=aba==='geral';
+  $('ri-original').hidden=aba!=='geral';
+  $('ri-events').hidden=aba!=='insights';
+  $('ri-table-wrap').hidden=aba==='insights';
+  $('ri-list-title').textContent=aba==='insights'?
+   'Insights da divisão':'Comparativo das equipes';
+
+  setTimeout(()=>{
+   if(mapa&&aba!=='geral')mapa.invalidateSize();
+   window.dispatchEvent(new Event('resize'));
+  },100);
+ };
+});
+
+document.querySelectorAll('[data-detail]').forEach(b=>{
+ b.onclick=()=>{
+  detalhe=b.dataset.detail;
+  mostrarDetalhes();
+ };
+});
+
+$('ri-search').oninput=()=>{
+ if(consolidado){equipes();eventosGerais()}
+};
+$('ri-refresh').onclick=carregarData;
+$('ri-date').onchange=carregarData;
+
+(async()=>{
+ try{
+  iniciarMapa();
+  const j=await get('/datas');
+  for(const d of j.datas){
+   const o=document.createElement('option');
+   o.value=d;o.textContent=d.split('-').reverse().join('/');
+   $('ri-date').append(o);
+  }
+  if(j.datas.length)await carregarData();
+ }catch(e){$('ri-status').textContent=e.message}
+})();
+})();
+</script>
+
+<style id="cgm-v08">
+:root{
+ --v08-navy:#102b46;
+ --v08-blue:#075ca8;
+ --v08-bg:#f1f5f9;
+ --v08-border:#dbe4ee;
+ --v08-text:#172b45;
+}
+body{
+ font-family:Arial,Helvetica,sans-serif;
+}
+#v08-header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:12px 18px;
+ background:var(--v08-navy);
+ color:#fff;
+ border-radius:8px;
+}
+#v08-header h1{
+ font-size:21px;
+ margin:0 0 3px;
+ color:#fff;
+}
+#v08-header small{
+ color:#c7d8e9;
+ font-size:12px;
+}
+#v08-header span{
+ font-size:11px;
+ color:#c7d8e9;
+}
+#ri-nav{
+ display:flex!important;
+ gap:6px!important;
+ padding:8px 0!important;
+ border-bottom:1px solid var(--v08-border);
+ margin-bottom:10px;
+}
+#ri-nav button{
+ min-width:145px;
+ padding:11px 20px!important;
+ border:1px solid var(--v08-border)!important;
+ border-radius:6px!important;
+ font-size:13px;
+ box-shadow:none!important;
+}
+#ri-nav button.active{
+ background:var(--v08-blue)!important;
+ color:#fff!important;
+}
+#ri-original .top{
+ border-radius:6px;
+ box-shadow:none;
+}
+#ri-original .filters{
+ border-radius:6px;
+}
+#ri-original .kpi,
+#ri-original .panel{
+ border-radius:8px;
+ box-shadow:none;
+}
+#ri-panel .ri-card{
+ border-radius:8px;
+ padding:14px;
+ box-shadow:0 1px 3px #102b4609;
+}
+#ri-panel .ri-card strong{
+ font-size:25px;
+ font-weight:700;
+}
+#ri-panel .ri-card small{
+ font-size:11px;
+ font-weight:600;
+}
+#ri-panel .ri-card:nth-child(4) strong{
+ color:#b91c1c;
+}
+#ri-panel .ri-card:nth-child(5) strong,
+#ri-panel .ri-card:nth-child(6) strong{
+ color:#b77913;
+}
+#ri-panel .ri-layout{
+ grid-template-columns:
+ minmax(350px,38fr) minmax(450px,62fr);
+}
+#ri-panel .ri-box{
+ border-radius:8px;
+ box-shadow:0 1px 3px #102b4609;
+}
+#ri-panel .ri-box h3{
+ font-size:15px;
+ margin:0 0 12px;
+}
+#ri-panel th{
+ background:#eaf0f7;
+ font-size:11px;
+}
+#ri-panel td{
+ padding:10px 7px;
+}
+#ri-panel #ri-map{
+ height:clamp(400px,53vh,680px);
+ border-radius:6px;
+}
+#ri-panel #ri-quality{
+ font-size:12px;
+ border-left:4px solid #2877bb;
+}
+#ri-panel #ri-events{
+ max-height:680px;
+ overflow:auto;
+}
+#ri-panel .ri-event{
+ border-radius:6px;
+}
+#ri-panel .ri-toolbar{
+ gap:10px;
+}
+#ri-panel input,
+#ri-panel select{
+ border-radius:6px;
+}
+@media(max-width:1100px){
+ #ri-panel .ri-layout{
+  grid-template-columns:1fr;
+ }
+ #ri-panel .ri-cards{
+  grid-template-columns:repeat(3,1fr);
+ }
+}
+@media(max-width:650px){
+ #ri-nav button{
+  min-width:0;
+  padding:9px!important;
+ }
+ #ri-panel .ri-cards{
+  grid-template-columns:repeat(2,1fr);
+ }
+}
+</style>
+
+<style id="cgm-monitoramento-dark-v09">
+body.global-dark #ri-panel{
+ --ri-bg:#172638;
+ --ri-text:#e2e8f0;
+ --ri-border:#34465b;
+ color:#e2e8f0;
+}
+body.global-dark #ri-nav button,
+body.global-dark .ri-btn{
+ background:#172638;
+ color:#dce7f5;
+ border-color:#34465b!important;
+}
+body.global-dark #ri-nav button.active{
+ background:#1764a5!important;
+ color:#fff!important;
+}
+body.global-dark #ri-panel th{
+ background:#20344b;
+ color:#dce7f5;
+}
+body.global-dark #ri-panel td{
+ color:#dce7f5;
+ border-color:#34465b;
+}
+body.global-dark #ri-panel input,
+body.global-dark #ri-panel select{
+ background:#172638;
+ color:#e2e8f0;
+ border-color:#34465b;
+}
+body.global-dark #ri-panel tbody tr:hover,
+body.global-dark #ri-panel tr.selected{
+ background:#29445e;
+}
+body.global-dark #ri-panel .ri-card,
+body.global-dark #ri-panel .ri-box,
+body.global-dark #ri-panel .ri-event{
+ background:#172638;
+ border-color:#34465b;
+ color:#e2e8f0;
+}
+body.global-dark #ri-panel #ri-quality{
+ background:#20344b;
+ color:#dce7f5;
+}
+</style>
 </body></html>
