@@ -1824,7 +1824,7 @@ html[data-cgm-theme="dark"] body
 </style>
   <script src="/saniflow-api-hml.js?v=2cc4690"></script>
 <style id="saniflow-siscom-gate-style">
-html:not(.saniflow-siscom-solicitado) #siscomLoginModal {
+html:not(.saniflow-siscom-manual) #siscomLoginModal {
  display: none !important;
 }
 </style>
@@ -1838,12 +1838,12 @@ html:not(.saniflow-siscom-solicitado) #siscomLoginModal {
   const modal = document.getElementById('siscomLoginModal');
 
   if (login) {
-   document.documentElement.classList.add('saniflow-siscom-solicitado');
+   document.documentElement.classList.add('saniflow-siscom-manual');
    if (modal) modal.hidden = false;
   }
 
   if (cancel) {
-   document.documentElement.classList.remove('saniflow-siscom-solicitado');
+   document.documentElement.classList.remove('saniflow-siscom-manual');
    if (modal) modal.hidden = true;
   }
  }, true);
