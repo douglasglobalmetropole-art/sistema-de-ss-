@@ -9,9 +9,12 @@
  }
 
  function fecharSiscom() {
-  const modal = legacyModal();
-  if (modal) modal.classList.remove('open');
+ const modal = legacyModal();
+ if (modal) {
+  modal.classList.remove('open');
+  modal.hidden = true;
  }
+}
 
  function botaoSiscom() {
   return document.getElementById('siscomLoginTop');
@@ -178,6 +181,14 @@
    }
   }, true);
 
+ document.addEventListener('click', event => {
+  const button = event.target.closest('#siscomLoginTop');
+  if (button && event.isTrusted && sessaoSaniflow) {
+   siscomSolicitado = true;
+   const modal = legacyModal();
+   if (modal) modal.hidden = false;
+  }
+ }, true);
   void verificarSessao();
  }
 
