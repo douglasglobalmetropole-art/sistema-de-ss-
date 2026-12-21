@@ -1025,9 +1025,14 @@ function individualWriteAllowed(user){
 }
 // NÃ£o expor endpoint de login em HTTP nem aceitar chamadas cross-site.
 function siscomSameOrigin(req){
- const origin=req.get('Origin');
+ const origin=String(req.get('Origin')||'');
  if(!origin)return false;
- try {return new URL(origin).host===req.get('host')&&new URL(origin).protocol==='https:'}catch{return false}
+ try{
+  const value=new URL(origin);
+  const allowed=String(process.env.SANIFLOW_CORS_ORIGINS||'')
+   .split(',').map(item=>item.trim()).filter(Boolean);
+  return value.protocol==='https:'&&allowed.includes(value.origin);
+ }catch{return false}
 }
 app.post('/api/siscom-individual/login',async(req,res)=>{
  res.set('Cache-Control','no-store');
