@@ -13,7 +13,8 @@ const MAT_SQL=`WITH periodo_locais AS MATERIALIZED (
 ), candidatos AS MATERIALIZED (
  SELECT l.loc_id,l.loc_integrationid AS ss,l.loc_city
  FROM periodo_locais p JOIN u45468.local l ON l.loc_id=p.loc_id
- WHERE EXISTS(SELECT 1 FROM public.materialss m WHERE m.numeross=l.loc_integrationid)
+ WHERE l.loc_integrationid=ANY($5::text[])
+
 ), periodo AS MATERIALIZED (
  SELECT DISTINCT p.ss FROM candidatos p
  LEFT JOIN LATERAL (
@@ -38,7 +39,7 @@ const MAT_SQL=`WITH periodo_locais AS MATERIALIZED (
  LEFT JOIN u45468.agent a ON a.age_id=r.age_id
  LEFT JOIN LATERAL (SELECT min(btrim(d.e_localidade)) AS cidade, count(DISTINCT translate(upper(btrim(d.e_localidade)),'ÁÀÂÃÉÈÊÍÌÎÓÒÔÕÚÙÛÇ','AAAAEEEIIIOOOOUUUC')) AS n FROM u45468.dbout_local d WHERE d.loc_id=r.loc_id AND NULLIF(btrim(d.e_localidade),'') IS NOT NULL) dl ON true
 )
-SELECT b.ss,b.n,b.age_id::text,b.age_name,b.dia::text,b.cidade,COALESCE(vinc.n=1 AND vinc.grupo=$4::bigint,false) AS scope_ok,m.id::text,m.material,m.unid,m.quantidade::text AS quantidade FROM base b JOIN public.materialss m ON m.numeross=b.ss
+SELECT b.ss,b.n,b.age_id::text,b.age_name,b.dia::text,b.cidade,COALESCE(vinc.n=1 AND vinc.grupo=$4::bigint,false) AS scope_ok,b.ss AS material_ref FROM base b
  LEFT JOIN LATERAL (SELECT count(DISTINCT t.tea_id) AS n,min(t.tea_id) AS grupo
  FROM u45468.teamagent ta JOIN u45468.team t ON t.tea_id=ta.tea_id
  WHERE ta.age_id=b.age_id AND ta.tag_active='1' AND t.tea_active='1'
@@ -83,7 +84,7 @@ async function readOnly(pool,sql,values){
  try{await c.query('BEGIN READ ONLY');await c.query("SET LOCAL statement_timeout='12000ms'");const r=await c.query({text:sql,values,query_timeout:15000});await c.query('COMMIT');return r.rows;}
  catch(e){try{await c.query('ROLLBACK');}catch{bad=true;}throw e;}finally{c.release(bad);}
 }
-async function consultar(pool,div,mod,query={}){
+async function consultar(pool,div,mod,query={},poolMateriais=pool){
  if(!valido(div)||!modValido(mod))throw Object.assign(Error('Divisão ou módulo não disponível.'),{status:404});
  const inicio=Date.now();
  if(mod==='equipes'){
@@ -91,11 +92,71 @@ async function consultar(pool,div,mod,query={}){
   return {divisao:'O-'+div.slice(1).toUpperCase(),rows,tempo_ms:Date.now()-inicio,cache:false};
  }
  const di=query.inicio,df=query.fim;validate(di,df);
- const rows=await readOnly(pool,MAT_SQL,[di,df,DIV[div],GRUPOS[div]]);
+ const referencias=await readOnly(
+      poolMateriais,
+      `SELECT DISTINCT numeross
+       FROM public.materialss
+       WHERE numeross IS NOT NULL
+       LIMIT 30001`,
+      []
+    );
+
+    if(referencias.length>30000)
+      throw Object.assign(
+        Error('Limite seguro de referencias excedido.'),
+        {status:422}
+      );
+
+    const base=referencias.length
+      ? await readOnly(
+          pool,MAT_SQL,
+          [di,df,DIV[div],GRUPOS[div],
+           referencias.map(r=>r.numeross)]
+        )
+      : [];
+
+    if(base.length>30000)
+      throw Object.assign(
+        Error('Reduza o periodo da consulta.'),
+        {status:422}
+      );
+
+    const porSS=new Map();
+
+    for(const r of base){
+      if(porSS.has(r.ss))
+        throw Error('Vinculo operacional duplicado.');
+      porSS.set(r.ss,r);
+    }
+
+    const rows=[];
+
+    if(porSS.size){
+      const materiais=await readOnly(
+        poolMateriais,
+        `SELECT id::text,numeross,material,unid,
+                quantidade::text AS quantidade
+         FROM public.materialss
+         WHERE numeross=ANY($1::text[])
+         LIMIT 30001`,
+        [[...porSS.keys()]]
+      );
+
+      for(const m of materiais){
+        const b=porSS.get(m.numeross);
+        if(b)rows.push({
+          ...b,
+          id:m.id,
+          material:m.material,
+          unid:m.unid,
+          quantidade:m.quantidade
+        });
+      }
+    }
  if(rows.length>30000)throw Object.assign(Error('Consulta excedeu 30.000 registros. Reduza o período.'),{status:422});
  return {...clean(rows,div,di,df),tempo_ms:Date.now()-inicio,cache:false};
 }
-function install({app,pool,individual,oidcEnabled,getAgent,postAgent,canEdit,sameOrigin}){
+function install({app,pool,poolMateriais=pool,individual,oidcEnabled,getAgent,postAgent,canEdit,sameOrigin}){
  const cache=new Map(),jobs=new Map();
  const templates=new Map();
  const noStore=res=>{res.set('Cache-Control','private, no-store');res.set('Vary','Cookie');res.set('X-Content-Type-Options','nosniff');};
@@ -118,7 +179,7 @@ function install({app,pool,individual,oidcEnabled,getAgent,postAgent,canEdit,sam
    if(req.query.refresh!=='1'&&old&&Date.now()-old.at<60000)return res.json({...old.data,cache:true});
    if(!jobs.has(key)){
     if(jobs.size>=3)return res.status(429).json({error:'Consultas em andamento. Tente novamente.'});
-    const job=consultar(pool,div,mod,req.query).then(data=>{if(cache.size>=24)cache.delete(cache.keys().next().value);cache.set(key,{at:Date.now(),data});return data;}).finally(()=>jobs.delete(key));jobs.set(key,job);
+    const job=consultar(pool,div,mod,req.query,poolMateriais).then(data=>{if(cache.size>=24)cache.delete(cache.keys().next().value);cache.set(key,{at:Date.now(),data});return data;}).finally(()=>jobs.delete(key));jobs.set(key,job);
    }
    return res.json(await jobs.get(key));
   }catch(e){console.error('[CGM operacional]',div,mod,e.code||'',e.message);const msg=e.status?e.message:'Consulta indisponível. Tente novamente ou reduza o período.';return res.status(e.status||503).json({error:msg,erro:msg});}
