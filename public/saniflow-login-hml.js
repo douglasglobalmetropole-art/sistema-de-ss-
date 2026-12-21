@@ -3,6 +3,7 @@
 
  let etapa = null;
  let preparando = false;
+ let siscomSolicitado = false;
 
  function ui() {
   const modal = document.getElementById('siscomLoginModal');
@@ -39,6 +40,14 @@
   view.submit.textContent = siscom ? 'Entrar no SISCOM' : 'Entrar no Saniflow';
  }
 
+ function sinalizarSiscomDesconectado() {
+  const button = document.getElementById('siscomLoginTop');
+  if (button) {
+   button.disabled = false;
+   button.textContent = 'Conectar SISCOM';
+  }
+ }
+
  async function prepararModal() {
   const view = ui();
   if (!view || !view.modal.classList.contains('open') || preparando) return;
@@ -57,7 +66,12 @@
    const body = await response.json().catch(() => null);
 
    if (response.ok && body && body.authenticated) {
-    mostrarEtapa('siscom');
+    if (siscomSolicitado) {
+     mostrarEtapa('siscom');
+    } else {
+     view.modal.classList.remove('open');
+     sinalizarSiscomDesconectado();
+    }
    }
   } catch {
    mostrarEtapa('saniflow');
@@ -102,12 +116,12 @@
    }
 
    window.cgmSaniflowLoginOk = true;
+   window.cgmSiscomLoginOk = false;
+   siscomSolicitado = false;
    view.user.value = '';
    view.password.value = '';
-   mostrarEtapa('siscom');
-   view.feedback.style.color = '#176b3a';
-   view.feedback.textContent = 'Login Saniflow confirmado. Agora entre no SISCOM.';
-   view.user.focus();
+   view.modal.classList.remove('open');
+   sinalizarSiscomDesconectado();
   } catch (error) {
    view.feedback.style.color = '#b4252a';
    view.feedback.textContent = error.message || 'Falha ao entrar no Saniflow.';
@@ -126,7 +140,11 @@
 
   document.addEventListener('click', event => {
    if (event.target.closest('#siscomLoginTop')) {
+    siscomSolicitado = true;
     setTimeout(() => void prepararModal(), 0);
+   }
+   if (event.target.closest('#siscomLoginCancel')) {
+    siscomSolicitado = false;
    }
   }, true);
 
